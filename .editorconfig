@@ -1,3 +1,4 @@
+# Editor defaults for C++ source and project documentation.
 root = true
 
 [*]
@@ -9,6 +10,7 @@ indent_style = space
 indent_size = 4
 
 [*.{yml,yaml,md,json}]
+# Keep structured data and documentation indentation compact.
 indent_size = 2
 
 [*.cmd]
