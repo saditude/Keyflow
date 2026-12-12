@@ -34,4 +34,4 @@ The repeatable physical test procedure is in [TESTING.md](TESTING.md). These aut
 
 ## Distribution status
 
-Version 1.0 is prepared for release with human review complete. The repository remains **private** under the maintainer's existing instruction. A visibility change and public publication are separate decisions; preparing these files does not publish them. Release steps are in [MAINTAINER.md](MAINTAINER.md).
+Version 1.0 is published as [Keyflow 1.0](https://github.com/saditude/Keyflow/releases/tag/v1.0.0) with human review complete. The repository remains **private** under the maintainer's existing instruction; only people with repository access can download its release assets. Public repository visibility remains a separate decision. Release steps are in [MAINTAINER.md](MAINTAINER.md).
