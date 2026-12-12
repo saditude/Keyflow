@@ -44,14 +44,26 @@ The UI uses a high-resolution one-shot frame timer targeting roughly 60 frame re
 
 Open **Profile ··· → Smooth animations** to disable motion. Windows' client-area animation accessibility setting takes precedence. Reduced motion changes visuals, not playback timing. Actual smoothness depends on the Windows machine, display, rendering load, and message scheduling; frame rate has not been measured here.
 
+## Reactive mouse and keyboard
+
+Physical mouse buttons light up independently of the clicker settings: left/right/middle, two side buttons, and wheel feedback. The keyboard views highlight the corresponding physical keys, including distinct left/right modifiers and number-pad Enter. Feedback never changes a rule or generates output. Toggle **Profile ··· → Live input feedback** to disable it. It uses current raw-input press states while the window is visible, including while another app is focused, and clears on minimize/hide/disable. No typed text or input history is recorded. Generated Keyflow output is marked and excluded.
+
+Held highlights are static after their transition. Releases fade for roughly 180 ms, then no more frames are needed. Very brief taps still show feedback; reduced motion uses immediate state changes. The mouse-motion stream does not trigger redraws when only the pointer moves.
+
+## Remappable stop controls
+
+Click the **Toggle** shortcut to remap playback for the current profile. Click the **Emergency stop** shortcut below Start/Stop to change the shared full-stop binding. Both are available from profile actions too. Defaults are F6 and Ctrl+Shift+F10. Emergency stop cancels keyboard and mouse playback and releases generated holds. Its binding is validated against every profile; a conflicting or unavailable shortcut leaves the previous binding intact.
+
 ## Upgrading profiles
 
-Version 1.0 reads profile formats **1 and 2** and writes **format 2**, which adds mouse settings and the animation preference. The `KEYFLOW 2` header is a file-format version, independent of the app's `1.0.0` release number.
+Version 1.0 reads profile formats **1, 2 and 3** and writes **format 3**. Format 2 added mouse settings and the animation preference; format 3 adds the shared emergency-stop binding and live-feedback preference. The `KEYFLOW 3` header is a file-format version, independent of the app's `1.0.0` release number.
 
-When loading an existing format-1 settings file, the app preserves a one-time copy at:
+Loading a format-1 or format-2 settings file preserves a one-time copy at:
 
 ```text
-%LOCALAPPDATA%\Keyflow\profiles.kfp.v1-backup.kfp
+%LOCALAPPDATA%\Keyflow\profiles.kfp.pre-v3-backup.kfp
 ```
 
-Earlier keyboard-only development builds understand format 1 only, even if they also displayed version 1.0. App version 1.0 is being held throughout development; it is independent of the profile format. To return to a format-1-only prototype, close Keyflow, preserve the current settings separately, and restore the format-1 backup as `profiles.kfp`. Current builds import either format and export format 2.
+Close older Keyflow processes before launching an updated build. Older executables may not read format 3, even if they also display version 1.0. Export a backup before downgrading; with Keyflow closed, you can restore the preserved pre-upgrade file. The app never deletes an existing backup.
+
+Exports include the source emergency binding so the file remains valid. Importing profiles into an existing collection keeps that collection's emergency binding and feedback preference; a conflict with the local stop shortcut is reported before adding profiles.

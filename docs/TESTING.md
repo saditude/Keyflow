@@ -64,7 +64,7 @@ Update [VALIDATION.md](../VALIDATION.md) with exactly what ran. Include failures
 - [ ] Inspect hover/press/focus transitions, key selection, sliding tabs, page/capture/notice fades, and click feedback.
 - [ ] Check Windows reduced motion and the app toggle; playback timing should remain unchanged.
 - [ ] Measure frame time and CPU use while hovering, playing visibly, idle, paused, and minimized. A configured ~60 Hz frame request rate is not a measured presentation rate.
-- [ ] Open format-1 settings, verify the version-1 backup, save format 2, and import/export each example.
+- [ ] Open format-1 and format-2 settings, verify the pre-v3 backup, save format 3, and import/export each example.
 
 The portable `mouse_and_motion` test checks mouse timing and balanced holds over 50,000 randomized operations, plus bounded/continuous easing and v1/v2 parsing. It does not test native frame presentation or pointer injection.
 
@@ -80,4 +80,17 @@ The portable `mouse_and_motion` test checks mouse timing and balanced holds over
 - [ ] Use a screen reader to verify accessible menu item names and the selector's current-profile label.
 - [ ] Check the menus and name dialog at the Windows scaling levels used for the release.
 - [ ] Record the exact build/hash, Windows version and results before calling this newest build human-verified.
-- [ ] Open an updated executable while an older Keyflow build is still running; verify the close-the-old-build notice. Close the old window, launch the new file, and check **Help / About Keyflow → Profile UI build 2**.
+- [ ] Open an updated executable while an older Keyflow build is still running; verify the close-the-old-build notice. Close the old window, launch the new file, and check **Help / About Keyflow → Reactive UI build 3**.
+
+## Repainting, shortcuts and reactive input (build 3)
+
+- [ ] Tab/Shift+Tab through the selector; click/hold/release, resize and open/close both dropdowns. Check for gray default borders, stale edge pixels or flashes at 75/100/125/150/200% canvas scales and Windows display scaling.
+- [ ] Remap Toggle and Emergency stop from the main controls and profile actions. Restart and verify persistence. Stop repeat keys, a sequence and mouse playback with the new emergency binding.
+- [ ] Try a duplicate shortcut, a shortcut owned by another app, and a stop key used by an inactive profile. Verify rejection and restoration of the previous binding.
+- [ ] Press/hold/release keys, left/right modifiers, number-pad Enter and several simultaneous keys. A brief tap should remain visible without changing the selected rule.
+- [ ] Test left/right/middle and both side mouse buttons, plus the wheel. Verify feedback in the mouse view while another app is focused.
+- [ ] Minimize, restore, unplug/replug an input device and disable Live input feedback. Confirm there are no stuck highlights and disabled feedback remains off after restart.
+- [ ] Disable Smooth animations and Windows client-area animations; verify immediate state feedback and unchanged macro timing.
+- [ ] Load format-1/2 settings; verify the pre-v3 backup, existing profiles and default emergency binding. Check format-3 export/import and local emergency-conflict reporting.
+
+Windows automation checks selector edge pixels and partial repaint consistency, native raw-input decoding, minimize cleanup and shortcut persistence/rollback. It does not replace the physical-device and visual checks above or measure the delivered frame rate.

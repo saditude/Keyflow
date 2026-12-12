@@ -4,20 +4,18 @@ Updated December 11, 2026. Development version: 1.0 (numeric build metadata 1.0.
 
 ## AI and human-testing disclosure
 
-**Made with AI. Tested by a human.** This is the maintainer's description of the project: AI assisted development and a human maintainer performed manual testing. It is not a claim that the AI performed a human test. The latest profile-menu changes need the maintainer's next Windows review before public release.
+**Made with AI. Tested by a human.** This is the maintainer's description of the project: AI assisted development and a human maintainer performed manual testing. It is not a claim that the AI performed a human test. The latest interface, shortcut and physical-input feedback changes need the maintainer's next Windows review before public release.
 
-## Current profile-menu revision
+## Current revision: Reactive UI build 3
 
-- **Profile UI build 2 (product version 1.0):** both dropdowns use a borderless rounded frame around a native accessible list box, with an on-demand 120 ms fade. An updated executable detects an older running build and explains why it must be closed. The previous supplied executable was checked byte-for-byte against the built output and contained the earlier owner-drawn menu changes; an older running process could still be brought forward by its single-instance handling.
-- Added portable navigation checks and a Windows-only control integration suite. The latter checks real Win32 control messages and styles without generating input in other apps; it does not establish perceived visual smoothness or manual accessibility results.
-- [CI run 48927850057](https://github.com/saditude/Keyflow/actions/runs/48927850057) passed: all five Windows tests, including the actual profile-control integration test, and all four Linux tests. The integration test covers accessible text labels, frame styles, mouse/keyboard selection, 100-profile scrolling, fade completion, dismissal and the build-identity query.
-- Cross-compiled the updated Windows x64 app, including owner-drawn profile controls, accessible menu names, keyboard navigation, themed name dialogs and version 1.0 resources.
-- Ran all four portable test suites: keyboard scheduler/profiles, mouse/motion, profile-menu navigation and sample profiles.
-- Checked the development version, local Markdown links, pinned Actions references and workflow syntax.
-- Regenerated source-based keyboard, mouse and profile-menu previews; these are layout renders, not Windows runtime screenshots.
-- Kept the profile data format at 2, with legacy format 1 support; app version numbering does not change file formats.
-- Kept the repository private and release preparation manual. No public release is authorized by a routine development update.
-- Hosted [CI run 48924216266](https://github.com/saditude/Keyflow/actions/runs/48924216266) passed after the MSVC manifest fix: the native Windows build and all three portable test suites passed, as did the Linux test and repository checks. This verifies building and automated tests, not interactive Windows UI/input behavior.
+- Product version remains **1.0** (numeric metadata 1.0.0); the repository stays private and no public release is created.
+- Profile selector painting uses a reusable full-surface buffer and blocks classic default-button/non-client repainting. Popup frames and list rows are buffered as well.
+- Toggle and emergency-stop bindings can both be captured. The toggle stays per profile; emergency stop applies across all profiles, rejects output/control conflicts, and restores its previous registration when a requested key is unavailable.
+- Physical keyboard, mouse buttons and wheel feedback use current raw-input states, respect reduced motion, and stop listening when minimized, hidden or disabled. Generated Keyflow events are tagged and excluded. No text or input history is stored.
+- Cross-compiled the Windows x64 app and native-control test executable. All five portable Linux suites passed: scheduler/profiles, mouse/motion, navigation, feedback/shortcuts and sample profiles.
+- [Hosted CI run 48929820360](https://github.com/saditude/Keyflow/actions/runs/48929820360) passed all six Windows tests and all five Linux tests. Windows integration checks passed for selector pixels at 75/100/125/150/200% canvas scale, partial repaints, raw decoding, minimized-state cleanup, shortcut persistence and failed-registration rollback.
+- Profile format 3 persists the emergency binding and feedback setting; formats 1 and 2 remain readable, with a one-time pre-upgrade backup.
+- Source-based previews are layout renders, not screenshots or measurements of Windows runtime smoothness.
 
 ## Previously completed checks
 

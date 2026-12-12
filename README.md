@@ -25,16 +25,17 @@ Click a key, choose its timing, and toggle playback with a shortcut. Run several
 - **Clickable keyboard:** choose letters, function keys, modifiers, arrows, navigation keys, and number-pad keys.
 - **Mouse autoclicker:** left/right/middle, single/double, rate presets, start delay, finite actions, and cursor/fixed-point targeting.
 - **Smooth motion:** eased hover/press/focus effects, a sliding tab selector, fades, and live mouse timing feedback, with a reduced-motion option.
+- **Live input feedback:** physical keys, mouse buttons and the wheel respond visually, with eased releases and an off switch.
 - **Independent timing:** give each repeat key its own interval and hold duration.
 - **Sequence macros:** arrange keys in order, add modifiers, and control delays and loop counts.
-- **Custom shortcuts:** remap the global toggle and optionally assign a separate toggle to each repeat rule.
+- **Custom shortcuts:** remap the toggle and emergency stop; optionally assign a separate toggle to each repeat rule.
 - **Saved profiles:** create, rename, duplicate, import, and export configurations.
 - **Native Windows interface:** dark theme, scalable layout, one executable, and no installer.
 - **Event-driven scheduler:** one worker thread, waitable timers, and no busy-wait loop.
 
 ## Project status
 
-The current development version is **1.0**. It includes keyboard repeats, sequence macros, the mouse clicker, smooth motion, and matching dark profile menus. The executable cross-compiles and the portable test suites pass. Human testing is performed by the maintainer; the latest menu changes still need their next Windows review. See [validation](VALIDATION.md) and [the testing checklist](docs/TESTING.md). No public release has been published.
+The current development version is **1.0**. It includes keyboard repeats, sequence macros, the mouse clicker, smooth motion, and matching dark profile menus. The executable cross-compiles and the portable test suites pass. Human testing is performed by the maintainer; the latest repainting, shortcut and reactive-input changes still need their next Windows review. See [validation](VALIDATION.md) and [the testing checklist](docs/TESTING.md). No public release has been published.
 
 ## Getting started
 
@@ -96,6 +97,12 @@ The interface now eases hover colors, button presses, key selection, and input f
 
 Use **Profile ··· → Smooth animations** to switch motion off. Windows' client-area animation setting takes precedence. Playback uses its own worker and high-resolution clock; animation does not set the press/click rate. Actual Windows frame rate and perceived smoothness remain unmeasured here.
 
+## Live input feedback
+
+In **Repeat keys** and **Sequence macro**, physical keyboard presses light up the matching on-screen keys. Left/right modifiers and number-pad Enter remain distinct. In **Mouse clicker**, left/right/middle and side buttons react on the mouse drawing; scrolling pulses the wheel. Press feedback is separate from the key selected for editing and never adds a macro rule.
+
+Held keys stay lit; release fades settle and then stop requesting frames. Very brief taps still produce a short visual response. Windows reduced-motion settings and **Smooth animations** are respected. Use **Profile ··· → Live input feedback** to turn the feature off. It listens only while Keyflow is visible and clears when minimized, hidden or disabled. The feedback displays physical presses even while another app has focus; no typed text or input history is recorded.
+
 ## Sequence macros
 
 A sequence presses keys in a chosen order. Each step follows this order: **press → hold → release → wait its delay → next step**.
@@ -121,16 +128,18 @@ For example, use A with a 30 ms hold and a 100 ms delay, followed by B with a 50
 | Control | Default behavior |
 | --- | --- |
 | **F6** | Toggle the current playback mode on or off |
-| **Ctrl + Shift + F10** | Stop all active repeat rules and the sequence |
+| **Ctrl + Shift + F10** | Emergency stop for all keyboard and mouse playback; remappable |
 | **Esc**, while Keyflow has focus | Stop playback; cancel a capture |
 | **Start / Stop all** button | Start the current mode or stop everything |
 | Optional per-key hotkey | Toggle that enabled rule in Repeat keys mode |
 | Close the app | Stop playback, release generated holds, and exit |
 
-To remap the global shortcut, click **Toggle: F6**, press the desired function key or modifier combination, then release it. The change is saved immediately when accepted. Per-key shortcuts are saved with their rule.
+Click **Toggle: F6** to change the playback shortcut, or **Emergency stop: Ctrl + Shift + F10** below Start/Stop to change the full-stop shortcut. Press the desired function key or modifier combination, then release it. **Esc cancels capture.** Both actions are also in **Profile ··· → Change toggle shortcut / Change emergency stop**. Accepted changes save immediately.
+
+The toggle belongs to the current profile. Emergency stop is shared across every profile and stops repeat keys, sequences and mouse playback, releasing generated holds. Its new binding is checked against all profiles. If another app owns a requested shortcut, the change is rejected and the previous binding is restored. Per-key shortcuts are saved with their rule.
 
 - Windows reserves **F12** for debugging, so choose another key.
-- Duplicate shortcuts are rejected. A control shortcut's main key cannot also be an output key anywhere in the profile, even with different modifiers.
+- Duplicate shortcuts are rejected. A control shortcut's main key cannot also be an output key in that profile, even with different modifiers. Emergency stop is checked across all profiles, including inactive ones.
 - Registered shortcuts are reserved while Keyflow is open, including while playback is stopped.
 - If a shortcut is already in use by another app, Keyflow reports the conflict. Choose a different one.
 - If Stop all cannot be registered, Keyflow warns you; the global toggle and Stop button remain available.
@@ -146,7 +155,7 @@ Use **+ New** for a fresh profile and the profile selector to switch profiles. B
 
 Press **Alt+P** to open the profile selector or **Alt+M** for profile actions. Tab can focus the selector; Enter, Space, Down, or F4 opens it. Arrow keys navigate, a name's first letter jumps through matches, Enter selects, and Esc or an outside click dismisses it. Use the mouse wheel, Home/End or Page Up/Down for long profile lists. The current profile and animation setting have checkmarks; deleting a profile keeps its separate confirmation.
 
-If a download appears unchanged, close Keyflow fully before opening it again. The updated build warns when another build is still open; **Help / About Keyflow** identifies this revision as **Profile UI build 2**. The product version remains **1.0**.
+If a download appears unchanged, close Keyflow fully before opening it again. The updated build warns when another build is still open; **Help / About Keyflow** identifies this revision as **Reactive UI build 3**. The product version remains **1.0**.
 
 Settings are saved in:
 
@@ -163,7 +172,7 @@ Settings are saved in:
 
 Switching profiles or playback modes stops active playback. Minimizing keeps playback available. Returning to a Keyflow window pauses output and releases generated holds. Repeat intervals restart on resume; a sequence interrupted during a hold advances to the next step. If that was the last step, its completed loop is counted. No additional loops run while paused.
 
-The current development build reads profile formats 1 and 2 and writes format 2. It preserves a one-time version-1 settings backup before upgrading an existing file. Close an older Keyflow process before launching the new executable. See [upgrade details](docs/MOUSE-AND-MOTION.md#upgrading-profiles) before downgrading.
+The current development build reads profile formats 1, 2 and 3 and writes format 3, which stores the emergency binding and live-feedback preference. It preserves a one-time pre-upgrade backup when loading older settings. Close an older Keyflow process before launching the new executable. See [upgrade details](docs/MOUSE-AND-MOTION.md#upgrading-profiles) before downgrading.
 
 ## Troubleshooting
 
@@ -200,6 +209,8 @@ Linux can build the Windows executable and run the portable tests; it is not a s
 ## Privacy and implementation
 
 Keyflow has no network features, telemetry, startup registration, service, or background installation. Its only persistent application data is the saved profile file and recovery copies. Profile import/export also reads or writes the locations you choose.
+
+Live feedback registers keyboard/mouse raw input while Keyflow is visible, including when another app is focused. It keeps only current button/key states and animation values in memory; it does not translate, save or transmit typed text or an input history. Disable it in the profile menu. Registration is removed and feedback cleared when minimized, hidden or disabled; device changes clear stale states. Keyflow marks its own generated input so it is excluded from physical feedback.
 
 A temporary keyboard hook is installed only during explicit key or hotkey capture. It is removed on completion, cancellation, focus loss, or timeout. Playback uses Windows `SendInput`, a waitable timer, and one worker thread. A separate on-demand frame thread services animation and sleeps when no frames are needed. The app tracks shared modifiers across overlapping chords and attempts to release generated key and mouse holds when stopping. It cannot automate Windows secure desktop screens.
 
