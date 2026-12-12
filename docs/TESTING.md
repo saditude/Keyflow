@@ -4,6 +4,8 @@
 
 Run the test commands in [BUILDING.md](BUILDING.md). The suite checks independent schedules, holds/releases, modifier ownership, sequence timing and loops, pause/resume, per-key toggles, profile round-trips, malformed settings, hotkey conflicts, a simulated 100-second run, and 50,000 randomized scheduler operations.
 
+The profile-navigation suite checks separators, first-letter matching, wrapping and a 100-profile list. On Windows, `windows_profile_controls` creates the actual controls and exercises mouse/keyboard selection, scrolling to a saved selection, Escape/outside/focus dismissal, themed frame styles and fade completion. It sends messages only to its own windows and does not generate system input, register global hotkeys or load/save user profiles. These automated checks do not judge visual polish or replace human testing.
+
 On a compatible GCC environment, run address and undefined-behavior sanitizers:
 
 ```sh
@@ -72,9 +74,10 @@ The portable `mouse_and_motion` test checks mouse timing and balanced holds over
 - [ ] Confirm the selector, action menu and new/rename dialog match the app's dark palette and spacing.
 - [ ] Verify mouse, Tab, Enter, Space, Down, F4, Alt+P and Alt+M entry points.
 - [ ] Navigate profiles with arrows, Home/End and first-letter matching; dismiss with Esc and outside clicks.
-- [ ] Test 100 profiles and long names; verify native menu scrolling and readable ellipsis.
+- [ ] Test 100 profiles and long names; verify mouse-wheel, Home/End and Page Up/Down scrolling and readable ellipsis.
 - [ ] Check current-profile and smooth-motion checkmarks, destructive action styling and delete confirmation.
 - [ ] Confirm rename, duplicate, delete, import/export and profile switching still preserve the intended data.
 - [ ] Use a screen reader to verify accessible menu item names and the selector's current-profile label.
 - [ ] Check the menus and name dialog at the Windows scaling levels used for the release.
 - [ ] Record the exact build/hash, Windows version and results before calling this newest build human-verified.
+- [ ] Open an updated executable while an older Keyflow build is still running; verify the close-the-old-build notice. Close the old window, launch the new file, and check **Help / About Keyflow → Profile UI build 2**.

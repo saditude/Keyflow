@@ -16,3 +16,5 @@ g++ -std=c++17 -O2 -Wall -Wextra -Werror tests/example_profiles.cpp -o build/exa
 build/example_tests examples/independent-repeats.kfp examples/two-step-sequence.kfp examples/mouse-clicker.kfp
 g++ -std=c++17 -O2 -Wall -Wextra -Werror tests/mouse_motion_tests.cpp -o build/mouse_tests
 build/mouse_tests
+g++ -std=c++17 -O2 -Wall -Wextra -Werror tests/profile_menu_tests.cpp -o build/profile_menu_tests
+build/profile_menu_tests

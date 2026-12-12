@@ -8,8 +8,10 @@ Updated December 11, 2026. Development version: 1.0 (numeric build metadata 1.0.
 
 ## Current profile-menu revision
 
+- **Profile UI build 2 (product version 1.0):** both dropdowns use a borderless rounded frame around a native accessible list box, with an on-demand 120 ms fade. An updated executable detects an older running build and explains why it must be closed. The previous supplied executable was checked byte-for-byte against the built output and contained the earlier owner-drawn menu changes; an older running process could still be brought forward by its single-instance handling.
+- Added portable navigation checks and a Windows-only control integration suite. The latter checks real Win32 control messages and styles without generating input in other apps; it does not establish perceived visual smoothness or manual accessibility results.
 - Cross-compiled the updated Windows x64 app, including owner-drawn profile controls, accessible menu names, keyboard navigation, themed name dialogs and version 1.0 resources.
-- Ran all three portable test suites: keyboard scheduler/profiles, mouse/motion and sample profiles.
+- Ran all four portable test suites: keyboard scheduler/profiles, mouse/motion, profile-menu navigation and sample profiles.
 - Checked the development version, local Markdown links, pinned Actions references and workflow syntax.
 - Regenerated source-based keyboard, mouse and profile-menu previews; these are layout renders, not Windows runtime screenshots.
 - Kept the profile data format at 2, with legacy format 1 support; app version numbering does not change file formats.

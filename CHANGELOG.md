@@ -8,7 +8,9 @@ All current development builds remain version **1.0** until the maintainer is re
 
 - Profile selector and actions now share the app's navy surfaces, lavender selection states, thin separators, checkmarks, typography and spacing.
 - New/rename profile dialogs use matching fields and buttons.
-- Native menu navigation, scrolling, Escape/outside-click dismissal, keyboard access and accessible item names are preserved.
+- Both dropdowns now have fully themed rounded popup frames and a short fade; the remaining native Windows menu border is removed.
+- Native list boxes retain accessible item names; keyboard navigation, scrolling and Escape/outside-click dismissal are preserved.
+- Opening an updated build while an older one is running now explains how to close the old copy, instead of silently showing its window. Help identifies this revision as **Profile UI build 2**, while the product stays version 1.0.
 - Alt+P opens profiles; Alt+M opens profile actions. The selector supports Tab focus, Enter, Space, Down and F4.
 - Eased hover/press/focus effects, sliding tabs, fades and live mouse feedback remain available, with reduced motion respecting Windows settings.
 

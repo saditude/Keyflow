@@ -14,7 +14,6 @@
 #include <shlobj.h>
 #include <dwmapi.h>
 #include <gdiplus.h>
-#include <oleacc.h>
 #include <memory>
 #include <stdexcept>
 #include <cwctype>
@@ -22,6 +21,7 @@
 #include "engine.hpp"
 #include "motion.hpp"
 #include "frame_clock.hpp"
+#include "profile_menu_model.hpp"
 #include <cmath>
 #include <chrono>
 
@@ -30,6 +30,8 @@ using namespace keyflow;
 namespace {
 constexpr int Width = 1280, Height = 900;
 constexpr UINT CaptureDone = WM_APP + 11;
+constexpr UINT QueryBuild = WM_APP + 24;
+constexpr LRESULT BuildId = 10002; // Internal revision; product version stays 1.0.
 const Color Bg(255, 14, 18, 26), Surface(255, 22, 28, 39), Field(255, 31, 39, 53),
     Border(255, 46, 57, 75), Text(255, 236, 240, 249), Muted(255, 145, 158, 181),
     Violet(255, 164, 143, 255), VioletDark(255, 60, 49, 98), Green(255, 129, 230, 180), Red(255, 255, 139, 153);
@@ -681,7 +683,7 @@ void importProfile() {
     state=Snapshot{}; contentFade.restart(0,1,motionNow(),.2); updateControlVisibility(); selectedStep=-1; listScroll=0; refreshProfiles(); registerHotkeys(profile()); loadEditor(); layout(); save(); toast(L"Profile imported. Playback is stopped.");
 }
 void showMenu() {
-    if(capture.target || pickingPoint) return;
+    if(capture.target || pickingPoint || profilePopupOpen) return;
     stop();
     std::vector<ProfileMenuRow> rows;
     auto add=[&](UINT id,const wchar_t* label,bool checked=false,bool danger=false) {
@@ -702,7 +704,7 @@ void showMenu() {
     if(choice==4) importProfile(); if(choice==5) exportProfile();
     if(choice==7) { document.animations=!document.animations; save(); redraw(); }
     if(choice==6) MessageBoxW(window,
-        L"KEYFLOW 1.0  •  Keyboard and mouse automation\n\n"
+        L"KEYFLOW 1.0  •  Keyboard and mouse automation\nProfile UI build 2\n\n"
         L"REPEAT KEYS\nClick a keyboard key, set its repeat interval and hold duration, then Add / Save. Each enabled key runs independently. Optional per-key hotkeys toggle individual rules.\n\n"
         L"SEQUENCE MACRO\nAdd keys in order. A step presses its key, holds it, releases it, then waits its delay. Cycle gap is added after the last step. Loops = 0 repeats forever. Arrows reorder steps.\n\n"
         L"MOUSE CLICKER\nChoose left, right, or middle; single or double clicks; interval, hold, pair gap, action limit, and start delay. Use the cursor or pick a fixed point. Zero actions repeats until stopped. A double pair counts as one action.\n\n"
@@ -788,13 +790,13 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
         SetWindowSubclass(profileCombo,profileButtonProc,2,0);
         refreshProfiles(); loadEditor(); layout(); return 0;
     }
-    case WM_SIZE: if(editInterval) { layout(); updateFrameDriver(); } return 0;
+    case WM_SIZE: cancelProfilePopup(); if(editInterval) { layout(); updateFrameDriver(); } return 0;
+    case WM_MOVE: cancelProfilePopup(); return 0;
     case WM_GETMINMAXINFO: { auto* m=reinterpret_cast<MINMAXINFO*>(l); m->ptMinTrackSize={960,700}; return 0; }
-    case WM_DPICHANGED: { auto* r=reinterpret_cast<RECT*>(l); SetWindowPos(hwnd,nullptr,r->left,r->top,r->right-r->left,r->bottom-r->top,SWP_NOZORDER|SWP_NOACTIVATE); return 0; }
+    case WM_DPICHANGED: { cancelProfilePopup(); auto* r=reinterpret_cast<RECT*>(l); SetWindowPos(hwnd,nullptr,r->left,r->top,r->right-r->left,r->bottom-r->top,SWP_NOZORDER|SWP_NOACTIVATE); return 0; }
     case WM_ERASEBKGND: return 1;
-    case WM_MEASUREITEM: if(measureProfileItem(reinterpret_cast<MEASUREITEMSTRUCT*>(l))) return TRUE; break;
     case WM_DRAWITEM: if(drawProfileItem(reinterpret_cast<DRAWITEMSTRUCT*>(l))) return TRUE; break;
-    case WM_MENUCHAR: if(profilePopupOpen) return profileMenuCharacter(w,l); break;
+    case QueryBuild: return BuildId;
     case WM_PAINT: {
         PAINTSTRUCT ps; HDC dc=BeginPaint(hwnd,&ps); RECT r; GetClientRect(hwnd,&r);
         if(IsIconic(hwnd)) { EndPaint(hwnd,&ps); return 0; }
@@ -877,6 +879,7 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
     case WM_QUERYENDSESSION: if(engine) stop(); save(); return TRUE;
     case WM_CLOSE:
         if(closing) return 0; closing=true;
+        cancelProfilePopup();
         if(capture.target) cancelCapture(); if(pickingPoint) cancelPointPick(false); stop();
         // Last saved rules are retained if an unfinished editor value is invalid.
         if(editorDirty) applyEditor(false);
@@ -895,6 +898,11 @@ int WINAPI wWinMain(HINSTANCE inst,HINSTANCE,PWSTR,int show) {
     if(GetLastError()==ERROR_ALREADY_EXISTS) {
         HWND existing=FindWindowW(L"Keyflow.Main",nullptr);
         if(existing) { ShowWindow(existing,SW_RESTORE); SetForegroundWindow(existing); }
+        DWORD_PTR runningBuild=0;
+        bool sameBuild=existing && SendMessageTimeoutW(existing,QueryBuild,0,0,SMTO_ABORTIFHUNG|SMTO_BLOCK,750,&runningBuild) && runningBuild==BuildId;
+        if(!sameBuild) MessageBoxW(existing,
+            L"Another Keyflow build is already open.\n\nClose Keyflow completely, then open this downloaded file again to use the updated profile dropdown. Your saved profiles will stay in place.",
+            L"Keyflow 1.0 — Close the older build",MB_OK|MB_ICONINFORMATION);
         if(single) CloseHandle(single); return 0;
     }
     ULONG_PTR gdip=0; GdiplusStartupInput input; if(GdiplusStartup(&gdip,&input,nullptr)!=Ok) return 1;
@@ -911,7 +919,7 @@ int WINAPI wWinMain(HINSTANCE inst,HINSTANCE,PWSTR,int show) {
         UINT dpi=96; auto getDpi=reinterpret_cast<UINT(WINAPI*)()>(GetProcAddress(GetModuleHandleW(L"user32.dll"),"GetDpiForSystem")); if(getDpi) dpi=getDpi();
         float initial=std::min(dpi/96.0f,std::min((GetSystemMetrics(SM_CXSCREEN)-60)/static_cast<float>(Width+16),(GetSystemMetrics(SM_CYSCREEN)-90)/static_cast<float>(Height+40)));
         RECT r{0,0,static_cast<LONG>(Width*initial),static_cast<LONG>(Height*initial)}; AdjustWindowRectEx(&r,WS_OVERLAPPEDWINDOW,FALSE,0);
-        HWND hwnd=CreateWindowExW(0,wc.lpszClassName,L"Keyflow — Keyboard & Mouse Autoclicker",WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN,CW_USEDEFAULT,CW_USEDEFAULT,r.right-r.left,r.bottom-r.top,nullptr,nullptr,inst,nullptr);
+        HWND hwnd=CreateWindowExW(0,wc.lpszClassName,L"Keyflow 1.0 — Keyboard & Mouse Autoclicker",WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN,CW_USEDEFAULT,CW_USEDEFAULT,r.right-r.left,r.bottom-r.top,nullptr,nullptr,inst,nullptr);
         if(!hwnd) throw std::runtime_error("Unable to create the application window.");
         BOOL dark=TRUE; DwmSetWindowAttribute(hwnd,20,&dark,sizeof(dark)); COLORREF caption=RGB(14,18,26); DwmSetWindowAttribute(hwnd,35,&caption,sizeof(caption));
         engine=std::make_unique<Engine>(hwnd); frameClock=std::make_unique<FrameClock>(hwnd); registerHotkeys(profile());

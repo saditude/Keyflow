@@ -38,7 +38,7 @@ The current development version is **1.0**. It includes keyboard repeats, sequen
 
 ## Getting started
 
-1. During private development, use the supplied `Keyflow.exe`, download the build artifact from a successful [Actions → Build and test](https://github.com/saditude/Keyflow/actions/workflows/ci.yml) run, or [build from source](#build-from-source). A public Releases download will be added when the maintainer is ready.
+1. During private development, use the supplied executable, download the build artifact from a successful [Actions → Build and test](https://github.com/saditude/Keyflow/actions/workflows/ci.yml) run, or [build from source](#build-from-source). Close any older Keyflow window completely before opening an updated download. A public Releases download will be added when the maintainer is ready.
 2. If you downloaded the ZIP, extract it first, then run `Keyflow.exe`.
 3. Select **Repeat keys**, click **A** on the keyboard, and enter `1000` for **Repeat every** and `20` for **Hold key for**.
 4. Click **Add repeat key**.
@@ -138,13 +138,15 @@ To remap the global shortcut, click **Toggle: F6**, press the desired function k
 
 ## Profiles
 
-Use **+ New** for a fresh profile and the profile selector to switch profiles. Both the selector and **Profile ···** menu use the same navy surfaces, lavender selection, spacing, and typography as the app. The action menu offers rename, duplicate, delete, import, export, motion settings, and help. New/rename dialogs follow the same theme.
+Use **+ New** for a fresh profile and the profile selector to switch profiles. Both the selector and **Profile ···** menu use the same navy surfaces, lavender selection, spacing, and typography as the app. Both dropdowns have fully themed rounded frames and a short fade that respects reduced motion. The action menu offers rename, duplicate, delete, import, export, motion settings, and help. New/rename dialogs follow the same theme.
 
 ![Themed profile menu preview](docs/assets/keyflow-profile-menu-preview.png)
 
-*Source-based preview of the new menu; native Windows fonts and menu borders can differ. [Editable preview artwork](docs/assets/keyflow-profile-menu-preview.svg).*
+*Source-based preview of the new menu; native Windows font rendering can differ. [Editable preview artwork](docs/assets/keyflow-profile-menu-preview.svg).*
 
-Press **Alt+P** to open the profile selector or **Alt+M** for profile actions. Tab can focus the selector; Enter, Space, Down, or F4 opens it. Arrow keys navigate, a name's first letter jumps through matches, Enter selects, and Esc or an outside click dismisses it. Windows handles scrolling for long profile lists. The current profile and animation setting have checkmarks; deleting a profile keeps its separate confirmation.
+Press **Alt+P** to open the profile selector or **Alt+M** for profile actions. Tab can focus the selector; Enter, Space, Down, or F4 opens it. Arrow keys navigate, a name's first letter jumps through matches, Enter selects, and Esc or an outside click dismisses it. Use the mouse wheel, Home/End or Page Up/Down for long profile lists. The current profile and animation setting have checkmarks; deleting a profile keeps its separate confirmation.
+
+If a download appears unchanged, close Keyflow fully before opening it again. The updated build warns when another build is still open; **Help / About Keyflow** identifies this revision as **Profile UI build 2**. The product version remains **1.0**.
 
 Settings are saved in:
 
