@@ -27,5 +27,6 @@ Initial release prepared with the maintainer's human review complete. Public dis
 ### Distribution
 
 - Portable Windows x64 executable, documented user ZIP, SHA-256 checksums, source and MIT license.
+- Offline quick-start README, full user guide, example profiles and runtime notices in the user ZIP; developer tools remain in the source tree.
 - Prominent **MADE WITH AI · TESTED BY A HUMAN** disclosure and a completed human-review record alongside automated test coverage.
 - Profile format 9; formats 1–8 remain readable with a one-time backup before migration.
