@@ -17,7 +17,7 @@
 
 ## Download and run
 
-**Keyflow 1.0 is available as a [GitHub release](https://github.com/saditude/Keyflow/releases/tag/v1.0.0).** The maintainer's human review is complete. This repository remains private; downloads require repository access.
+**Keyflow 1.0 is available as a [GitHub release](https://github.com/saditude/Keyflow/releases/tag/v1.0.0).** The maintainer's human review is complete. Source and Windows downloads are public; no repository invitation is needed.
 
 | File | Purpose |
 | --- | --- |
