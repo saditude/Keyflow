@@ -2,10 +2,12 @@
 """Package a Windows x64 executable using only the Python standard library."""
 import argparse
 import hashlib
+import posixpath
 from pathlib import Path
 import re
 import struct
 import zipfile
+from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -38,6 +40,21 @@ def add_bytes(archive, name, data):
     archive.writestr(info, data)
 
 
+def check_bundled_links(contents):
+    """Keep the offline user package self-contained for local Markdown links."""
+    for name, data in contents.items():
+        if not name.endswith(".md"):
+            continue
+        text = re.sub(r"```.*?```", "", data.decode("utf-8"), flags=re.S)
+        for target in re.findall(r"\]\(([^\s)]+)(?:\s+\"[^\"]*\")?\)", text):
+            target = unquote(target.strip("<>").split("#", 1)[0])
+            if not target or re.match(r"[a-zA-Z][a-zA-Z0-9+.-]*:", target):
+                continue
+            resolved = posixpath.normpath(posixpath.join(posixpath.dirname(name), target))
+            if resolved.startswith("../") or (resolved not in contents and not any(p.startswith(resolved.rstrip("/") + "/") for p in contents)):
+                raise ValueError(f"Missing bundled documentation target: {name}: {target}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", type=Path, required=True)
@@ -51,10 +68,12 @@ def main():
     check_pe(data)
 
     files = [ROOT / name for name in (
-        "README.md", "LICENSE", "THIRD-PARTY-NOTICES.txt", "VALIDATION.md",
-        "CHANGELOG.md", "CONTRIBUTING.md", "CODE_OF_CONDUCT.md", "SECURITY.md",
+        "START-HERE.md", "LICENSE", "THIRD-PARTY-NOTICES.txt",
+        "docs/USER-GUIDE.md", "docs/COMPATIBILITY.md", "docs/MOUSE-AND-MOTION.md",
+        f"docs/releases/{version}.md",
     )]
-    for directory in ("docs", "examples", "third_party", "branding"):
+    files.extend(p for p in (ROOT / "docs/assets").iterdir() if p.is_file() and p.suffix in {".png", ".svg"})
+    for directory in ("examples", "third_party"):
         files.extend(p for p in (ROOT / directory).rglob("*") if p.is_file())
     for path in files:
         if not path.is_file():
@@ -64,15 +83,19 @@ def main():
     output.mkdir(parents=True, exist_ok=True)
     (output / "Keyflow.exe").write_bytes(data)
     exe_hash = hashlib.sha256(data).hexdigest()
+    contents = {"Keyflow.exe": data, "SHA256SUMS.txt": f"{exe_hash}  Keyflow.exe\n".encode("ascii")}
+    contents.update((p.relative_to(ROOT).as_posix(), p.read_bytes()) for p in sorted(files))
+    check_bundled_links(contents)
     archive_path = output / f"Keyflow-v{version}-Windows-x64.zip"
     with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
-        add_bytes(archive, "Keyflow.exe", data)
-        add_bytes(archive, "SHA256SUMS.txt", f"{exe_hash}  Keyflow.exe\n".encode("ascii"))
-        for path in sorted(files):
-            add_bytes(archive, path.relative_to(ROOT).as_posix(), path.read_bytes())
+        for name, payload in contents.items():
+            add_bytes(archive, name, payload)
     with zipfile.ZipFile(archive_path) as archive:
         if archive.testzip() is not None or archive.read("Keyflow.exe") != data:
             raise ValueError("Release ZIP validation failed")
+        for name, payload in contents.items():
+            if archive.read(name) != payload:
+                raise ValueError(f"Release document byte mismatch: {name}")
     zip_hash = hashlib.sha256(archive_path.read_bytes()).hexdigest()
     sums = f"{exe_hash}  Keyflow.exe\n{zip_hash}  {archive_path.name}\n"
     (output / "SHA256SUMS.txt").write_text(sums, encoding="ascii")

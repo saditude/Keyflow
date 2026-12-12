@@ -5,20 +5,14 @@ import hashlib
 from pathlib import Path
 import zipfile
 from package_release import project_version
-from check_repository import main as check_repository
+from check_repository import main as check_repository, include_repository_file
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
 def include_source(path):
-    rel = path.relative_to(ROOT)
-    # Apply directory rules to directories ONLY: build-mingw.sh and
-    # build-windows.cmd are source files and must never match build-* folders.
-    if any(part in {".git", "build", "dist", "release", "__pycache__"} or part.startswith("build-") for part in rel.parts[:-1]):
-        return False
-    if path.name == ".env" or path.name.startswith(".env."):
-        return False
-    return path.suffix.lower() not in {".exe", ".dll", ".obj", ".o", ".pdb", ".res", ".pyc"}
+    # Directory exclusions must never hide source helpers named build-*.sh/cmd.
+    return include_repository_file(path)
 
 
 def main():
@@ -46,7 +40,7 @@ def main():
 
 ## Contents
 
-- **Keyflow/**: upload its contents to a public source repository, including hidden .github, .gitignore, and .gitattributes files. This folder includes source, build scripts, tests, README, documentation, MIT license, sample profiles, and branding.
+- **Keyflow/**: complete source tree, including GitHub configuration, file guide, build scripts, tests, user/developer documentation, MIT license, samples and branding. Keep the repository private during review; publication is a separate maintainer decision.
 - **release-assets/**: standalone Windows x64 executable, user ZIP, SHA-256 checksums, and redistribution notices. Attach these assets to a release; do not commit generated binaries to the source tree.
 
 Start with Keyflow/README.md, then Keyflow/docs/MAINTAINER.md for GitHub setup. The project is in private development. Preparing this archive does not publish a release.
@@ -59,7 +53,7 @@ All current builds stay at version 1.0 until the maintainer is ready to release.
 
 Close the older Keyflow process before opening the new executable. Version 1.0 supports keyboard modes, a simple autoclicker with duration fields/custom CPS/random timing offset, mouse macros and optional tray behavior. It reads profile formats 1–9 and writes format 9, preserving a one-time pre-v9 backup of old settings. Read docs/MOUSE-AND-MOTION.md for controls and downgrade instructions.
 
-Animations use eased transitions and an on-demand frame timer targeting roughly 60 frame requests per second. Windows UI/input behavior and actual frame rate remain unverified in this environment. Binaries are unsigned. See VALIDATION.md for completed checks and docs/TESTING.md for the remaining Windows checks.
+Animations use eased transitions and an on-demand frame timer targeting roughly 60 frame requests per second. Automated Windows control checks and portable tests are separate from physical input/display review; actual frame rate is not certified. Binaries are unsigned. See VALIDATION.md and docs/TESTING.md for the current verification record and manual checks.
 
 ## Branding
 

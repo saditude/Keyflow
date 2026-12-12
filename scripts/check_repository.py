@@ -13,9 +13,21 @@ def require(condition, message):
         raise ValueError(message)
 
 
+def include_repository_file(path):
+    rel = path.relative_to(ROOT)
+    ignored = {".git", ".vs", ".vscode", ".idea", "build", "dist", "release", "out", "__pycache__", "CMakeFiles", "Testing"}
+    if any(part in ignored or part.startswith("build-") for part in rel.parts[:-1]):
+        return False
+    if path.name in {"CMakeUserPresets.json", "CMakeCache.txt", ".DS_Store", "Thumbs.db", ".env", "core_tests"} or path.name.startswith(".env.") or ".recovery-" in path.name:
+        return False
+    if path.suffix.lower() == ".kfp" and rel.parts[0] != "examples":
+        return False
+    return path.suffix.lower() not in {".exe", ".dll", ".obj", ".o", ".pdb", ".res", ".pyc", ".log", ".ilk", ".exp", ".lib"}
+
+
 def main():
     required = (
-        "LICENSE", "README.md", "CONTRIBUTING.md", "SECURITY.md", "CODE_OF_CONDUCT.md",
+        "LICENSE", "README.md", "START-HERE.md", "FILES.md", "CONTRIBUTING.md", "SECURITY.md", "CODE_OF_CONDUCT.md",
         "CHANGELOG.md", "VALIDATION.md", "THIRD-PARTY-NOTICES.txt", "CMakeLists.txt",
         "src/main.cpp", "src/core.hpp", "src/engine.hpp", "src/app.rc", "src/app.manifest",
         "docs/assets/keyflow-preview.png", "docs/BUILDING.md", "docs/TESTING.md",
@@ -33,6 +45,8 @@ def main():
         "tests/mouse_macro_tests.cpp", "tests/window_settings_tests.hpp", "examples/mouse-point-sequence.kfp",
         "branding/keyflow-hero.png", "branding/keyflow-mark.svg", "build-mingw.sh", "build-windows.cmd",
         "scripts/make_source_kit.py", "tests/mouse_motion_tests.cpp", "docs/assets/keyflow-keyboard-preview.png",
+        "docs/USER-GUIDE.md", "docs/RELEASE-CHECKLIST.md", "docs/releases/1.0.0.md",
+        "src/README.md", "tests/README.md", "scripts/README.md", "docs/README.md", "docs/assets/README.md", ".github/README.md",
     )
     for path in required:
         require((ROOT / path).is_file(), f"Missing required file: {path}")
@@ -54,6 +68,13 @@ def main():
 
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     require("MADE WITH AI · TESTED BY A HUMAN" in readme[:1500], "Prominent AI / human testing disclosure missing")
+
+    guide = (ROOT / "FILES.md").read_text(encoding="utf-8")
+    for path in ROOT.rglob("*"):
+        rel = path.relative_to(ROOT)
+        if not path.is_file() or not include_repository_file(path):
+            continue
+        require(f"]({rel.as_posix()})" in guide, f"File explanation missing from FILES.md: {rel}")
 
     links = 0
     for path in ROOT.rglob("*.md"):
