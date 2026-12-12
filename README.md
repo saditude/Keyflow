@@ -205,7 +205,7 @@ A temporary keyboard hook is installed only during explicit key or hotkey captur
 
 Bug reports, documentation fixes, and focused pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md), [the testing guide](docs/TESTING.md), and [the code of conduct](CODE_OF_CONDUCT.md). For security issues, follow [SECURITY.md](SECURITY.md).
 
-GitHub workflows build the Windows app and test the portable engine. Version tags create a **draft** release with a Windows ZIP, standalone executable, and checksums; a maintainer reviews and publishes it. The workflows have been prepared but have not yet run in a hosted repository. See [the maintainer guide](docs/MAINTAINER.md) to publish the project.
+GitHub Actions builds the Windows app and runs the portable tests on Windows and Linux. Both jobs pass in the private repository; see the [build history](https://github.com/saditude/Keyflow/actions/workflows/ci.yml). Release preparation runs only when a maintainer manually starts it against a matching version tag, and creates an unpublished draft for review. Routine pushes and tags do not publish a release. Keep development at version **1.0** until the maintainer is ready. See [the maintainer guide](docs/MAINTAINER.md) for the release process.
 
 ## Branding
 

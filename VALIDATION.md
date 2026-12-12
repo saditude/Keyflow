@@ -14,6 +14,7 @@ Updated December 11, 2026. Development version: 1.0 (numeric build metadata 1.0.
 - Regenerated source-based keyboard, mouse and profile-menu previews; these are layout renders, not Windows runtime screenshots.
 - Kept the profile data format at 2, with legacy format 1 support; app version numbering does not change file formats.
 - Kept the repository private and release preparation manual. No public release is authorized by a routine development update.
+- Hosted [CI run 48924216266](https://github.com/saditude/Keyflow/actions/runs/48924216266) passed after the MSVC manifest fix: the native Windows build and all three portable test suites passed, as did the Linux test and repository checks. This verifies building and automated tests, not interactive Windows UI/input behavior.
 
 ## Previously completed checks
 
