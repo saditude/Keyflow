@@ -2,7 +2,7 @@
 
 ## Version 1.0
 
-The human maintainer completed review on December 12, 2026; see [VALIDATION.md](VALIDATION.md). The repository is [saditude/Keyflow](https://github.com/saditude/Keyflow), branch `main`, and remains private until public publication is explicitly authorized.
+The human maintainer completed review and authorized public distribution on December 12, 2026; see [VALIDATION.md](VALIDATION.md). The repository is [saditude/Keyflow](https://github.com/saditude/Keyflow), branch `main`, and the source and version 1.0 downloads are public.
 
 The interface displays **1.0**. CMake, Windows resources and package filenames use **1.0.0**. Help shows **Version 1.0.0**. Profile format **9** is independent; formats 1–8 migrate with a pre-v9 backup.
 
@@ -22,18 +22,19 @@ The interface displays **1.0**. CMake, Windows resources and package filenames u
 
 Generated builds stay out of source control. Developers use the repository or GitHub's source archives; no separate source-kit bundle is needed.
 
-## Publish after authorization
+## Protected main
 
-Repository visibility and publishing are separate actions. Once the maintainer authorizes public distribution of the verified commit, create and push its matching tag:
+Changes to `main` go through pull requests. The Windows x64 build/eight suites and Linux portable tests/repository checks must pass, the branch must be up to date, and review conversations must be resolved. Force pushes and branch deletion are blocked. The rules apply without a bypass list.
 
-```sh
-git tag -a v1.0.0 -m "Keyflow 1.0.0"
-git push origin v1.0.0
-```
+The required approval count is zero for the current single-maintainer project, so the maintainer can merge their own pull requests after the checks pass. Add a reviewer requirement when another active maintainer is available. Use feature branches; do not disable protection for routine edits.
+
+## Future releases
+
+The `v1.0.0` tag and Keyflow 1.0 release are already published. Do not move the tag or silently replace its assets. For a future version, create and push a matching annotated `vMAJOR.MINOR.PATCH` tag at the approved, verified commit.
 
 Manually run **Actions → Prepare draft release** against that tag. The workflow checks the tag/version, builds and tests on Windows, packages the app and creates an **unpublished draft** with the checked-in notes. A normal push or tag does not publish anything. An existing draft is not silently overwritten.
 
-Inspect the draft's three assets, notes, checksums and source commit before publishing. Review the repository description, topics and private vulnerability-reporting availability when changing visibility. Suggested topics are `windows`, `cpp`, `win32`, `autoclicker`, `keyboard`, `macro`, `automation`.
+Inspect the draft's three assets, notes, checksums and source commit before publishing. Keep the repository description, topics and security-reporting instructions current. Suggested topics are `windows`, `cpp`, `win32`, `autoclicker`, `keyboard`, `macro`, `automation`.
 
 ## Maintain consistent metadata
 
