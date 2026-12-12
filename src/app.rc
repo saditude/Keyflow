@@ -19,7 +19,7 @@ BEGIN
    VALUE "OriginalFilename", "Keyflow.exe"
    VALUE "ProductName", "Keyflow"
    VALUE "ProductVersion", "1.0.0"
-   VALUE "Comments", "Release prep build 11"
+   VALUE "Comments", "Keyflow 1.0"
   END
  END
  BLOCK "VarFileInfo"
