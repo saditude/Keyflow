@@ -39,7 +39,7 @@ Click a key, choose its timing, and toggle playback with a shortcut. Run several
 
 ## Project status
 
-The current development version is **1.0**, with an internal **Mouse macros & tray build 6** marker in **⚙ → Help / About Keyflow**. It includes keyboard repeats, recorded/manual keyboard and mouse macros, an autoclicker, saved points, optional tray behavior, proportional resizing, and rebuilt profile controls. The executable cross-compiles and the portable suites pass. The latest changes still need the maintainer's hands-on Windows review; automated checks are listed in [validation](VALIDATION.md). The repository remains private and no public release has been published.
+The current development version is **1.0**, with an internal **Mouse macros & tray build 6** marker in **⚙ → Help / About Keyflow**. It includes keyboard repeats, recorded/manual keyboard and mouse macros, an autoclicker, saved points, optional tray behavior, proportional resizing, and rebuilt profile controls. The executable cross-compiles and automated tests pass on Windows and Linux. The latest changes still need the maintainer's hands-on Windows review; automated checks are listed in [validation](VALIDATION.md). The repository remains private and no public release has been published.
 
 ## Getting started
 

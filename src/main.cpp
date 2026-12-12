@@ -956,7 +956,10 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
         auto size=proportionalWindowSize(bounds,std::max(1L,r.right-r.left-bounds.frame.cx)/static_cast<double>(Width));
         SetWindowPos(hwnd,nullptr,r.left,r.top,size.cx,size.cy,SWP_NOZORDER|SWP_NOACTIVATE); windowDpiOverride=0; return 0;
     }
-    case WM_SYSCOMMAND: if((w&0xFFF0)==SC_MAXIMIZE) return 0; if((w&0xFFF0)==SC_MINIMIZE && hideToTray()) return 0; break;
+    case WM_SYSCOMMAND:
+        if((w&0xFFF0)==SC_MAXIMIZE) return 0;
+        if((w&0xFFF0)==SC_MINIMIZE && document.tray && !pickingPoint) { hideToTray(); return 0; }
+        break;
     case TrayCallback: {
         UINT event=trayModern ? LOWORD(l) : static_cast<UINT>(l);
         if(event==NIN_SELECT || event==NIN_KEYSELECT || event==WM_LBUTTONDBLCLK || (!trayModern && event==WM_LBUTTONUP)) restoreFromTray();
@@ -1060,7 +1063,7 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
         syncTimer(); toast(L"Windows blocked generated input. Check the target app's privilege level or input restrictions.",true); return 0;
     case WM_QUERYENDSESSION: if(mouseRecorder.active()) finishMouseRecording(); if(recorder.active()) finishRecording(); if(engine) stop(); save(); return TRUE;
     case WM_CLOSE:
-        if(document.tray && !exitRequested && !closing) { hideToTray(); return 0; }
+        if(document.tray && !exitRequested && !closing) { if(pickingPoint) cancelPointPick(false); hideToTray(); return 0; }
         if(closing) return 0; closing=true;
         cancelProfilePopup();
         if(recorder.active()) finishRecording(); if(mouseRecorder.active()) finishMouseRecording();

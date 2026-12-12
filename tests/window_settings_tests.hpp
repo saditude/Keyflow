@@ -94,6 +94,7 @@ void checkMouseAndTrayWorkflow(HWND owner) {
     // A missing icon must never turn a tray-close request into an actual exit.
     removeTrayIcon(); fakeTrayFailure=true;
     SendMessageW(owner,WM_CLOSE,0,0); assert(IsWindow(owner) && IsWindowVisible(owner) && !closing && !trayHidden);
+    SendMessageW(owner,WM_SYSCOMMAND,SC_MINIMIZE,0); assert(IsWindowVisible(owner) && !IsIconic(owner) && !trayHidden);
     fakeTrayFailure=false; assert(addTrayIcon());
     std::string saved,error; Document decoded; assert(readFile(configPath,saved) && parse(saved,decoded,error) && decoded.tray && decoded.profiles[0].mouseMacros.size()==2);
     SendMessageW(owner,TrayExit,0,0); assert(!IsWindow(owner) && !trayPresent && closing);
