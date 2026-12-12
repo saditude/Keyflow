@@ -10,7 +10,7 @@ Some games, anti-cheat systems, protected software, and raw-input paths ignore g
 
 ## Focus and holds
 
-Output goes to the focused application. Keyflow pauses output while one of its own windows has focus and releases generated holds. Repeat schedules restart on resume. A sequence interrupted during a key hold releases that key and advances to the next step; if that finishes a loop, the loop is counted. No further sequence progress happens while paused.
+Keyboard output goes to the focused application. Keyboard playback and full-size mouse editing pause while a Keyflow window has focus and release generated holds. Compact mouse playback instead checks its actual cursor, fixed-point or macro target: a target inside Keyflow pauses it; Keyflow having focus alone does not. Repeat schedules restart on resume. A sequence interrupted during a key hold releases that key and advances to the next step; if that finishes a loop, the loop is counted. No further sequence progress happens while paused.
 
 The scheduler tracks ownership of modifiers shared by several generated chords. Physical keyboard input can still interact with generated keys, particularly if you hold modifiers during playback. Avoid mixing physical shortcuts with active macros when their combined effect would be unwanted.
 
@@ -24,7 +24,7 @@ Intervals and holds are best-effort requests to the Windows scheduler. System lo
 
 ## Distribution
 
-Initial binaries are unsigned. An unknown-publisher prompt may appear, and input-automation software can be treated differently by security tools or application policies. Check the source, origin, release notes, and published checksums when evaluating a download. The project does not claim universal antivirus clearance or compatibility with every application.
+Distributed binaries are currently unsigned. An unknown-publisher prompt may appear, and input-automation software can be treated differently by security tools or application policies. Check the source, origin, release notes, and published checksums when evaluating a download. The project does not claim universal antivirus clearance or compatibility with every application.
 
 ## Version 1.0 specifics
 

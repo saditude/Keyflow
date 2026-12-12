@@ -81,14 +81,14 @@ An older sequence becomes a named **Imported sequence** macro. Its after-release
 
 Exports include all macros in the selected profile and the source emergency binding so the file remains valid. Importing into an existing collection keeps that collection's emergency binding and feedback preference; conflicts with its stop shortcut are reported before adding profiles.
 
-Macro recording is explicit and continues while minimized or another app has focus. Stopping saves a separate macro; Cancel discards the current recording. Live visual feedback still clears when hidden/minimized or disabled. See [recording and the shared editor](../README.md#sequence-macros) for the complete workflow.
+Macro recording is explicit and continues while minimized or another app has focus. Stopping saves a separate macro; Cancel discards the current recording. Live visual feedback still clears when hidden/minimized or disabled. See [recording and the shared editor](USER-GUIDE.md#sequence-macros) for the complete workflow.
 
 ## Mouse sequences and settings
 
-See the [Mouse macro workflow](../README.md#mouse-macros) for recording, manual editing, point selection and all timing ranges. The scheduler eases movement using bounded 16 ms deadlines while traveling; idle waits use the worker's one-shot timer. Render animation can be disabled independently of the mouse macro's configured movement duration.
+See the [Mouse macro workflow](USER-GUIDE.md#mouse-macros) for recording, manual editing, point selection and all timing ranges. The scheduler eases movement using bounded 16 ms deadlines while traveling; idle waits use the worker's one-shot timer. Render animation can be disabled independently of the mouse macro's configured movement duration.
 
-The [gear options](../README.md#options-and-system-tray) cover opt-in tray behavior, shortcut settings, submenu dismissal and proportional resizing. No startup entry or background service is installed.
+The [gear options](USER-GUIDE.md#options-and-system-tray) cover opt-in tray behavior, shortcut settings, submenu dismissal and proportional resizing. No startup entry or background service is installed.
 
 ## Compact controls and steady resizing
 
-The [compact controller and Hold key option](../README.md#compact-view-and-continuous-holds) use the same saved configuration as full view. Only one playback section is enabled at a time. Continuous held keys release on pause/stop and reacquire on resume. A single client-owned title strip centers the brand and places the smaller mirrored compact arrow beside Minimize. Corner sizing projects both proposed dimensions onto the canvas ratio, independently of the preceding size. Resize rendering retains a complete composed frame and defers native child layouts while the sizing loop is active. Geometry and framebuffer tests exercise these paths, but real compositor behavior still requires a manual Windows pass.
+The [compact controller and Hold key option](USER-GUIDE.md#compact-view-and-continuous-holds) use the same saved configuration as full view. Only one playback section is enabled at a time. Continuous held keys release on pause/stop and reacquire on resume. A single client-owned title strip centers the brand and places the smaller mirrored compact arrow beside Minimize. Corner sizing projects both proposed dimensions onto the canvas ratio, independently of the preceding size. Resize rendering retains a complete composed frame and defers native child layouts while the sizing loop is active. Geometry and framebuffer tests exercise these paths, but real compositor behavior still requires a manual Windows pass.

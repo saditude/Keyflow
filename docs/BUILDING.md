@@ -18,7 +18,7 @@ Run from a terminal in the repository root:
 build-windows.cmd
 ```
 
-The helper explicitly selects Visual Studio 2022 x64, builds Release, runs tests, then copies the application to `dist\Keyflow.exe`. The application uses the static MSVC runtime configuration. The core test executable is a development tool and is not included in user release packages.
+The helper explicitly selects Visual Studio 2022 x64, builds Release, runs tests, then copies the application to `dist\Keyflow.exe`. The application uses the static MSVC runtime configuration. The test executables are development tools and are not included in user release packages.
 
 Equivalent commands:
 
@@ -86,7 +86,7 @@ For a Visual Studio build, use `--binary build/Release/Keyflow.exe`. The version
 The script validates the binary's Windows x64 PE header and writes:
 
 - `release/Keyflow.exe` — standalone executable.
-- `release/Keyflow-v1.0.0-Windows-x64.zip` — executable, user documentation, sample profiles, and license/runtime notices.
+- `release/Keyflow-v1.0.0-Windows-x64.zip` — executable, START-HERE, user guide, sample profiles and license/runtime notices.
 - `release/SHA256SUMS.txt` — checksums for the standalone executable and ZIP.
 
 Version numbers in these paths follow the current project version. GitHub provides separate source-code archives for a tagged release. Release packaging does not sign the executable or establish that runtime testing passed.
