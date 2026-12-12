@@ -41,7 +41,7 @@ constexpr UINT CaptureDone = WM_APP + 11;
 constexpr UINT QueryBuild = WM_APP + 24;
 constexpr UINT RefreshFeedback = WM_APP + 25;
 constexpr UINT RecordingFull = WM_APP + 26;
-constexpr LRESULT BuildId = 10010; // Internal revision; product version stays 1.0.
+constexpr LRESULT BuildId = 10011; // Internal revision; product version stays 1.0.
 const Color Bg(255, 14, 18, 26), Surface(255, 22, 28, 39), Field(255, 31, 39, 53),
     Border(255, 46, 57, 75), Text(255, 236, 240, 249), Muted(255, 145, 158, 181),
     Violet(255, 164, 143, 255), VioletDark(255, 60, 49, 98), Green(255, 129, 230, 180), Red(255, 255, 139, 153);
@@ -920,7 +920,7 @@ void showMenu() {
 
 void showHelp() {
     MessageBoxW(window,
-        L"KEYFLOW 1.0  •  Keyboard and mouse automation\nMacro hotkeys build 10\n\n"
+        L"KEYFLOW 1.0  •  Keyboard and mouse automation\nRelease prep build 11\n\n"
         L"REPEAT KEYS\nClick a keyboard key, set its repeat interval and hold duration, then Add / Save. Each enabled key runs independently. Check Hold key until stopped for continuous holding. Optional per-key hotkeys toggle individual rules.\n\n"
         L"SEQUENCE MACROS\nRecord a new macro, type your keys, then Stop & save. Create manually opens the same editor. Edit keys, holds, modifiers and milliseconds between press starts; overlapping holds are preserved. Cycle gap follows the final release; Loops = 0 repeats forever. Each macro can have an optional hotkey: click Macro hotkey in its editor or the selected-macro panel. The shortcut starts that macro, or stops it if already running; another macro replaces the current session. Clear with the adjacent ×. Bindings belong to the active profile and work minimized/in the tray. They are suspended during recording/capture and must not conflict with other shortcuts or output keys.\n\n"
         L"AUTOCLICKER\nChoose the button and Single or Double. Click interval has separate Hours, Minutes, Seconds and Milliseconds fields; they add together. Custom CPS is a separate option. Switching options does not convert the numbers you entered. Optional Random offset adds or subtracts up to the selected milliseconds each interval, bounded by the click duration. More options reveals hold, double-click gap, action limit and start delay. Hold = 0 sends an instant tap; zero actions repeats until stopped. Save applies everything in compact view too. Fixed mode remembers the last point; Pick location replaces it.\n\n"

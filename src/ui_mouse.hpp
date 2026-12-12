@@ -88,8 +88,8 @@ void drawMouseUI(Graphics& g) {
     Pen divider(alpha(Border),1.5f); g.DrawLine(&divider,240,282,240,364); g.DrawLine(&divider,169,368,311,368);
     float wheelGlow=std::max(middle,wheel);
     box(g,RectF(231,310,18,39),mix(editMouse.button==2 ? VioletDark : Field,Violet,wheelGlow),mix(editMouse.button==2 ? Violet : Border,Violet,wheelGlow),8);
-    box(g,RectF(157,362,5,27),mix(Field,Violet,feedbackAmount(VK_XBUTTON1)),Border,2);
-    box(g,RectF(157,397,5,27),mix(Field,Violet,feedbackAmount(VK_XBUTTON2)),Border,2);
+    box(g,RectF(157,362,5,27),mix(Field,Violet,feedbackAmount(VK_XBUTTON2)),Border,2);
+    box(g,RectF(157,397,5,27),mix(Field,Violet,feedbackAmount(VK_XBUTTON1)),Border,2);
     float progress=0;
     if(state.active && !state.paused) progress=1-std::clamp(state.mouseWait/static_cast<float>(std::max<std::int64_t>(1,profile().mouse.interval)),0.0f,1.0f);
     Pen arc(alpha(Violet),3.5f); arc.SetStartCap(LineCapRound); arc.SetEndCap(LineCapRound);
