@@ -1,4 +1,6 @@
+# Normalize source text to LF; Windows command scripts use CRLF.
 * text=auto eol=lf
 *.cmd text eol=crlf
+# Preserve image and icon bytes without text conversions.
 *.png binary
 *.ico binary
