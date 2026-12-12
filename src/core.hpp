@@ -247,12 +247,13 @@ public:
 };
 
 inline std::string serialize(const Document& doc) {
-    std::ostringstream s; s<<"KEYFLOW 6\nACTIVE "<<doc.active<<"\nCOMPACT "<<doc.compact<<"\nANIMATIONS "<<doc.animations
+    std::ostringstream s; s<<"KEYFLOW 7\nACTIVE "<<doc.active<<"\nCOMPACT "<<doc.compact<<"\nANIMATIONS "<<doc.animations
         <<"\nTRAY "<<doc.tray<<"\nFEEDBACK "<<doc.reactive<<"\nEMERGENCY "<<doc.emergency.mods<<' '<<doc.emergency.vk<<'\n';
     for(const auto& p:doc.profiles) {
         s<<"PROFILE "<<std::quoted(p.name)<<"\nGLOBAL "<<p.toggle.mods<<' '<<p.toggle.vk<<"\nMODE "<<p.mode<<"\nMODE_ENABLED "<<p.modeEnabled<<"\nACTIVE_MACRO "<<p.activeMacro<<'\n';
         const auto& m=p.mouse;
         s<<"MOUSE "<<m.button<<' '<<m.type<<' '<<m.interval<<' '<<m.hold<<' '<<m.pairGap<<' '<<m.limit<<' '<<m.fixed<<' '<<m.x<<' '<<m.y<<' '<<m.delaySeconds<<'\n';
+        s<<"MOUSE_TIMING "<<m.timingUnit<<' '<<std::setprecision(17)<<mouseTimingQuantity(m)<<'\n';
         s<<"FIXED_SAVED "<<m.hasFixedPoint<<"\nACTIVE_MOUSE_MACRO "<<p.activeMouseMacro<<'\n';
         for(const auto& point:p.points) s<<"POINT "<<std::quoted(point.name)<<' '<<point.x<<' '<<point.y<<'\n';
         for(const auto& macro:p.mouseMacros) {
@@ -280,7 +281,7 @@ inline bool parse(const std::string& text,Document& destination,std::string& err
     auto fail=[&](const std::string& reason) { error="Line "+std::to_string(lineNumber)+": "+reason; return false; };
     while(std::getline(input,line)) {
         ++lineNumber; std::istringstream s(line); std::string tag; if(!(s>>tag)) continue;
-        if(!header) { if(tag!="KEYFLOW" || !(s>>version) || version<1 || version>6) return fail("Unsupported Keyflow profile format."); header=true; }
+        if(!header) { if(tag!="KEYFLOW" || !(s>>version) || version<1 || version>7) return fail("Unsupported Keyflow profile format."); header=true; }
         else if(tag=="ACTIVE" && !inside && !sawActive) { if(!(s>>doc.active)) return fail("Invalid active profile."); sawActive=true; }
         else if(version>=6 && tag=="COMPACT" && !inside && !sawCompact) { int n; if(!(s>>n) || n<0 || n>1) return fail("Invalid compact view setting."); doc.compact=n!=0; sawCompact=true; }
         else if(version>=5 && tag=="TRAY" && !inside && !sawTray) { int n; if(!(s>>n) || n<0 || n>1) return fail("Invalid tray setting."); doc.tray=n!=0; sawTray=true; }
@@ -334,10 +335,13 @@ inline bool parse(const std::string& text,Document& destination,std::string& err
         else if(inside && inMouseMacro && tag=="END_MOUSE_MACRO") {
             current.mouseMacros.push_back(currentMouseMacro); if(current.mouseMacros.size()>100) return fail("At most 100 mouse macros per profile."); inMouseMacro=false;
         }
+        else if(inside && !inMacro && !inMouseMacro && version>=7 && tag=="MOUSE_TIMING") {
+            if(!(s>>current.mouse.timingUnit>>current.mouse.timingValue)) return fail("Invalid mouse rate or interval units.");
+        }
         else if(inside && !inMacro && !inMouseMacro && tag=="MOUSE") {
             auto& m=current.mouse; int fixed;
             if(!(s>>m.button>>m.type>>m.interval>>m.hold>>m.pairGap>>m.limit>>fixed>>m.x>>m.y>>m.delaySeconds) || fixed<0 || fixed>1) return fail("Invalid mouse settings.");
-            m.fixed=fixed!=0; if(version<5) m.hasFixedPoint=true;
+            m.fixed=fixed!=0; if(version<7) {m.timingUnit=ClickMilliseconds;m.timingValue=static_cast<double>(m.interval);} if(version<5) m.hasFixedPoint=true;
         }
         else if(inside && !inMacro && !inMouseMacro && tag=="REPEAT") {
             Repeat r; int enabled;

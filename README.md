@@ -23,7 +23,7 @@ Click a key, choose its timing, and toggle playback with a shortcut. Run several
 ## Features
 
 - **Clickable keyboard:** choose letters, function keys, modifiers, arrows, navigation keys, and number-pad keys.
-- **Mouse autoclicker:** left/right/middle, single/double, rate presets, start delay, finite actions, and cursor/fixed-point targeting.
+- **Mouse autoclicker:** custom decimal CPS or intervals in milliseconds, seconds, minutes and hours; left/right/middle, single/double, presets, start delay, finite actions, and cursor/fixed-point targeting.
 - **Smooth motion:** eased hover/press/focus effects, a sliding tab selector, fades, and live mouse timing feedback, with a reduced-motion option.
 - **Live input feedback:** physical keys, mouse buttons and the wheel respond visually, with eased releases and an off switch.
 - **Independent timing:** give each repeat key its own interval and hold duration.
@@ -41,7 +41,7 @@ Click a key, choose its timing, and toggle playback with a shortcut. Run several
 
 ## Project status
 
-The current development version is **1.0**, with an internal **Compact & steady resize build 7** marker in **⚙ → Help / About Keyflow**. It includes keyboard repeats, recorded/manual keyboard and mouse macros, an autoclicker, saved points, optional tray behavior, proportional resizing, and rebuilt profile controls. The executable cross-compiles and portable tests pass; current hosted checks are listed in [validation](VALIDATION.md). The latest changes still need the maintainer's hands-on Windows review; automated checks are listed in [validation](VALIDATION.md). The repository remains private and no public release has been published.
+The current development version is **1.0**, with an internal **Titlebar & CPS build 8** marker in **⚙ → Help / About Keyflow**. This revision removes the duplicate Windows title bar, steadies corner resizing, animates compact switches, and adds custom CPS and interval units. Current automated results are listed in [validation](VALIDATION.md). The newest changes still need the maintainer's hands-on Windows review. The repository remains private and no public release has been published.
 
 ## Getting started
 
@@ -88,20 +88,20 @@ Windows timing is best effort. The scheduler skips missed repetitions after a sy
 ## Autoclicker
 
 1. Select **Autoclicker**. Choose a mouse **Button** and **Single** or **Double** click type.
-2. Set **Interval** and **Hold** in milliseconds. For Double, set a **Pair gap**; the interval must exceed two holds plus that gap.
+2. Choose **CPS**, **ms**, **s**, **min**, or **h** under Timing, then enter a positive value, including decimals. For example, `12.5` CPS, `1.5` minutes, or `2` hours. Set **Hold** in milliseconds; `0` sends an instant tap. For Double, set a **Pair gap**.
 3. Set **Actions** to a finite count, or `0` to repeat until stopped. Set a **Start delay** from 0 to 60 seconds.
 4. Choose **Cursor** or **Fixed point**. Fixed point restores your previous location. Use **Pick location** to replace it. The picker minimizes Keyflow and records the pointer location after three seconds; you do not click to select it.
 5. Click **Save clicker settings**, focus your target, and press **F6** or your remapped toggle.
 
-The rate presets choose 1, 5, 10, or 25 actions per second and can shorten Hold/Pair gap to fit. A double-click pair is one action and two physical clicks. Session cards show both counts. The target decides whether a pair is recognized as a double click. Keyboard and mouse modes run separately; switching modes stops the previous mode.
+Custom CPS and the 1 / 5 / 10 / 25 CPS presets count **physical clicks per second**. A double-click pair is one action and two physical clicks: 10 CPS in Double mode is five pairs per second. The target decides whether a pair is recognized as a double click. Timing supports intervals from **1 ms to 7 days**, up to **1,000 physical CPS** (Double requires at least 2 ms per pair). Fast rates can shorten Hold/Pair gap to fit; Save shows the adjusted values. Positive decimal periods carry their fractional remainder between millisecond deadlines. Windows timing and target acceptance are best effort. Keyboard and mouse modes run separately; switching modes stops the previous mode.
 
-The start delay runs after a target outside Keyflow gains focus and activation keys are released. Output and the countdown pause in Keyflow. Fixed points on a Keyflow window pause output too. Read [mouse timing, fixed points, and animations](docs/MOUSE-AND-MOTION.md) for ranges and pause behavior.
+Click **Save clicker settings** before switching views. The selected unit, exact quantity, hold and other options remain applied in compact view and across restarts. Full-size editing pauses mouse output. **Compact mouse playback continues while Keyflow has focus if its actual cursor/fixed-point target is outside the app.** A target inside any Keyflow window pauses output and shows **Paused · inside Keyflow**. Activation keys must be released first; this shows **Waiting for release**. The start countdown pauses with output. Read [mouse timing, fixed points, and animations](docs/MOUSE-AND-MOTION.md) for ranges and pause behavior.
 
 Use **Save fixed point…** to name the current target and **Saved points…** to reuse or delete named locations. Points belong to the current profile. Switching from Fixed point to Cursor preserves the saved coordinates, including across restarts. A point at `0, 0` is supported.
 
 ## Compact view and continuous holds
 
-Click the **slim diagonal-arrow button immediately left of Minimize** to open compact view. The reverse arrow expands it again. The title bar uses the same dark theme for the compact, minimize, unavailable-maximize and close controls; drag its empty area to move the window. Right-click the title bar or press **Alt+Space** for its menu.
+Click the **small, mirrored diagonal-arrow button immediately left of Minimize** to open compact view. The reverse arrow expands it again. A single 30-DIP title strip centers the brand (icon only in compact view) and groups the compact, minimize, unavailable-maximize and close controls at the right. Drag its empty area to move the window. Right-click the title bar or press **Alt+Space** for its menu.
 
 ![Compact controller](docs/assets/keyflow-compact-preview.png)
 
@@ -109,9 +109,11 @@ Click the **slim diagonal-arrow button immediately left of Minimize** to open co
 
 Compact view shows the selected section, live Ready / Running / Paused status, output count, the main Start/Stop button, the toggle shortcut and emergency shortcut, plus four section switches. **Only one section can be enabled at a time.** Turn on a switch to select that section; switch the selected section off to disable all playback. Switching sections stops the previous session; it does not start output automatically. Start/Stop or the toggle shortcut controls the enabled section. Your full-size settings and last in-session window size are retained when changing views; the view preference and enabled section are saved across restarts.
 
+Switch thumbs glide and their colors ease over 200 ms. Reduced motion makes the change immediate. Mouse playback uses its actual target to pause in compact view; keyboard playback still pauses whenever Keyflow has focus.
+
 To continuously hold a key, open **Repeat keys → Key settings**, check **Hold key until stopped**, then save the rule. It sends one key-down when playback starts and leaves the key and selected modifiers down. The repeat interval and timed-hold fields are unused in this mode; uncheck the option to use timed repeats again. Other repeat rules can still run independently. Held modifiers are accounted for by the emergency shortcut; if Windows reserves a required combination, remap that shortcut before starting. The toggle, emergency stop, per-key toggle, changing section, pausing in Keyflow, or exiting releases held output. A paused continuous hold starts holding again only when playback resumes in the target app.
 
-During interactive sizing, Keyflow renders its controls together on one buffered canvas, keeps the last complete frame available, reserves the drawing surface, and defers native control/font layout until the drag ends. Windows child-window compositing covers the final control layout. This addresses the separate child repaints and discarded pixels that caused flashing and patchy edges. Presented frames and photosensitivity safety have not been certified; the manual resize checklist remains part of release review.
+During interactive sizing, Keyflow renders its controls together on one buffered canvas, keeps the last complete frame available, reserves the drawing surface, and defers native control/font layout until the drag ends. Corner resizing projects the proposed dimensions onto the fixed aspect ratio without switching between width and height on successive events. The original native caption/frame is removed. Automated checks cover window geometry and composed pixels; actual display presentation still needs the manual resize review.
 
 ## Mouse macros
 
@@ -249,7 +251,7 @@ Use **+ New** for a fresh profile and the profile selector to switch profiles. B
 
 Press **Alt+P** to open the profile selector or **Alt+M** for profile actions. Tab can focus the selector; Enter, Space, Down, or F4 opens it. Arrow keys navigate, a name's first letter jumps through matches, Enter selects, and Esc or an outside click dismisses it. Use the mouse wheel, Home/End or Page Up/Down for long profile lists. The current profile has a checkmark; deleting a profile keeps its separate confirmation.
 
-If a download appears unchanged, close Keyflow fully before opening it again. The updated build warns when another build is still open; **⚙ → Help / About Keyflow** identifies this revision as **Compact & steady resize build 7**. The product version remains **1.0**.
+If a download appears unchanged, close Keyflow fully before opening it again. The updated build warns when another build is still open; **⚙ → Help / About Keyflow** identifies this revision as **Titlebar & CPS build 8**. The product version remains **1.0**.
 
 Settings are saved in:
 
@@ -264,15 +266,15 @@ Settings are saved in:
 - A profile supports **200 repeat rules**, **100 keyboard macros**, **100 mouse macros**, and **100 named points**. Each macro holds up to **500 steps**; up to **100 profiles** and **50,000 combined keyboard/mouse macro steps** can be stored.
 - If a settings file cannot be loaded, the app preserves a recovery copy before opening defaults.
 
-Switching profiles or playback modes stops active playback. Minimizing keeps playback available. Returning to a Keyflow window pauses output and releases generated holds. Repeat intervals restart on resume; a macro pause releases generated holds and preserves the remaining wait before its next unplayed press. If all presses in the loop have started, releasing its remaining holds completes that loop. No additional loops run while paused.
+Switching profiles or playback modes stops active playback. Minimizing keeps playback available. Keyboard playback and full-size mouse editing pause in Keyflow and release generated holds; compact mouse playback pauses when its actual target is inside Keyflow. Repeat intervals restart on resume; a macro pause releases generated holds and preserves the remaining wait before its next unplayed press. If all presses in the loop have started, releasing its remaining holds completes that loop. No additional loops run while paused.
 
-The current development build reads profile formats 1–6 and writes format 6, which adds compact-view and section preferences plus continuous-hold rules to mouse macros, named points, remembered fixed targets and the tray preference to the separate keyboard macros and press-start intervals. Earlier sequences are migrated into an Imported sequence macro with their playback timing preserved. It preserves a one-time pre-upgrade backup when loading older settings. Close an older Keyflow process before launching the new executable. See [upgrade details](docs/MOUSE-AND-MOTION.md#upgrading-profiles) before downgrading.
+The current development build reads profile formats **1–7** and writes **format 7**, which adds the custom mouse timing unit and exact quantity. Compact preferences, continuous holds, macros, named points, remembered fixed targets and tray preferences are retained. Earlier sequences migrate with their playback timing preserved. A one-time pre-v7 backup protects older settings before migration. Close an older Keyflow process before launching the new executable. See [upgrade details](docs/MOUSE-AND-MOTION.md#upgrading-profiles) before downgrading.
 
 ## Troubleshooting
 
 | Problem | What to check |
 | --- | --- |
-| Nothing happens after Start | Focus the target app. Output pauses in Keyflow's own windows. |
+| Nothing happens after Start | Release activation keys and focus the target app. In compact mouse mode, move the click target outside Keyflow. |
 | Hotkey cannot be assigned | Another app may own it, or it conflicts with another rule. Choose a different shortcut. |
 | A game ignores the keys | Some games and protected input paths reject synthetic input. Test in Notepad first. |
 | An administrator-run app ignores input | Keyflow needs the same privilege level as that target. Run normally for normal apps. |

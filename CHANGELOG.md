@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0 development — single title bar and custom CPS (December 12, 2026)
+
+- Removed the original Windows non-client caption/frame and added explicit dragging/resize hit tests, leaving one 30-DIP themed title strip. Centered the brand and made the compact arrow smaller and horizontally mirrored beside Minimize.
+- Made corner sizing independent of the previous window dimensions, avoiding the width/height switching feedback that caused size jumps. Retained buffered rendering and deferred native-control layout.
+- Animated compact switch thumbs and colors with reduced-motion support. Kept the exclusive-section behavior.
+- Corrected compact mouse pausing: Keyflow having focus alone no longer pauses it; the actual cursor/fixed/macro target inside a Keyflow window still pauses output. Added distinct target and activation-release status messages.
+- Added decimal custom CPS and millisecond/second/minute/hour inputs in full view. Saved settings also apply in compact view. CPS counts physical clicks, including two per Double action; interval limits are 1 ms–7 days with up to 1,000 physical CPS. Added instant taps and fractional-period carry without catch-up bursts.
+- Profile format 7 retains the timing unit and exact quantity. Formats 1–6 migrate with a pre-v7 backup. Product version remains 1.0 and the repository stays private without a release/tag.
+- Added actual client/window geometry, corner stability, native timing controls, switch animation, pause-policy, high-rate scheduling and format-7 persistence checks.
+
 ## 1.0 development — compact controller and steady resize (December 12, 2026)
 
 - Reworked resizing to retain complete frames, reserve the back buffer, compose child windows, hide native field/control surfaces during the live sizing loop, and batch layout/font updates when the drag ends. Removed forced discard of old window pixels.

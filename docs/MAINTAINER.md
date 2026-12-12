@@ -48,7 +48,7 @@ Until release is explicitly approved by the maintainer, leave all current versio
 - The `KEYFLOW 1.0` help heading in `src/main.cpp` when its displayed version changes.
 - `CHANGELOG.md` and the validation record.
 
-The `KEYFLOW 6` **profile file header** is a data-format version, not the application release version. It stores keyboard and mouse macros, named points, fixed-point recall, tray preferences, the emergency binding, feedback preference, compact view, section enablement and continuous hold mode. Formats 1–5 remain readable and are backed up before migration; their old sequence timing is converted, not reinterpreted. Do not change the file-format version solely to bump the app version.
+The `KEYFLOW 7` **profile file header** is a data-format version, not the application release version. It stores keyboard and mouse macros, named points, fixed-point recall, tray preferences, the emergency binding, feedback preference, compact view, section enablement, continuous hold mode, and the mouse timing unit/exact quantity. Formats 1–6 remain readable and receive a pre-v7 backup before migration; their old sequence timing is converted, not reinterpreted. Do not change the file-format version solely to bump the app version.
 
 Run `python scripts/check_repository.py`, build/test, commit, then create the matching `vMAJOR.MINOR.PATCH` tag. A release workflow accepts only that stable tag shape. Prerelease labels can be set on the draft; prerelease tag syntax is not configured in this initial workflow.
 

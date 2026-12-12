@@ -11,6 +11,7 @@
 #include <thread>
 #include <stdexcept>
 #include "core.hpp"
+#include "playback_policy.hpp"
 
 namespace keyflow {
 constexpr UINT EngineError = WM_APP + 10;
@@ -22,11 +23,13 @@ struct Snapshot {
     std::uint64_t mouseClicks = 0, mouseActions = 0;
     std::int64_t mouseWait = 0;
     bool mouseHolding = false;
+    PauseReason pauseReason=PauseReason::None;
 };
 class Engine {
     HWND window_; HANDLE wake_, timer_; std::thread thread_; std::mutex mutex_;
     Scheduler scheduler_; MouseScheduler mouse_; MouseMacroScheduler mouseMacro_; bool quitting_ = false, failure_ = false; int mode_ = 0;
     std::vector<int> gate_;
+    bool compact_=false;PauseReason pauseReason_=PauseReason::None;
     static Time clockNow() {
         static const LARGE_INTEGER frequency = [] { LARGE_INTEGER f; QueryPerformanceFrequency(&f); return f; }();
         LARGE_INTEGER ticks; QueryPerformanceCounter(&ticks);
@@ -107,19 +110,18 @@ class Engine {
                 Time now = clockNow();
                 if (scheduler_.active() || mouse_.active() || mouseMacro_.active()) {
                     DWORD pid = 0; GetWindowThreadProcessId(GetForegroundWindow(), &pid);
-                    bool editing = pid == GetCurrentProcessId();
-                    if (mouse_.active() && mouse_.settings().fixed) {
-                        POINT point{mouse_.settings().x, mouse_.settings().y}; DWORD targetPid = 0;
-                        GetWindowThreadProcessId(WindowFromPoint(point), &targetPid);
-                        editing = editing || targetPid == GetCurrentProcessId();
-                    }
-                    if(mouseMacro_.active()) {
-                        POINT target{mouseMacro_.targetX(),mouseMacro_.targetY()}; DWORD targetPid=0;
-                        GetWindowThreadProcessId(WindowFromPoint(target),&targetPid); editing=editing || targetPid==GetCurrentProcessId();
+                    bool ownForeground=pid==GetCurrentProcessId(),ownTarget=false;
+                    if(mouse_.active() || mouseMacro_.active()) {
+                        POINT point{};
+                        if(mouseMacro_.active()) { point={mouseMacro_.targetX(),mouseMacro_.targetY()}; }
+                        else if(mouse_.settings().fixed) point={mouse_.settings().x,mouse_.settings().y};
+                        else GetCursorPos(&point);
+                        DWORD targetPid=0;GetWindowThreadProcessId(WindowFromPoint(point),&targetPid);ownTarget=targetPid==GetCurrentProcessId();
                     }
                     bool waiting = false;
                     for (int key : gate_) if (GetAsyncKeyState(key) & 0x8000) waiting = true;
-                    if (editing || waiting) { scheduler_.pause(now); mouse_.pause(now); mouseMacro_.pause(now); }
+                    pauseReason_=pauseReasonFor(mode_,compact_,ownForeground,ownTarget,waiting);
+                    if (pauseReason_!=PauseReason::None) { scheduler_.pause(now); mouse_.pause(now); mouseMacro_.pause(now); }
                     else {
                         gate_.clear(); scheduler_.resume(now); mouse_.resume(now); mouseMacro_.resume(now);
                         if(mouseMacro_.needsOrigin() && mouseMacro_.nextDue()<=now) { POINT cursor{}; GetCursorPos(&cursor); mouseMacro_.setCursorPosition(cursor.x,cursor.y); }
@@ -155,7 +157,8 @@ public:
         SetEvent(wake_); if (thread_.joinable()) thread_.join(); CloseHandle(timer_); CloseHandle(wake_);
     }
     void wake() { SetEvent(wake_); }
-    void stop() { std::lock_guard<std::mutex> lock(mutex_); scheduler_.stop(); mouse_.stop(); mouseMacro_.stop(); gate_.clear(); flush(); SetEvent(wake_); }
+    void setCompactView(bool compact) { std::lock_guard<std::mutex> lock(mutex_); if(compact_!=compact) {compact_=compact;SetEvent(wake_);} }
+    void stop() { std::lock_guard<std::mutex> lock(mutex_); scheduler_.stop(); mouse_.stop(); mouseMacro_.stop(); gate_.clear(); pauseReason_=PauseReason::None; flush(); SetEvent(wake_); }
     void start(const Profile& p, Hotkey trigger) {
         std::lock_guard<std::mutex> lock(mutex_); failure_ = false;
         Time now = clockNow();
@@ -180,6 +183,7 @@ public:
         std::lock_guard<std::mutex> lock(mutex_);
         bool mouseMode = mode_ >= 2;
         Snapshot s{scheduler_.active() || mouse_.active() || mouseMacro_.active(), mode_==3 ? mouseMacro_.paused() : (mouseMode ? mouse_.paused() : scheduler_.paused()), scheduler_.activeKeys(), mode_==3 ? mouseMacro_.completedLoops() : scheduler_.completedLoops(), scheduler_.count(), {}};
+        s.pauseReason=s.paused ? pauseReason_ : PauseReason::None;
         s.mouseClicks = mouse_.count(); s.mouseActions = mouse_.completed(); s.mouseWait = mouse_.untilAction(clockNow()); s.mouseHolding = mouse_.holding();
         if(mode_==3) { s.mouseClicks=mouseMacro_.count(); s.mouseActions=mouseMacro_.completed(); s.mouseWait=mouseMacro_.untilAction(clockNow()); s.mouseHolding=mouseMacro_.holding(); }
         if (mouseMode) s.count = s.mouseClicks;

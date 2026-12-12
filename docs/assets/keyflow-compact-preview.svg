@@ -1,6 +1,6 @@
-<svg xmlns='http://www.w3.org/2000/svg' width='380' height='424' viewBox='0 0 380 424'>
+<svg xmlns='http://www.w3.org/2000/svg' width='380' height='422' viewBox='0 0 380 422'>
 <title>Keyflow 1.0 source-based interface preview</title>
-<g transform='translate(0,32)'>
+<g transform='translate(0,30)'>
 <rect x='0' y='0' width='1280' height='900' rx='0' fill='rgb(14,18,26)' fill-opacity='1' stroke='rgb(0,0,0)' stroke-opacity='0'/>
 <defs><clipPath id='t1'><rect x='20' y='12' width='340' height='34'/></clipPath></defs>
 <text x='20' y='29' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='23' font-weight='700' fill='rgb(236,240,249)' clip-path='url(#t1)'>Autoclicker</text>
@@ -39,24 +39,25 @@
 <defs><clipPath id='t11'><rect x='20' y='371' width='340' height='20'/></clipPath></defs>
 <text x='190' y='381' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='10' font-weight='400' fill='rgb(145,158,181)' clip-path='url(#t11)'>Stop: Ctrl + Shift + F10</text>
 </g>
-<rect x='0' y='0' width='380' height='32' rx='0' fill='rgb(14,18,26)' fill-opacity='1' stroke='rgb(0,0,0)' stroke-opacity='0'/>
-<defs><clipPath id='t12'><rect x='12' y='0' width='182' height='32'/></clipPath></defs>
-<text x='12' y='16' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='11' font-weight='400' fill='rgb(236,240,249)' clip-path='url(#t12)'>Keyflow · Compact</text>
-<rect x='204' y='0' width='44' height='32' rx='0' fill='rgb(14,18,26)' fill-opacity='1' stroke='rgb(0,0,0)' stroke-opacity='0'/>
-<line x1='224.2' y1='14.2' x2='219' y2='9' stroke='rgb(164,143,255)' stroke-opacity='1'/>
-<line x1='219' y1='13' x2='219' y2='9' stroke='rgb(164,143,255)' stroke-opacity='1'/>
-<line x1='223' y1='9' x2='219' y2='9' stroke='rgb(164,143,255)' stroke-opacity='1'/>
-<line x1='227.8' y1='17.8' x2='233' y2='23' stroke='rgb(164,143,255)' stroke-opacity='1'/>
-<line x1='233' y1='19' x2='233' y2='23' stroke='rgb(164,143,255)' stroke-opacity='1'/>
-<line x1='229' y1='23' x2='233' y2='23' stroke='rgb(164,143,255)' stroke-opacity='1'/>
-<rect x='248' y='0' width='44' height='32' rx='0' fill='rgb(14,18,26)' fill-opacity='1' stroke='rgb(0,0,0)' stroke-opacity='0'/>
-<line x1='265' y1='19' x2='275' y2='19' stroke='rgb(236,240,249)' stroke-opacity='1'/>
-<rect x='292' y='0' width='44' height='32' rx='0' fill='rgb(14,18,26)' fill-opacity='1' stroke='rgb(0,0,0)' stroke-opacity='0'/>
-<line x1='309.5' y1='11.5' x2='318.5' y2='11.5' stroke='rgb(72,81,95)' stroke-opacity='1'/>
-<line x1='318.5' y1='11.5' x2='318.5' y2='20.5' stroke='rgb(72,81,95)' stroke-opacity='1'/>
-<line x1='318.5' y1='20.5' x2='309.5' y2='20.5' stroke='rgb(72,81,95)' stroke-opacity='1'/>
-<line x1='309.5' y1='20.5' x2='309.5' y2='11.5' stroke='rgb(72,81,95)' stroke-opacity='1'/>
-<rect x='336' y='0' width='44' height='32' rx='0' fill='rgb(14,18,26)' fill-opacity='1' stroke='rgb(0,0,0)' stroke-opacity='0'/>
-<line x1='353.5' y1='11.5' x2='362.5' y2='20.5' stroke='rgb(236,240,249)' stroke-opacity='1'/>
-<line x1='362.5' y1='11.5' x2='353.5' y2='20.5' stroke='rgb(236,240,249)' stroke-opacity='1'/>
+<rect x='0' y='0' width='380' height='30' rx='0' fill='rgb(14,18,26)' fill-opacity='1' stroke='rgb(0,0,0)' stroke-opacity='0'/>
+<rect x='182' y='7' width='16' height='16' rx='4' fill='rgb(164,143,255)' fill-opacity='1' stroke='rgb(0,0,0)' stroke-opacity='0'/>
+<defs><clipPath id='t12'><rect x='182' y='7' width='16' height='16'/></clipPath></defs>
+<text x='190' y='15' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='12' font-weight='700' fill='rgb(14,18,26)' clip-path='url(#t12)'>K</text>
+<rect x='212' y='0' width='36' height='30' rx='0' fill='rgb(14,18,26)' fill-opacity='1' stroke='rgb(0,0,0)' stroke-opacity='0'/>
+<line x1='231.44' y1='13.56' x2='235.6' y2='9.4' stroke='rgb(164,143,255)' stroke-opacity='1'/>
+<line x1='235.6' y1='12.6' x2='235.6' y2='9.4' stroke='rgb(164,143,255)' stroke-opacity='1'/>
+<line x1='232.4' y1='9.4' x2='235.6' y2='9.4' stroke='rgb(164,143,255)' stroke-opacity='1'/>
+<line x1='228.56' y1='16.44' x2='224.4' y2='20.6' stroke='rgb(164,143,255)' stroke-opacity='1'/>
+<line x1='224.4' y1='17.4' x2='224.4' y2='20.6' stroke='rgb(164,143,255)' stroke-opacity='1'/>
+<line x1='227.6' y1='20.6' x2='224.4' y2='20.6' stroke='rgb(164,143,255)' stroke-opacity='1'/>
+<rect x='248' y='0' width='44' height='30' rx='0' fill='rgb(14,18,26)' fill-opacity='1' stroke='rgb(0,0,0)' stroke-opacity='0'/>
+<line x1='265' y1='18' x2='275' y2='18' stroke='rgb(236,240,249)' stroke-opacity='1'/>
+<rect x='292' y='0' width='44' height='30' rx='0' fill='rgb(14,18,26)' fill-opacity='1' stroke='rgb(0,0,0)' stroke-opacity='0'/>
+<line x1='309.5' y1='10.5' x2='318.5' y2='10.5' stroke='rgb(72,81,95)' stroke-opacity='1'/>
+<line x1='318.5' y1='10.5' x2='318.5' y2='19.5' stroke='rgb(72,81,95)' stroke-opacity='1'/>
+<line x1='318.5' y1='19.5' x2='309.5' y2='19.5' stroke='rgb(72,81,95)' stroke-opacity='1'/>
+<line x1='309.5' y1='19.5' x2='309.5' y2='10.5' stroke='rgb(72,81,95)' stroke-opacity='1'/>
+<rect x='336' y='0' width='44' height='30' rx='0' fill='rgb(14,18,26)' fill-opacity='1' stroke='rgb(0,0,0)' stroke-opacity='0'/>
+<line x1='353.5' y1='10.5' x2='362.5' y2='19.5' stroke='rgb(236,240,249)' stroke-opacity='1'/>
+<line x1='362.5' y1='10.5' x2='353.5' y2='19.5' stroke='rgb(236,240,249)' stroke-opacity='1'/>
 </svg>

@@ -56,7 +56,7 @@ Update [VALIDATION.md](../VALIDATION.md) with exactly what ran. Include failures
 ## Version 1.0 mouse and motion checks
 
 - [ ] Test left, right, and middle buttons in an input receiver; inspect matching down/up pairs.
-- [ ] Verify Single and Double, holds, pair gaps, 1/5/10/25 action-rate presets, and finite action counts.
+- [ ] Verify Single and Double, holds, pair gaps, 1/5/10/25 physical-CPS presets, and finite action counts.
 - [ ] Verify start delay begins after target focus and resumes its remaining countdown after editing.
 - [ ] Pick a fixed point using the countdown; test cancelling, negative monitor coordinates, display changes, and a point over Keyflow.
 - [ ] Stop or close during each phase of a double-click pair; confirm generated button holds are released.
@@ -64,7 +64,7 @@ Update [VALIDATION.md](../VALIDATION.md) with exactly what ran. Include failures
 - [ ] Inspect hover/press/focus transitions, key selection, sliding tabs, page/capture/notice fades, and click feedback.
 - [ ] Check Windows reduced motion and the app toggle; playback timing should remain unchanged.
 - [ ] Measure frame time and CPU use while hovering, playing visibly, idle, paused, and minimized. A configured ~60 Hz frame request rate is not a measured presentation rate.
-- [ ] Open format-1 and format-2 settings, verify the pre-v6 backup, save format 6, and import/export each example.
+- [ ] Open formats 1–6, verify the pre-v7 backup, save format 7, and import/export each example.
 
 The portable `mouse_and_motion` test checks mouse timing and balanced holds over 50,000 randomized operations, plus bounded/continuous easing and v1/v2 parsing. It does not test native frame presentation or pointer injection.
 
@@ -80,7 +80,7 @@ The portable `mouse_and_motion` test checks mouse timing and balanced holds over
 - [ ] Use a screen reader to verify accessible menu item names and the selector's current-profile label.
 - [ ] Check the menus and name dialog at the Windows scaling levels used for the release.
 - [ ] Record the exact build/hash, Windows version and results before calling this newest build human-verified.
-- [ ] Open an updated executable while an older Keyflow build is still running; verify the close-the-old-build notice. Close the old window, launch the new file, and check **Help / About Keyflow → Compact & steady resize build 7**.
+- [ ] Open an updated executable while an older Keyflow build is still running; verify the close-the-old-build notice. Close the old window, launch the new file, and check **Help / About Keyflow → Titlebar & CPS build 8**.
 
 ## Repainting, shortcuts and reactive input (build 3)
 
@@ -135,3 +135,16 @@ Native automation exercises owned windows and a fake Shell_NotifyIcon boundary f
 - [ ] Uncheck Hold key and confirm timed repeats return. Import formats 1–5, verify the pre-v6 backup, then save/reload/export format 6 with continuous holds and compact section preferences intact.
 
 Automated framebuffer tests use owned windows and synthetic messages. They verify fully painted surfaces and deferred layout; they cannot establish actual DWM presentation timing, display-specific flicker or photosensitivity safety.
+
+## Single title bar, compact targeting and custom timing (build 8)
+
+- [ ] Confirm there is exactly one title strip in full and compact views, with a centered brand, correct height, and the smaller mirrored arrow beside Minimize. Check 100/125/150/200% display scaling, inactive state, keyboard focus, title dragging and all eight resize hit regions.
+- [ ] Drag every edge/corner slowly and quickly; reverse direction and stop midway. Check that the dragged corner follows consistently without repeated size jumps, stale pixels or flashes. Repeat across monitors, on restore and with reduced motion. Record actual compositor presentation separately from the automated bitmap checks.
+- [ ] Toggle each compact switch and the selected switch off. Verify eased thumb/color transitions, immediate reduced-motion changes and only one enabled section. Confirm switching stops output without starting a new session.
+- [ ] Start compact Autoclicker with an external fixed target while Keyflow retains focus. It should run. Move the target onto Keyflow and verify **Paused · inside Keyflow**, no self-clicks and release of generated holds. Repeat with Cursor, another focused app, mouse macros, popups and the tray. Full-size editing and compact keyboard playback should still pause in Keyflow.
+- [ ] Hold an activation shortcut and verify **Waiting for release** instead of an editor-pause message. Release it and verify countdown/playback resumes.
+- [ ] Set decimal 12.5 CPS, each preset, and 750 CPS with an input receiver. Compare physical clicks and action counts in Single and Double. Verify zero hold taps, adjusted holds/gaps, finite limits and no catch-up burst after a stall. Record measured results rather than assuming the requested rate is delivered.
+- [ ] Save 1.5 minutes and 1.5 hours, switch units, enter invalid/zero/over-limit quantities and check useful errors. Verify the exact saved quantity and unit across compact/full view, profiles, tray restore, restart and export/import. Use the deterministic tests for long waits instead of waiting hours during review.
+- [ ] Load format-6 settings and verify the pre-v7 backup, original interval, macros, holds, points and tray preferences. Save/reload format 7 without losing decimal quantities.
+
+The Windows integration suite checks actual outer/client geometry to detect an extra native caption, stable corner constraints, native decimal/unit fields, reduced-motion switch settling and persistence. Portable tests cover pause-policy decisions and fractional 750-CPS deadlines. These checks do not measure delivered Windows input rates or presentation smoothness.

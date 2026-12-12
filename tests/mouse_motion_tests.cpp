@@ -1,5 +1,6 @@
 #include "../src/core.hpp"
 #include "../src/motion.hpp"
+#include "../src/playback_policy.hpp"
 #include <cassert>
 #include <cmath>
 #include <iostream>
@@ -62,7 +63,7 @@ int main() {
     m=MouseSettings{}; m.button=3; assert(!validateMouse(m).empty());
     m=MouseSettings{}; m.delaySeconds=61; assert(!validateMouse(m).empty());
     Document doc; doc.animations=false; doc.profiles[0].mode=2; doc.profiles[0].mouse.fixed=true; doc.profiles[0].mouse.x=-1700;
-    auto saved=serialize(doc); assert(saved.rfind("KEYFLOW 6\n",0)==0);
+    auto saved=serialize(doc); assert(saved.rfind("KEYFLOW 7\n",0)==0);
     Document decoded; std::string error; assert(parse(saved,decoded,error) && serialize(decoded)==saved);
     assert(!decoded.animations && decoded.profiles[0].mouse.x==-1700);
     assert(!parse("KEYFLOW 2\nPROFILE \"bad\"\nMOUSE 0 0 100 10 50 0 2 0 0 2\nEND\n",decoded,error));
@@ -75,5 +76,33 @@ int main() {
     assert(!t.active(.2) && std::abs(t.value(.2)-1)<.0001f);
     t.restart(0,1,1,.2); float middle=t.value(1.1); t.to(0,1.1,.2); assert(std::abs(t.value(1.1)-middle)<.0001f);
     assert(t.value(1.31)==0 && !t.active(1.31)); t.snap(1); assert(t.value(10)==1 && !t.active(10));
+    // Decimal rates, explicit units, long waits, and instant taps retain their
+    // meaning when saved and when run without the full-size editor.
+    MouseSettings rate;assert(setMouseTiming(rate,12.5,ClickCPS).empty() && rate.interval==80);
+    assert(setMouseTiming(rate,1.5,ClickMinutes).empty() && rate.interval==90000);
+    assert(setMouseTiming(rate,1.5,ClickHours).empty() && rate.interval==5400000);
+    assert(setMouseTiming(rate,168,ClickHours).empty() && rate.interval==MaxMouseInterval);
+    assert(!setMouseTiming(rate,169,ClickHours).empty() && !setMouseTiming(rate,0,ClickCPS).empty());
+    assert(!setMouseTiming(rate,1001,ClickCPS).empty() && !setMouseTiming(rate,std::numeric_limits<double>::infinity(),ClickSeconds).empty());
+    assert(setMouseTiming(rate,1000,ClickCPS).empty() && rate.interval==1 && rate.hold==0 && validateMouse(rate).empty());
+    rate.delaySeconds=0;rate.limit=3;s.start(rate,0);
+    for(Time time=0;time<3;++time) {s.tick(time);events=s.drain();assert(events.size()==2 && events[0].kind==MouseEvent::Down && events[1].kind==MouseEvent::Up && !s.holding());}
+    assert(!s.active() && s.count()==3 && s.completed()==3);
+    rate.limit=0;assert(setMouseTiming(rate,750,ClickCPS).empty());s.start(rate,0);
+    for(Time time=0;time<1000;++time) {s.tick(time);s.drain();}assert(s.count()==750);s.stop();s.drain();
+    rate.type=1;rate.limit=2;assert(setMouseTiming(rate,1000,ClickCPS).empty() && rate.interval==2 && rate.pairGap==1 && validateMouse(rate).empty());
+    s.start(rate,0);for(Time time=0;time<4;++time) {s.tick(time);events=s.drain();assert(events.size()==2 && !s.holding());}assert(s.count()==4 && s.completed()==2 && !s.active());
+    assert(setMouseTiming(rate,2.5,ClickCPS).empty());doc.profiles[0].mouse=rate;auto rateData=serialize(doc);assert(parse(rateData,decoded,error));
+    assert(decoded.profiles[0].mouse.timingUnit==ClickCPS && mouseTimingQuantity(decoded.profiles[0].mouse)==2.5 && decoded.profiles[0].mouse.interval==800 && serialize(decoded)==rateData);
+    // Compact mouse playback depends on the actual destination; keyboard and
+    // full-editor playback retain focus protection.
+    assert(pauseReasonFor(2,true,true,false,false)==PauseReason::None);
+    assert(pauseReasonFor(3,true,true,false,false)==PauseReason::None);
+    assert(pauseReasonFor(2,true,false,true,false)==PauseReason::OwnTarget);
+    assert(pauseReasonFor(2,true,true,true,true)==PauseReason::OwnTarget);
+    assert(pauseReasonFor(2,false,true,false,false)==PauseReason::Editor);
+    assert(pauseReasonFor(0,true,true,false,false)==PauseReason::Editor);
+    assert(pauseReasonFor(1,true,true,false,false)==PauseReason::Editor);
+    assert(pauseReasonFor(2,true,false,false,true)==PauseReason::Activation);
     std::cout<<"PASS: single/double clicks, finite runs, fixed points, delay/pause, balanced stops, 50,000 randomized mouse operations, profile v1/v2 migration, smooth easing\n";
 }

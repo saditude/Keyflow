@@ -41,14 +41,14 @@ constexpr UINT CaptureDone = WM_APP + 11;
 constexpr UINT QueryBuild = WM_APP + 24;
 constexpr UINT RefreshFeedback = WM_APP + 25;
 constexpr UINT RecordingFull = WM_APP + 26;
-constexpr LRESULT BuildId = 10007; // Internal revision; product version stays 1.0.
+constexpr LRESULT BuildId = 10008; // Internal revision; product version stays 1.0.
 const Color Bg(255, 14, 18, 26), Surface(255, 22, 28, 39), Field(255, 31, 39, 53),
     Border(255, 46, 57, 75), Text(255, 236, 240, 249), Muted(255, 145, 158, 181),
     Violet(255, 164, 143, 255), VioletDark(255, 60, 49, 98), Green(255, 129, 230, 180), Red(255, 255, 139, 153);
 HINSTANCE instance;
 HWND window, editInterval, editHold, editGap, editLoops, profileCombo;
 HWND editMouseGap, editMouseLimit, editMouseDelay, pickTip = nullptr;
-HWND editPointX,editPointY,editMoveTime;
+HWND editPointX,editPointY,editMoveTime,editClickRate;
 HWND optionsTooltip;
 MouseSettings editMouse;
 MouseStep editMouseStep;
@@ -97,6 +97,13 @@ void createCaptionButtons(HWND parent);
 void resetCaptionButtons();
 void invalidateWindowControls();
 void showWindowMenu(POINT point);
+std::wstring playbackStatusText() {
+    if(!state.active) return L"Ready";
+    if(!state.paused) return L"Running";
+    if(state.pauseReason==PauseReason::OwnTarget) return L"Paused · inside Keyflow";
+    if(state.pauseReason==PauseReason::Activation) return L"Waiting for release";
+    return L"Paused in editor";
+}
 bool hotkeysReady = true, emergencyReady = true, saveFailed = false;
 std::wstring configPath, notice, startupWarning;
 ULONGLONG noticeUntil = 0;
@@ -106,7 +113,7 @@ enum Action { TabRepeat = 1, TabSequence, ToggleGlobal, StartStop, CaptureKey, A
     ListUp, ListDown, AddAnother, StopAll, ResetHotkey,
     TabMouse, MouseLeft, MouseRight, MouseMiddle, MouseSingle, MouseDouble,
     MouseCurrent, MouseFixed, PickMousePoint, MousePreset1, MousePreset5, MousePreset10, MousePreset25, ToggleEmergency, RecordMacro, NewManualMacro, BackToMacros, RenameMacro, CancelRecording,
-    SettingsMenu,TabMouseMacro,SavePoint,ChoosePoint,NewMouseMacro,RecordMouseMacro,SelectMouseMacro,RenameMouseMacro,DeleteMouseMacro,AddMouseStep,SaveMouseStep,RemoveMouseStep,PickMacroPoint,MouseStepClick,MouseStepMove,MouseStepLeft,MouseStepRight,MouseStepMiddle,MouseStepSingle,MouseStepDouble,HoldKeyOption,CompactToggle,CompactSection0,CompactSection1,CompactSection2,CompactSection3 };
+    SettingsMenu,TabMouseMacro,SavePoint,ChoosePoint,NewMouseMacro,RecordMouseMacro,SelectMouseMacro,RenameMouseMacro,DeleteMouseMacro,AddMouseStep,SaveMouseStep,RemoveMouseStep,PickMacroPoint,MouseStepClick,MouseStepMove,MouseStepLeft,MouseStepRight,MouseStepMiddle,MouseStepSingle,MouseStepDouble,HoldKeyOption,CompactToggle,CompactSection0,CompactSection1,CompactSection2,CompactSection3,MouseRateCps,MouseRateMs,MouseRateSec,MouseRateMin,MouseRateHours };
 struct Hit { RectF rect; int id; int value; };
 std::vector<Hit> hits;
 struct KeyCap { int vk; std::wstring label; RectF rect; };
@@ -198,7 +205,7 @@ void updateFrameDriver() {
     if (!frameClock) return;
     bool moving = entrance.active(frameNow) || contentFade.active(frameNow) || overlayFade.active(frameNow) || toastFade.active(frameNow) || tabPosition.active(frameNow) || clickPulse.active(frameNow) || (document.reactive && inputFeedback.active(frameNow));
     for (const auto& item : tweens) moving = moving || item.second.active(frameNow);
-    bool liveMouse = !compactView && profile().mode == 2 && state.active && !state.paused;
+    bool liveMouse = !compactView && profile().mouse.interval<=10000 && profile().mode == 2 && state.active && !state.paused;
     frameClock->enable(!interactiveSizing && motionAllowed() && IsWindowVisible(window) && !IsIconic(window) && (moving || liveMouse));
     updateControlVisibility();
 }
@@ -236,8 +243,8 @@ void load() {
     if (GetFileAttributesW(configPath.c_str()) != INVALID_FILE_ATTRIBUTES) {
         std::string data, error;
         bool loaded = readFile(configPath, data) && parse(data, document, error);
-        if (loaded && data.rfind("KEYFLOW 6",0)!=0) {
-            auto backup = configPath + L".pre-v6-backup.kfp";
+        if (loaded && data.rfind("KEYFLOW 7",0)!=0) {
+            auto backup = configPath + L".pre-v7-backup.kfp";
             if (GetFileAttributesW(backup.c_str())==INVALID_FILE_ATTRIBUTES && !CopyFileW(configPath.c_str(),backup.c_str(),TRUE))
                 throw std::runtime_error("Could not back up earlier settings before upgrading.");
         }
@@ -594,7 +601,7 @@ void draw(Graphics& g) {
     Color status = recordingActive() ? Red : state.active ? (state.paused ? Violet : Green) : Muted;
     box(g,RectF(553,42,174,34),Surface,Border,17);
     SolidBrush dot(status); g.FillEllipse(&dot,566,55,8,8);
-    text(g,recordingActive() ? L"Recording" : state.active ? (state.paused ? L"Paused in editor" : L"Running") : L"Ready when you are",582,42,136,34,12,status,true);
+    text(g,recordingActive() ? L"Recording" : state.active ? playbackStatusText() : L"Ready when you are",582,42,136,34,12,status,true);
     button(g,RectF(978,40,70,36),L"+ New",NewProfile,false,0,!recordingActive());
     drawProfileActions(g); drawSettingsGear(g);
     box(g,RectF(28,116,652,50),Surface,Border,12);
@@ -648,7 +655,8 @@ void updateControlVisibility() {
     };
     show(profileCombo,headerReady);
     bool editing=profile().mode==3 ? (hasMouseMacro() && !recordingActive()) : (profile().mode!=1 || (macroEditorOpen && hasSequence() && !recorder.active()));
-    show(editInterval,bodyReady && editing && (profile().mode!=0 || !editHoldForever)); show(editHold,bodyReady && editing && (profile().mode!=0 || !editHoldForever));
+    show(editInterval,bodyReady && editing && profile().mode!=2 && (profile().mode!=0 || !editHoldForever));
+    show(editClickRate,bodyReady && profile().mode==2); show(editHold,bodyReady && editing && (profile().mode!=0 || !editHoldForever));
     show(editGap,bodyReady && ((profile().mode==1 && macroEditorOpen && hasSequence()) || (profile().mode==3 && hasMouseMacro())) && !recordingActive()); show(editLoops,bodyReady && ((profile().mode==1 && macroEditorOpen && hasSequence()) || (profile().mode==3 && hasMouseMacro())) && !recordingActive());
     for(auto h:{editMouseGap,editMouseDelay}) show(h,bodyReady && (profile().mode==2 || (profile().mode==3 && hasMouseMacro() && !recordingActive())));
     show(editMouseLimit,bodyReady && profile().mode==2);
@@ -666,14 +674,15 @@ void layout() {
     if(!editFont || editFontHeight!=fontHeight) {
         HFONT next=CreateFontW(-fontHeight,0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,CLEARTYPE_QUALITY,DEFAULT_PITCH,L"Segoe UI");
         if(next) { HFONT old=editFont; editFont=next; editFontHeight=fontHeight;
-            for(auto h:{editInterval,editHold,editGap,editLoops,profileCombo,editMouseGap,editMouseLimit,editMouseDelay,editPointX,editPointY,editMoveTime}) SendMessageW(h,WM_SETFONT,reinterpret_cast<WPARAM>(editFont),FALSE);
+            for(auto h:{editInterval,editHold,editGap,editLoops,profileCombo,editMouseGap,editMouseLimit,editMouseDelay,editPointX,editPointY,editMoveTime,editClickRate}) SendMessageW(h,WM_SETFONT,reinterpret_cast<WPARAM>(editFont),FALSE);
             if(old) DeleteObject(old);
         }
     }
     if(profile().mode==2) {
-        moveControl(editInterval,965,461,105,25); moveControl(editHold,1112,461,70,25);
+        moveControl(editClickRate,965,509,105,25);moveControl(editHold,1111,509,104,25);
     } else { moveControl(editInterval,966,390,202,25); moveControl(editHold,966,490,202,25); }
     moveControl(editMouseGap,965,542,105,25); moveControl(editMouseLimit,1112,542,90,25); moveControl(editMouseDelay,965,623,105,25);
+    if(profile().mode==2) { moveControl(editMouseGap,965,583,105,25);moveControl(editMouseLimit,1111,583,104,25);moveControl(editMouseDelay,1111,630,104,25); }
     moveControl(editGap,559,573,72,25); moveControl(editLoops,737,573,72,25);
     moveControl(profileCombo,754,42,210,34);
     if(optionsTooltip) {
@@ -881,15 +890,15 @@ void showMenu() {
 
 void showHelp() {
     MessageBoxW(window,
-        L"KEYFLOW 1.0  •  Keyboard and mouse automation\nCompact & steady resize build 7\n\n"
+        L"KEYFLOW 1.0  •  Keyboard and mouse automation\nTitlebar & CPS build 8\n\n"
         L"REPEAT KEYS\nClick a keyboard key, set its repeat interval and hold duration, then Add / Save. Each enabled key runs independently. Check Hold key until stopped for continuous holding. Optional per-key hotkeys toggle individual rules.\n\n"
         L"SEQUENCE MACROS\nRecord a new macro, type the keys you want, then Stop & save (or use the toggle shortcut). Each recording is saved separately. Create manually opens the same editor. Click a saved macro to edit its keys, holds, modifiers and milliseconds before each press. Time is measured between press starts, so overlapping holds are preserved. Cycle gap follows the final key release; Loops = 0 repeats forever. Back to Macros returns to your saved list.\n\n"
-        L"AUTOCLICKER\nChoose left, right, or middle; single or double clicks; interval, hold, pair gap, action limit, and start delay. Use the cursor or a fixed point. Fixed mode restores the last point; Pick location replaces it. Save named points for later reuse. Zero actions repeats until stopped. A double pair counts as one action.\n\n"
+        L"AUTOCLICKER\nChoose left, right, or middle; single or double clicks. Enter custom physical CPS, or an interval in ms, seconds, minutes or hours. Positive decimals are supported, with a 1 ms to 7 day interval and up to 1,000 CPS. Hold = 0 sends an instant tap; fast rates can shorten holds and pair gaps. Save applies the same timing in compact view. Zero actions repeats until stopped. A double pair counts as one action and two clicks. Fixed mode restores the last point; Pick location replaces it. Save named points for reuse.\n\n"
         L"MOUSE MACROS\nRecord clicks in another app or create a macro manually. Edit each point, button, wait, hold and movement time. Move-only steps reposition the pointer without clicking. Waits follow the previous completed action, and movement uses a smooth ease. Loops = 0 repeats forever.\n\n"
         L"CONTROLS\nOpen the gear (Alt+S) for Change toggle or Change emergency stop. Defaults: F6 toggles playback; Ctrl+Shift+F10 stops everything. The emergency shortcut applies to every profile. F12 is reserved by Windows. Capture selects physical keys, including F13–F24 and media keys. The laptop Fn key is usually handled by hardware and cannot be captured.\n\n"
         L"LIVE FEEDBACK\nPhysical keys and mouse buttons light up while Keyflow is visible. Turn Live input feedback off in the gear options. Outside explicit recording, only current press states are held in memory.\n\n"
-        L"Playback goes to the focused app and pauses while you edit Keyflow. Start, then switch to your target window. Minimize normally to keep playing. Tray mode is OFF by default. Enable Minimize & close to system tray in the gear options to keep running there; right-click the tray icon for Show, Stop all or Exit. Exit releases held keys.\n\n"
-        L"WINDOW & MENUS\nThe slim arrow beside Minimize opens compact view: Start/Stop, status and four exclusive section switches. Selecting a section does not start output. Drag an edge or corner to resize in fixed proportions. Idle submenus stay open if you switch apps and close if you click elsewhere inside Keyflow. During playback they also close when switching apps.\n\n"
+        L"Keyboard output goes to the focused app and pauses in Keyflow. Full-size mouse editing also pauses playback. In compact view, mouse playback continues while Keyflow has focus if its click target is outside the app; targeting any Keyflow window pauses it. Activation keys must be released before playback begins. Minimize normally to keep playing. Tray mode is OFF by default. Enable Minimize & close to system tray in the gear options; right-click the tray icon for Show, Stop all or Exit. Exit releases held keys.\n\n"
+        L"WINDOW & MENUS\nOne themed title bar has a centered logo and a slim mirrored arrow beside Minimize. The arrow opens compact view: Start/Stop, status and four animated exclusive section switches. Selecting a section does not start output. Drag an edge or corner to resize in fixed proportions. Idle submenus stay open if you switch apps and close if you click elsewhere inside Keyflow. During playback they also close when switching apps.\n\n"
         L"Profiles save automatically to %LOCALAPPDATA%\\Keyflow\\profiles.kfp. Import / Export makes portable copies.\n\n"
         L"Timing is best effort under Windows scheduling. Some games ignore synthetic input. If the target runs as administrator, Keyflow needs the same privilege level. No network access or background installation.\n\n"
         L"Built for Windows 10 / 11, x64.",L"Keyflow • Help",MB_OK|MB_ICONINFORMATION);
@@ -928,6 +937,7 @@ void action(int id,int value) {
     if(capture.target) return;
     if(pickingPoint) { cancelPointPick(); toast(L"Point selection cancelled."); return; }
     if(mouseMacroAction(id,value)) return;
+    if(id>=MouseRateCps && id<=MouseRateHours) { changeMouseTimingUnit(id);return; }
     if(id>=MouseLeft && id<=MousePreset25) { mouseAction(id); return; }
     if(id>=1000 && id<2000) {
         if(profile().mode==1 && !macroEditorOpen) { toast(L"Open a saved macro or create one first."); return; }
@@ -1017,12 +1027,14 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
         auto edit=[&](int id) { HWND h=CreateWindowExW(0,L"EDIT",L"",WS_CHILD|WS_VISIBLE|WS_TABSTOP|ES_AUTOHSCROLL|ES_NUMBER,0,0,20,20,hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)),instance,nullptr); SendMessageW(h,EM_SETLIMITTEXT,7,0); SetWindowSubclass(h,editProc,1,0); return h; };
         editInterval=edit(20); editHold=edit(21); editGap=edit(22); editLoops=edit(23);
         editMouseGap=edit(25); editMouseLimit=edit(26); editMouseDelay=edit(27);
-        editPointX=edit(28); editPointY=edit(29); editMoveTime=edit(30);
+        editPointX=edit(28); editPointY=edit(29); editMoveTime=edit(30);editClickRate=edit(31);
+        SetWindowLongPtrW(editClickRate,GWL_STYLE,GetWindowLongPtrW(editClickRate,GWL_STYLE)&~ES_NUMBER);SendMessageW(editClickRate,EM_SETLIMITTEXT,24,0);
         for(auto h:{editPointX,editPointY}) SetWindowLongPtrW(h,GWL_STYLE,GetWindowLongPtrW(h,GWL_STYLE)&~ES_NUMBER);
         profileCombo=createProfileSelector(hwnd);
         optionsTooltip=CreateWindowExW(WS_EX_TOPMOST,TOOLTIPS_CLASSW,nullptr,WS_POPUP|TTS_ALWAYSTIP,0,0,0,0,hwnd,nullptr,instance,nullptr);
         if(optionsTooltip) { TOOLINFOW tool{sizeof(tool)}; tool.uFlags=TTF_SUBCLASS; tool.hwnd=hwnd; tool.uId=1; tool.lpszText=const_cast<wchar_t*>(L"Options (Alt+S)"); SendMessageW(optionsTooltip,TTM_ADDTOOLW,0,reinterpret_cast<LPARAM>(&tool)); }
-        createCaptionButtons(hwnd); refreshProfiles(); loadEditor(); layout(); return 0;
+        createCaptionButtons(hwnd); refreshProfiles(); loadEditor();
+        SetWindowPos(hwnd,nullptr,0,0,0,0,SWP_FRAMECHANGED|SWP_NOMOVE|SWP_NOSIZE|SWP_NOZORDER|SWP_NOACTIVATE); layout(); return 0;
     }
     case WM_SIZE:
         if(w==SIZE_MINIMIZED) { if(document.tray && !pickingPoint) hideToTray(); refreshInputRegistration(); updateFrameDriver(); return 0; }
@@ -1030,12 +1042,10 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
         refreshInputRegistration(); RedrawWindow(hwnd,nullptr,nullptr,RDW_INVALIDATE|RDW_ALLCHILDREN|RDW_UPDATENOW|RDW_NOERASE); return 0;
     case WM_ENTERSIZEMOVE:beginSteadyResize(hwnd);return 0;
     case WM_EXITSIZEMOVE:endSteadyResize(hwnd);return 0;
-    case WM_NCHITTEST: {
-        LRESULT native=DefWindowProcW(hwnd,msg,w,l); if(native!=HTCLIENT) return native;
-        POINT point{GET_X_LPARAM(l),GET_Y_LPARAM(l)};ScreenToClient(hwnd,&point);
-        if(point.y>=0 && point.y<captionHeight(hwnd)) { RECT r{};GetClientRect(hwnd,&r);if(point.x<r.right-static_cast<int>(176*mainWindowDpi(hwnd)/96.0)) return HTCAPTION; }
-        return HTCLIENT;
-    }
+    case WM_NCCALCSIZE:return 0;
+    case WM_NCPAINT:return 0;
+    case WM_NCACTIVATE:return TRUE;
+    case WM_NCHITTEST:return windowHitTest(hwnd,l);
     case WM_NCLBUTTONDBLCLK:if(w==HTCAPTION) return 0;break;
     case WM_NCRBUTTONUP:if(w==HTCAPTION) { POINT p{GET_X_LPARAM(l),GET_Y_LPARAM(l)};showWindowMenu(p);return 0; }break;
     case WM_SYSKEYDOWN:if(w==VK_SPACE) { RECT r{};GetWindowRect(hwnd,&r);showWindowMenu({r.left+8,r.top+captionHeight(hwnd)});return 0; }break;
@@ -1104,7 +1114,7 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
             if(id==80) setCompactView(!compactView);else if(id==81) SendMessageW(hwnd,WM_SYSCOMMAND,SC_MINIMIZE,0);else if(id==83) PostMessageW(hwnd,WM_CLOSE,0,0);else if(id==84) start();else if(id>=85) selectCompactSection(id-85);
             return 0;
         }
-        if(!loadingEditor && (id==20 || id==21 || id==25 || id==26 || id==27 || id==28 || id==29 || id==30) && event==EN_CHANGE) { editorDirty=true; if(engine && state.active) stop(); }
+        if(!loadingEditor && (id==20 || id==21 || id==25 || id==26 || id==27 || id==28 || id==29 || id==30 || id==31) && event==EN_CHANGE) { editorDirty=true; if(engine && state.active) stop(); }
         if(!loadingEditor && (id==22 || id==23) && event==EN_KILLFOCUS) { if(engine && state.active) stop(); saveSequenceOptions(); }
         if(id==24 && event==BN_CLICKED && engine) showProfileSwitcher();
         return 0;
@@ -1202,11 +1212,11 @@ int WINAPI wWinMain(HINSTANCE inst,HINSTANCE,PWSTR,int show) {
         UINT dpi=96; auto getDpi=reinterpret_cast<UINT(WINAPI*)()>(GetProcAddress(GetModuleHandleW(L"user32.dll"),"GetDpiForSystem")); if(getDpi) dpi=getDpi();
         float initial=std::min(dpi/96.0f,std::min((GetSystemMetrics(SM_CXSCREEN)-60)/static_cast<float>(Width+16),(GetSystemMetrics(SM_CYSCREEN)-90)/static_cast<float>(Height+40)));
         auto bounds=mainWindowBounds(nullptr,nullptr,dpi); auto initialSize=proportionalWindowSize(bounds,compactView ? dpi/96.0 : initial);
-        HWND hwnd=CreateWindowExW(MainWindowExStyle,wc.lpszClassName,L"Keyflow 1.0 — Keyboard & Mouse Autoclicker",MainWindowStyle,CW_USEDEFAULT,CW_USEDEFAULT,initialSize.cx,initialSize.cy,nullptr,nullptr,inst,nullptr);
+        HWND hwnd=CreateWindowExW(MainWindowExStyle,wc.lpszClassName,L"Keyflow 1.0 — Keyboard & Mouse Autoclicker",MainWindowStyle,std::max(0L,(GetSystemMetrics(SM_CXSCREEN)-initialSize.cx)/2),std::max(0L,(GetSystemMetrics(SM_CYSCREEN)-initialSize.cy)/2),initialSize.cx,initialSize.cy,nullptr,nullptr,inst,nullptr);
         if(!hwnd) throw std::runtime_error("Unable to create the application window.");
         int corners=2; DwmSetWindowAttribute(hwnd,33,&corners,sizeof(corners));
         BOOL dark=TRUE; DwmSetWindowAttribute(hwnd,20,&dark,sizeof(dark)); COLORREF caption=RGB(14,18,26); DwmSetWindowAttribute(hwnd,35,&caption,sizeof(caption));
-        engine=std::make_unique<Engine>(hwnd); frameClock=std::make_unique<FrameClock>(hwnd); registerHotkeys(profile());
+        engine=std::make_unique<Engine>(hwnd); engine->setCompactView(compactView); frameClock=std::make_unique<FrameClock>(hwnd); registerHotkeys(profile());
         ShowWindow(hwnd,show); UpdateWindow(hwnd); refreshInputRegistration();
         if(document.tray && !addTrayIcon()) toast(L"Tray icon is unavailable. Keyflow will stay visible if minimizing fails.",true);
         if(!startupWarning.empty()) toast(startupWarning,true);
@@ -1216,7 +1226,7 @@ int WINAPI wWinMain(HINSTANCE inst,HINSTANCE,PWSTR,int show) {
                 if(message.wParam=='P') showProfileSwitcher(); else if(message.wParam=='S') showSettings(); else showMenu(); continue;
             }
             if(message.message==WM_KEYDOWN && message.wParam==VK_ESCAPE) { if(capture.target) cancelCapture(); else stop(); continue; }
-            if(message.message==WM_KEYDOWN && message.wParam==VK_RETURN && (message.hwnd==editInterval || message.hwnd==editHold || message.hwnd==editGap || message.hwnd==editLoops || message.hwnd==editMouseGap || message.hwnd==editMouseLimit || message.hwnd==editMouseDelay || message.hwnd==editPointX || message.hwnd==editPointY || message.hwnd==editMoveTime)) {
+            if(message.message==WM_KEYDOWN && message.wParam==VK_RETURN && (message.hwnd==editInterval || message.hwnd==editHold || message.hwnd==editGap || message.hwnd==editLoops || message.hwnd==editMouseGap || message.hwnd==editMouseLimit || message.hwnd==editMouseDelay || message.hwnd==editPointX || message.hwnd==editPointY || message.hwnd==editMoveTime || message.hwnd==editClickRate)) {
                 SendMessageW(message.hwnd,message.message,message.wParam,message.lParam); continue;
             }
             if(!IsDialogMessageW(hwnd,&message)) { TranslateMessage(&message); DispatchMessageW(&message); }

@@ -2,23 +2,37 @@
 
 std::wstring fieldText(HWND edit) { wchar_t value[40]{}; GetWindowTextW(edit,value,40); return value; }
 void fieldPreview(Graphics& g, HWND edit, float x,float y,float w) { text(g,fieldText(edit),x,y,w,25,15); }
+std::wstring decimalText(double value) {
+    wchar_t textValue[48]{};swprintf(textValue,48,L"%.12g",value);return textValue;
+}
+double readDecimal(HWND edit,bool& ok) {
+    auto value=fieldText(edit);wchar_t* end=nullptr;double result=wcstod(value.c_str(),&end);
+    if(value.empty() || !end || *end || !std::isfinite(result) || result<=0) {ok=false;return 0;}return result;
+}
 void loadMouseEditor() {
-    loadingEditor=true; editMouse=profile().mouse;
-    setNumber(editInterval,editMouse.interval); setNumber(editHold,editMouse.hold);
-    setNumber(editMouseGap,editMouse.pairGap); setNumber(editMouseLimit,editMouse.limit); setNumber(editMouseDelay,editMouse.delaySeconds);
-    loadingEditor=false; editorDirty=false; redraw();
+    loadingEditor=true;editMouse=profile().mouse;
+    SetWindowTextW(editClickRate,decimalText(mouseTimingQuantity(editMouse)).c_str());setNumber(editHold,editMouse.hold);
+    setNumber(editMouseGap,editMouse.pairGap);setNumber(editMouseLimit,editMouse.limit);setNumber(editMouseDelay,editMouse.delaySeconds);
+    loadingEditor=false;editorDirty=false;redraw();
+}
+bool readMouseEditor(MouseSettings& m) {
+    bool ok=true;double quantity=readDecimal(editClickRate,ok);
+    m.hold=number(editHold,ok,0,3600000);m.pairGap=number(editMouseGap,ok,1,1000);m.limit=number(editMouseLimit,ok,0,1000000);m.delaySeconds=number(editMouseDelay,ok,0,60);
+    std::string error=ok ? setMouseTiming(m,quantity,m.timingUnit) : "Enter a positive rate or interval and valid click timing.";
+    if(error.empty()) error=validateMouse(m);
+    if(!ok || !error.empty()) {toast(wide(error),true);return false;}return true;
 }
 bool applyMouseEditor(bool announce) {
-    stop(); bool ok=true; auto m=editMouse;
-    m.interval=number(editInterval,ok,10,3600000); m.hold=number(editHold,ok,1,3600000);
-    m.pairGap=number(editMouseGap,ok,1,1000); m.limit=number(editMouseLimit,ok,0,1000000); m.delaySeconds=number(editMouseDelay,ok,0,60);
-    auto error=validateMouse(m);
-    if(!ok || !error.empty()) { toast(error.empty() ? L"Enter valid mouse timing values; start delay is 0–60 seconds." : wide(error),true); return false; }
-    Profile next=profile(); next.mouse=m;
-    if(!commitProfile(next)) return false;
-    editMouse=m; editorDirty=false;
-    if(announce && !saveFailed) toast(L"Mouse settings saved. Focus your target app, then use the toggle hotkey.");
-    redraw(); return true;
+    stop();auto m=editMouse;if(!readMouseEditor(m)) return false;
+    Profile next=profile();next.mouse=m;if(!commitProfile(next)) return false;
+    loadingEditor=true;editMouse=m;setNumber(editHold,m.hold);setNumber(editMouseGap,m.pairGap);loadingEditor=false;editorDirty=false;
+    if(announce && !saveFailed) toast(L"Autoclicker settings saved. Faster rates may shorten the hold and pair gap to fit.");redraw();return true;
+}
+void changeMouseTimingUnit(int actionId) {
+    stop();auto m=editMouse;if(!readMouseEditor(m)) return;
+    double period=mouseExactInterval(m);const int units[]{ClickCPS,ClickMilliseconds,ClickSeconds,ClickMinutes,ClickHours};m.timingUnit=units[actionId-MouseRateCps];
+    const double factors[]{1,1000,60000,3600000};m.timingValue=m.timingUnit==ClickCPS ? (m.type ? 2000.0 : 1000.0)/period : period/factors[m.timingUnit];
+    editMouse=m;loadingEditor=true;SetWindowTextW(editClickRate,decimalText(m.timingValue).c_str());setNumber(editHold,m.hold);setNumber(editMouseGap,m.pairGap);loadingEditor=false;editorDirty=true;redraw();
 }
 void segment(Graphics& g, RectF r,const std::wstring& label,int id,bool selected) {
     float amount=animated(20000+id,selected ? 1.0f : 0.0f,.2);
@@ -62,20 +76,20 @@ void drawMouseUI(Graphics& g) {
     box(g,RectF(157,362,5,27),mix(Field,Violet,feedbackAmount(VK_XBUTTON1)),Border,2);
     box(g,RectF(157,397,5,27),mix(Field,Violet,feedbackAmount(VK_XBUTTON2)),Border,2);
     float progress=0;
-    if(state.active && !state.paused) progress=1-std::clamp(state.mouseWait/static_cast<float>(std::max(10,profile().mouse.interval)),0.0f,1.0f);
+    if(state.active && !state.paused) progress=1-std::clamp(state.mouseWait/static_cast<float>(std::max<std::int64_t>(1,profile().mouse.interval)),0.0f,1.0f);
     Pen arc(alpha(Violet),3.5f); arc.SetStartCap(LineCapRound); arc.SetEndCap(LineCapRound);
     if(progress>.001f) g.DrawArc(&arc,125.0f,274.0f,230.0f,230.0f,-90.0f,359.0f*progress);
-    text(g,state.active ? (state.paused ? L"Paused while editing" : L"Clicking in rhythm") : L"Ready when you are",74,498,332,24,12,state.active && !state.paused ? Green : Muted,false,true);
+    text(g,state.active ? (state.paused ? playbackStatusText() : L"Clicking in rhythm") : L"Ready when you are",74,498,332,24,12,state.active && !state.paused ? Green : Muted,false,true);
     text(g,L"Every click, on cue.",440,239,438,45,29,Text,true);
-    std::wstring status=state.active ? (state.paused ? L"Paused in editor" : (state.mouseClicks==0 && state.mouseWait>0 ? L"Starting in "+std::to_wstring((state.mouseWait+999)/1000)+L" s" : L"Running")) : L"Your next session starts here";
+    std::wstring status=state.active ? (state.paused ? playbackStatusText() : (state.mouseClicks==0 && state.mouseWait>0 ? L"Starting in "+std::to_wstring((state.mouseWait+999)/1000)+L" s" : L"Running")) : L"Your next session starts here";
     box(g,RectF(441,296,403,31),Field,Color(0,0,0,0),15); text(g,status,456,296,372,31,12,state.active && !state.paused ? Green : Muted,true);
-    bool valid=true; int interval=number(editInterval,valid,10,3600000);
-    wchar_t cps[32]{}; if(valid) swprintf(cps,32,L"%.1f",1000.0/std::max(10,interval)); else wcscpy(cps,L"—");
-    text(g,cps,441,334,220,78,57,Violet,true);
-    text(g,editMouse.type ? L"double pairs / second" : L"clicks / second",635,351,230,29,13,Muted);
+    bool valid=true;double quantity=readDecimal(editClickRate,valid);std::int64_t interval=0;
+    valid=valid && mouseIntervalFor(quantity,editMouse.timingUnit,editMouse.type,interval);
+    wchar_t cps[48]{};if(valid) swprintf(cps,48,L"%.4g",(editMouse.type ? 2000.0 : 1000.0)/mouseMilliseconds(quantity,editMouse.timingUnit,editMouse.type));else wcscpy(cps,L"—");
+    text(g,cps,441,334,255,78,57,Violet,true);text(g,L"clicks / second",696,351,175,29,13,Muted);
     text(g,mouseButtonName()+L"  ·  "+(editMouse.type ? L"Double click" : L"Single click"),444,416,425,27,14,Text,true);
     text(g,editMouse.fixed ? L"Fixed target: "+std::to_wstring(editMouse.x)+L", "+std::to_wstring(editMouse.y) : L"Target follows your cursor",444,449,424,26,12,Muted);
-    const int ids[]{MousePreset1,MousePreset5,MousePreset10,MousePreset25}; const wchar_t* names[]{L"1 / s",L"5 / s",L"10 / s",L"25 / s"};
+    const int ids[]{MousePreset1,MousePreset5,MousePreset10,MousePreset25}; const wchar_t* names[]{L"1 CPS",L"5 CPS",L"10 CPS",L"25 CPS"};
     for(int i=0;i<4;++i) button(g,RectF(441+i*104.0f,491,96,30),names[i],ids[i]);
 
     box(g,RectF(28,552,874,274),Surface,Border,14);
@@ -102,19 +116,19 @@ void drawMouseUI(Graphics& g) {
     text(g,L"Click type",954,342,250,22,12,Text,true);
     segment(g,RectF(953,371,134,35),L"Single",MouseSingle,editMouse.type==0);
     segment(g,RectF(1095,371,134,35),L"Double",MouseDouble,editMouse.type==1);
-    text(g,L"Interval",954,422,132,24,12,Text,true); text(g,L"Hold",1100,422,128,24,12,Text,true);
-    inputBox(g,RectF(953,450,134,45),editInterval,20); inputBox(g,RectF(1099,450,131,45),editHold,21);
-    text(g,L"ms",1070,450,20,45,10,Muted); text(g,L"ms",1206,450,22,45,10,Muted);
-    fieldPreview(g,editInterval,965,461,98); fieldPreview(g,editHold,1112,461,75);
-    text(g,L"Pair gap",954,503,132,24,12,Text,true); text(g,L"Actions (0 = ∞)",1100,503,134,24,11,Text,true);
-    inputBox(g,RectF(953,531,134,45),editMouseGap,25); inputBox(g,RectF(1099,531,131,45),editMouseLimit,26);
-    text(g,L"ms",1070,531,20,45,10,Muted);
-    fieldPreview(g,editMouseGap,965,542,98); fieldPreview(g,editMouseLimit,1112,542,105);
-    text(g,L"Start delay",954,584,132,24,12,Text,true);
-    text(g,L"Starts after target focus",1099,585,136,24,10,Muted);
-    inputBox(g,RectF(953,612,134,45),editMouseDelay,27); text(g,L"s",1070,612,20,45,11,Muted); fieldPreview(g,editMouseDelay,965,623,98);
+    text(g,L"Timing",954,411,276,20,11,Muted,true);
+    const wchar_t* unitLabels[]{L"CPS",L"ms",L"s",L"min",L"h"};const int unitIds[]{MouseRateCps,MouseRateMs,MouseRateSec,MouseRateMin,MouseRateHours};const int units[]{ClickCPS,ClickMilliseconds,ClickSeconds,ClickMinutes,ClickHours};
+    for(int i=0;i<5;++i) segment(g,RectF(953+i*56.0f,437,52,28),unitLabels[i],unitIds[i],editMouse.timingUnit==units[i]);
+    text(g,editMouse.timingUnit==ClickCPS ? L"Custom CPS" : L"Interval",954,475,134,22,12,Text,true);text(g,L"Hold (0 = tap)",1099,475,134,22,11,Text,true);
+    inputBox(g,RectF(953,501,134,40),editClickRate,31);inputBox(g,RectF(1099,501,131,40),editHold,21);
+    fieldPreview(g,editClickRate,965,509,105);fieldPreview(g,editHold,1111,509,104);
+    text(g,L"Pair gap · ms",954,550,134,22,11,Text,true);text(g,L"Actions (0 = ∞)",1099,550,134,22,11,Text,true);
+    inputBox(g,RectF(953,575,134,40),editMouseGap,25);inputBox(g,RectF(1099,575,131,40),editMouseLimit,26);
+    fieldPreview(g,editMouseGap,965,583,105);fieldPreview(g,editMouseLimit,1111,583,104);
+    text(g,L"Start delay · seconds",954,624,139,36,11,Text,true);inputBox(g,RectF(1099,624,131,36),editMouseDelay,27);fieldPreview(g,editMouseDelay,1111,630,104);
     segment(g,RectF(953,677,134,34),L"Cursor",MouseCurrent,!editMouse.fixed);
     segment(g,RectF(1095,677,134,34),L"Fixed point",MouseFixed,editMouse.fixed);
+    text(g,L"1 ms–7 days · up to 1,000 CPS",954,712,276,17,10,Muted);
     button(g,RectF(953,731,276,42),L"Save clicker settings",Apply,true);
     button(g,RectF(953,785,276,27),L"Pick location  ·  3 second countdown",PickMousePoint);
 }
@@ -173,11 +187,8 @@ void mouseAction(int id) {
     else if(id==MouseSingle || id==MouseDouble) editMouse.type=id==MouseDouble;
     else if(id==MouseCurrent) { editMouse.fixed=false; editorDirty=true; applyMouseEditor(false); return; }
     else if(id>=MousePreset1 && id<=MousePreset25) {
-        int intervals[]{1000,200,100,40}; int interval=intervals[id-MousePreset1];
-        bool ok=true; int hold=number(editHold,ok,1,3600000),gap=number(editMouseGap,ok,1,1000);
-        hold=std::min(ok ? hold : 10,std::max(1,interval/5));
-        gap=std::min(ok ? gap : 50,std::max(1,interval-2*hold-1));
-        loadingEditor=true; setNumber(editInterval,interval); setNumber(editHold,hold); setNumber(editMouseGap,gap); loadingEditor=false;
+        const double rates[]{1,5,10,25};editMouse.timingUnit=ClickCPS;
+        loadingEditor=true;SetWindowTextW(editClickRate,decimalText(rates[id-MousePreset1]).c_str());loadingEditor=false;
     }
     editorDirty=true; redraw();
 }

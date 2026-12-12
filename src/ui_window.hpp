@@ -15,7 +15,7 @@ void paintCaptionGlyph(Graphics& g,RectF r,int id,bool hot=false,bool pressed=fa
     float unit=mainWindowDpi(window)/96.0f,x=r.X+r.Width/2,y=r.Y+r.Height/2;
     Color ink=id==82 ? mix(Muted,Bg,.55f) : (id==80 && compactView ? Violet : Text);
     Pen pen(ink,1.05f*unit); pen.SetStartCap(LineCapRound); pen.SetEndCap(LineCapRound);
-    auto line=[&](float a,float b,float c,float d) { g.DrawLine(&pen,x+a*unit,y+b*unit,x+c*unit,y+d*unit); };
+    auto line=[&](float a,float b,float c,float d) { if(id==80) { a=-a*.8f;c=-c*.8f;b*=.8f;d*=.8f; } g.DrawLine(&pen,x+a*unit,y+b*unit,x+c*unit,y+d*unit); };
     if(id==80) {
         if(!compactView) {
             line(-7,-7,-1.8f,-1.8f); line(-5.5f,-1.8f,-1.8f,-1.8f); line(-1.8f,-5.5f,-1.8f,-1.8f);
@@ -31,11 +31,12 @@ void paintCaptionGlyph(Graphics& g,RectF r,int id,bool hot=false,bool pressed=fa
 }
 void paintCompactSection(Graphics& g,RectF r,int section,bool hot=false,bool focused=false) {
     bool enabled=profile().modeEnabled && profile().mode==section;
+    float amount=animated(60000+section,enabled ? 1.0f : 0.0f,.2);
     box(g,r,hot ? Field : Surface,focused ? Violet : Color(0,0,0,0),8);
-    text(g,sectionName(section),r.X+14,r.Y,r.Width-80,r.Height,13,enabled ? Text : Muted,enabled);
+    text(g,sectionName(section),r.X+14,r.Y,r.Width-80,r.Height,13,mix(Muted,Text,amount),enabled);
     RectF toggle(r.GetRight()-52,r.Y+(r.Height-20)/2,36,20);
-    box(g,toggle,enabled ? VioletDark : Field,enabled ? Violet : Border,10);
-    SolidBrush thumb(enabled ? Violet : Muted); g.FillEllipse(&thumb,toggle.X+(enabled ? 19.0f : 5.0f),toggle.Y+4,12.0f,12.0f);
+    box(g,toggle,mix(Field,VioletDark,amount),mix(Border,Violet,amount),10);
+    SolidBrush thumb(mix(Muted,Violet,amount)); g.FillEllipse(&thumb,toggle.X+5+14*amount,toggle.Y+4,12.0f,12.0f);
 }
 void paintCompactStart(Graphics& g,RectF r,bool hot=false,bool focused=false) {
     bool ready=profile().modeEnabled;
@@ -50,7 +51,7 @@ void drawCompactUI(Graphics& g) {
     text(g,sectionName(profile().mode),20,12,340,34,23,Text,true);
     Color status=state.active ? (state.paused ? Violet : Green) : Muted;
     SolidBrush dot(status); g.FillEllipse(&dot,21,62,7,7);
-    text(g,state.active ? (state.paused ? L"Paused in editor" : L"Running") : profile().modeEnabled ? L"Ready" : L"All sections disabled",36,50,235,30,12,status);
+    text(g,state.active ? playbackStatusText() : profile().modeEnabled ? L"Ready" : L"All sections disabled",36,50,235,30,12,status);
     text(g,std::to_wstring(state.count)+(profile().mode>=2 ? L" clicks" : L" presses"),250,50,110,30,11,Muted,false,true);
     paintCompactStart(g,RectF(20,94,340,48)); hit(RectF(20,94,340,48),StartStop);
     text(g,L"Toggle: "+hotkeyName(profile().toggle),20,151,340,25,11,Muted,false,true);
@@ -60,11 +61,19 @@ void drawCompactUI(Graphics& g) {
 }
 void paintCaption(Graphics& g) {
     g.ResetTransform(); uiOpacity=1; RECT client{}; GetClientRect(window,&client);
-    float unit=mainWindowDpi(window)/96.0f,height=static_cast<float>(captionHeight(window)),button=44*unit;
+    float unit=mainWindowDpi(window)/96.0f,height=static_cast<float>(captionHeight(window)),button=static_cast<float>(captionControlWidth(window,81));
     SolidBrush background(Bg); g.FillRectangle(&background,0.0f,0.0f,static_cast<float>(client.right),height);
     g.SetSmoothingMode(SmoothingModeAntiAlias); g.SetTextRenderingHint(TextRenderingHintClearTypeGridFit);
-    text(g,compactView ? L"Keyflow · Compact" : L"Keyflow 1.0",12*unit,0,std::max(1.0f,client.right-4*button-22*unit),height,11*unit,profileAppActive ? Text : Muted);
-    for(int i=0;i<4;++i) paintCaptionGlyph(g,RectF(client.right-(4-i)*button,0,button,height),80+i);
+    float center=client.right/2.0f,logo=16*unit,start=center-(compactView ? 8 : 44)*unit;
+    Color brand=profileAppActive ? Violet : mix(Violet,Bg,.35f);
+    box(g,RectF(start,(height-logo)/2,logo,logo),brand,Color(0,0,0,0),4*unit);
+    text(g,L"K",start,(height-logo)/2,logo,logo,12*unit,Bg,true,true);
+    if(!compactView) text(g,L"Keyflow",start+23*unit,0,66*unit,height,11*unit,profileAppActive ? Text : Muted,true);
+    for(int i=0;i<4;++i) {
+        float width=static_cast<float>(captionControlWidth(window,80+i));
+        float left=i==0 ? client.right-captionControlsWidth(window) : client.right-(4-i)*button;
+        paintCaptionGlyph(g,RectF(left,0,width,height),80+i);
+    }
 }
 struct WindowControlState { PaintBuffer buffer; bool hot=false,armed=false,keyboard=false; };
 void resetWindowControl(HWND hwnd) {
@@ -79,16 +88,17 @@ LRESULT CALLBACK windowControlProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
     auto activate=[&] { if(IsWindowEnabled(hwnd)) PostMessageW(GetParent(hwnd),WM_COMMAND,MAKEWPARAM(GetDlgCtrlID(hwnd),BN_CLICKED),reinterpret_cast<LPARAM>(hwnd)); };
     auto paint=[&](HDC target) {
         RECT r{}; GetClientRect(hwnd,&r); HDC dc=s->buffer.begin(target,r.right,r.bottom); if(!dc) return;
-        Graphics g(dc); uiOpacity=1; g.Clear(Bg); g.SetSmoothingMode(SmoothingModeAntiAlias); g.SetTextRenderingHint(TextRenderingHintClearTypeGridFit);
+        frameNow=motionNow(); Graphics g(dc); uiOpacity=1; g.Clear(Bg); g.SetSmoothingMode(SmoothingModeAntiAlias); g.SetTextRenderingHint(TextRenderingHintClearTypeGridFit);
         int id=GetDlgCtrlID(hwnd); bool focus=s->keyboard && GetFocus()==hwnd && profileAppActive;
         if(id<84) paintCaptionGlyph(g,RectF(0,0,static_cast<float>(r.right),static_cast<float>(r.bottom)),id,s->hot,s->armed,focus);
         else { g.ScaleTransform(scale,scale); RectF bounds(0,0,r.right/scale,r.bottom/scale); if(id==84) paintCompactStart(g,bounds,s->hot,focus); else paintCompactSection(g,bounds,id-85,s->hot,focus); }
         g.Flush(FlushIntentionSync); s->buffer.blit(target,0,0,r.right,r.bottom);
     };
     switch(msg) {
+    case WM_NCHITTEST: { LRESULT hit=windowHitTest(GetParent(hwnd),l); if(GetDlgCtrlID(hwnd)<84 && hit!=HTCLIENT && hit!=HTCAPTION) return HTTRANSPARENT; return HTCLIENT; }
     case WM_ERASEBKGND:return 1;
     case WM_NCPAINT:return 0;
-    case WM_PAINT: { PAINTSTRUCT ps; HDC dc=BeginPaint(hwnd,&ps); paint(dc); EndPaint(hwnd,&ps); return 0; }
+    case WM_PAINT: { PAINTSTRUCT ps; HDC dc=BeginPaint(hwnd,&ps); paint(dc); EndPaint(hwnd,&ps); updateFrameDriver(); return 0; }
     case WM_PRINTCLIENT:paint(reinterpret_cast<HDC>(w));return 0;
     case WM_MOUSEMOVE:
         if(!s->hot) { s->hot=true; TRACKMOUSEEVENT track{sizeof(track),TME_LEAVE,hwnd,0}; TrackMouseEvent(&track); InvalidateRect(hwnd,nullptr,FALSE); } return 0;
@@ -129,9 +139,9 @@ void layoutCaptionButtons() {
     HDWP batch=BeginDeferWindowPos(9);
     for(int i=0;i<9;++i) {
         bool visible=!interactiveSizing && (i<4 || compactView);
-        int x=i<4 ? r.right-(4-i)*width : static_cast<int>(offsetX+20*scale);
+        int x=i==0 ? r.right-captionControlsWidth(window) : i<4 ? r.right-(4-i)*width : static_cast<int>(offsetX+20*scale);
         int y=i<4 ? 0 : static_cast<int>(offsetY+(i==4 ? 94.0f : 216+(i-5)*39.0f)*scale);
-        int w=i<4 ? width : static_cast<int>(340*scale),h=i<4 ? height : static_cast<int>((i==4 ? 48 : 34)*scale);
+        int w=i<4 ? captionControlWidth(window,80+i) : static_cast<int>(340*scale),h=i<4 ? height : static_cast<int>((i==4 ? 48 : 34)*scale);
         if(batch) batch=DeferWindowPos(batch,windowControls[i],nullptr,x,y,w,h,SWP_NOACTIVATE|SWP_NOZORDER|SWP_NOREDRAW|(visible ? SWP_SHOWWINDOW : SWP_HIDEWINDOW));
         InvalidateRect(windowControls[i],nullptr,FALSE);
     }
@@ -145,13 +155,15 @@ void selectCompactSection(int section) {
     if(profile().mode==section && profile().modeEnabled) { if(!stashEditor() || !saveSequenceOptions()) return;stop();profile().modeEnabled=false;save(); }
     else { const int tabs[]{TabRepeat,TabSequence,TabMouse,TabMouseMacro};action(tabs[section],0); }
     for(int i=4;i<9;++i) if(windowControls[i]) { InvalidateRect(windowControls[i],nullptr,FALSE); NotifyWinEvent(EVENT_OBJECT_STATECHANGE,windowControls[i],OBJID_CLIENT,CHILDID_SELF); }
-    redraw();
+    frameNow=motionNow(); for(int i=0;i<4;++i) { float target=profile().modeEnabled && profile().mode==i ? 1.0f : 0.0f; if(motionAllowed()) tweens[60000+i].to(target,frameNow,.2);else tweens[60000+i].snap(target); }
+    updateFrameDriver(); redraw();
 }
 void setCompactView(bool compact) {
     if(compactView==compact || recordingActive() || capture.target || pickingPoint || !stashEditor() || !saveSequenceOptions()) return;
     cancelProfilePopup();resetProfileHover();resetCaptionButtons();
     GetWindowRect(window,compactView ? &compactViewBounds : &fullViewBounds);
-    compactView=compact;document.compact=compact;
+    compactView=compact;document.compact=compact; if(engine) engine->setCompactView(compact);
+    for(int i=0;i<4;++i) tweens[60000+i].snap(profile().modeEnabled && profile().mode==i ? 1.0f : 0.0f);
     RECT desired=compact ? compactViewBounds : fullViewBounds;
     if(desired.right<=desired.left) { GetWindowRect(window,&desired);auto bounds=mainWindowBounds(window,&desired);auto size=proportionalWindowSize(bounds,mainWindowDpi(window)/96.0);desired.right=desired.left+size.cx;desired.bottom=desired.top+size.cy; }
     auto bounds=mainWindowBounds(window,&desired);auto size=proportionalWindowSize(bounds,std::max(1L,desired.right-desired.left-bounds.frame.cx)/static_cast<double>(canvasWidth()));

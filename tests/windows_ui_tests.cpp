@@ -73,7 +73,7 @@ void checkSelectorPainting(HWND owner) {
     document.animations=false;
     for(float zoom:{.75f,1.0f,1.25f,1.5f,2.0f}) {
         RECT desired{0,0,static_cast<LONG>(Width*zoom),static_cast<LONG>(Height*zoom)+captionHeight(owner)};
-        AdjustWindowRectEx(&desired,MainWindowStyle,FALSE,MainWindowExStyle);
+
         SetWindowPos(owner,nullptr,0,0,desired.right-desired.left,desired.bottom-desired.top,SWP_NOMOVE|SWP_NOZORDER|SWP_NOSENDCHANGING);
         SetFocus(profileCombo);
         SendMessageW(profileCombo,BM_SETSTYLE,BS_DEFPUSHBUTTON,TRUE);
@@ -92,11 +92,12 @@ void checkSelectorPainting(HWND owner) {
             int w2,h2; auto repeated=selectorPixels(w2,h2); assert(width==w2 && height==h2 && pixels==repeated);
         }
     }
-    RECT desired{0,0,Width,Height+captionHeight(owner)}; AdjustWindowRectEx(&desired,MainWindowStyle,FALSE,MainWindowExStyle);
+    RECT desired{0,0,Width,Height+captionHeight(owner)};
     SetWindowPos(owner,nullptr,0,0,desired.right-desired.left,desired.bottom-desired.top,SWP_NOMOVE|SWP_NOZORDER);
 }
 #include "window_settings_tests.hpp"
 #include "compact_resize_tests.hpp"
+#include "caption_rate_tests.hpp"
 void checkRawFeedback(HWND owner) {
     document.reactive=true; document.animations=false; inputFeedback.clear();
     RAWINPUT packet{}; packet.header.dwType=RIM_TYPEKEYBOARD;
@@ -185,7 +186,7 @@ void checkMacroWorkflow(HWND owner) {
     assert(profile().macros[1].steps[0].delay==40 && profile().macros[1].steps[0].mods==Shift);
     std::string saved,error; Document decoded; assert(readFile(configPath,saved) && parse(saved,decoded,error));
     assert(decoded.profiles[0].macros.size()==3 && decoded.profiles[0].macros[0].steps[1].delay==77 && decoded.profiles[0].macros[1].steps[0].delay==40);
-    assert(saved.rfind("KEYFLOW 6\n",0)==0); unregisterHotkeys(); refreshInputRegistration(true); assert(DeleteFileW(configPath.c_str()));
+    assert(saved.rfind("KEYFLOW 7\n",0)==0); unregisterHotkeys(); refreshInputRegistration(true); assert(DeleteFileW(configPath.c_str()));
 }
 }
 
@@ -218,7 +219,7 @@ int main() {
         int expected=scenario==0 ? 2 : scenario==1 ? 1 : scenario==4 ? 199 : scenario==7 ? 3 : 0;
         assert(choice==expected); state.active=false;
     }
-    checkWindowGeometry(owner); checkSelectorPainting(owner); checkSelectorState(owner); checkRawFeedback(owner); checkCompactResizeAndHold(owner); checkShortcutBindings(owner); checkMacroWorkflow(owner); checkMouseAndTrayWorkflow(owner);
+    checkWindowGeometry(owner); checkSelectorPainting(owner); checkSelectorState(owner); checkRawFeedback(owner); checkCompactResizeAndHold(owner); checkCaptionRateAndPause(owner); checkShortcutBindings(owner); checkMacroWorkflow(owner); checkMouseAndTrayWorkflow(owner);
     if(IsWindow(owner)) DestroyWindow(owner); fontCache.clear(); fontFamily.reset();
     mainPaintBuffer.reset();
     if(editFont) DeleteObject(editFont); DeleteObject(fieldBrush); DeleteObject(surfaceBrush); GdiplusShutdown(gdip); CoUninitialize();

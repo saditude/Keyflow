@@ -4,25 +4,31 @@
 
 1. Close any older Keyflow process before launching version 1.0.
 2. Select **Autoclicker**. Choose **Left**, **Right**, or **Middle**, then **Single** or **Double**.
-3. Set the **Interval** between the starts of actions and the **Hold** for each physical click. A single click is one action; a double-click pair is also one action.
-4. For double clicks, set the **Pair gap**, measured from the first release to the second press. The interval must exceed `2 × Hold + Pair gap`. The target's own double-click threshold still determines whether it recognizes a pair as a double click.
+3. Choose **CPS**, **ms**, **s**, **min**, or **h** under Timing. Enter a positive quantity, including decimals. CPS means physical clicks per second; interval units measure the period between action starts. Set **Hold** in milliseconds; `0` sends an instant down/up tap.
+4. For double clicks, set the **Pair gap**, measured from the first release to the second press. Save can reduce Hold/Pair gap to fit the period. The target's own double-click threshold still determines whether it recognizes a pair as a double click.
 5. Set **Actions** to a finite count or `0` for continuous playback. Choose a **Start delay** from 0 to 60 seconds.
 6. Click **Save clicker settings**, focus the target app, and press the toggle hotkey (**F6** by default).
 7. Stop with the toggle or **Ctrl + Shift + F10** when available.
 
-The start delay begins after activation keys/modifiers are released and a target outside Keyflow has focus. Returning to Keyflow pauses both the countdown and output. Closing exits unless tray mode is enabled. Tray mode is off by default; enable it in the gear options to hide on minimize/close. The tray menu includes Show, Stop all and Exit.
+The start delay begins after activation keys/modifiers are released and playback is allowed. Full-size editing pauses both the countdown and output. In compact view, mouse playback continues even while Keyflow has focus if its actual click/macro target is outside the app. A target inside any Keyflow window pauses it. Keyboard modes still pause whenever Keyflow has focus. Closing exits unless tray mode is enabled. Tray mode is off by default; enable it in the gear options to hide on minimize/close. The tray menu includes Show, Stop all and Exit.
 
 | Setting | Range / behavior |
 | --- | --- |
-| Interval | 10–3,600,000 ms |
-| Hold | At least 1 ms, shorter than the interval |
+| Custom CPS | Positive decimals, up to 1,000 physical clicks per second |
+| Interval units | ms, seconds, minutes, hours; positive decimals |
+| Period between action starts | 1–604,800,000 ms (7 days); Double requires at least 2 ms |
+| Hold | 0–3,600,000 ms, shorter than the period; zero sends an instant tap |
 | Pair gap | 1–1,000 ms; used by Double |
 | Double timing | `2 × Hold + Pair gap < Interval` |
 | Actions | 0–1,000,000; zero means until stopped |
 | Start delay | 0–60 seconds |
-| Rate presets | 1, 5, 10, or 25 actions per second |
+| Rate presets | 1, 5, 10, or 25 physical CPS |
 
-Presets may reduce Hold and Pair gap to fit the selected interval. Double mode reports pairs per second; its physical click count is twice its completed-action count in an uninterrupted run. Timing is best effort under Windows scheduling and target behavior.
+Custom rates and presets may reduce Hold and Pair gap to fit the period. A double pair is one action and two physical clicks, so 10 CPS means five Double actions per second. The large rate display always shows physical CPS. The scheduler carries fractional periods between millisecond deadlines, rather than rounding every cycle separately; missed deadlines do not trigger a burst. Timing and target acceptance are best effort under Windows scheduling. The 1,000-CPS limit is an input limit, not a measured delivery guarantee.
+
+For example, 12.5 CPS uses an 80 ms single-click period, 1.5 minutes uses 90,000 ms, and 1.5 hours uses 5,400,000 ms. Selecting another unit converts the existing quantity while keeping the same period. Click **Save clicker settings** to apply it. The exact quantity/unit and all other saved options remain active in compact view and across restarts; the timing editor appears only in full view.
+
+**Paused · inside Keyflow** means the actual target is part of Keyflow. **Waiting for release** means an activation key is still held. **Paused in editor** applies to full-size editing or keyboard output while Keyflow has focus. A pause releases generated holds and preserves the remaining countdown.
 
 ## Cursor or fixed point
 
@@ -32,7 +38,7 @@ Presets may reduce Hold and Pair gap to fit the selected interval. Double mode r
 
 Switching to Cursor preserves the last fixed point, including `0, 0` and across restarts. **Save fixed point…** adds a named location to the profile; **Saved points…** reuses or deletes points. Mouse macro steps copy the location, so deleting a named point does not change their stored coordinates.
 
-Coordinates can be negative on another monitor. If a saved location is outside the current display arrangement, pick another one. Fixed-point clicks reposition the pointer to that point before each physical click. Output pauses if the fixed point lands on a Keyflow window, even when a different app has focus.
+Coordinates can be negative on another monitor. If a saved location is outside the current display arrangement, pick another one. Fixed-point clicks reposition the pointer to that point before each physical click. Output pauses if the cursor target, fixed point or current macro target lands on a Keyflow window, even when a different app has focus.
 
 The session cards show **Clicks sent**, **Actions completed**, and **Next action**. The animation and next-action readout visualize the scheduler; they are not proof that a target accepted an event. If playback is interrupted during a partial double-click pair, the partial action is abandoned. A new full action starts on resume, so a paused run can have more physical clicks than completed pairs imply.
 
@@ -40,9 +46,9 @@ Repeat keys, sequence macros, mouse macros, and the autoclicker are separate pla
 
 ## Smooth motion
 
-Version 1.0 adds eased button hovers and press feedback, animated keyboard selection, input focus rings, a sliding tab selector, page/entrance fades, capture-panel and notice fades, and mouse timing/click feedback.
+Version 1.0 adds eased button hovers and press feedback, animated keyboard selection, input focus rings, a sliding tab selector, page/entrance fades, capture-panel and notice fades, mouse timing/click feedback, and 200 ms compact-switch thumb/color transitions.
 
-The UI uses a high-resolution one-shot frame timer targeting roughly 60 frame requests per second during transitions or live visible mouse playback. It reuses its drawing buffer and font objects. The frame thread sleeps when animation settles, when hidden/minimized, or when motion is disabled. Playback timing runs separately from rendering.
+The UI uses a high-resolution one-shot frame timer targeting roughly 60 frame requests per second during transitions or short-period visible full-size mouse playback. It reuses its drawing buffer and font objects. Long waits and compact playback do not keep the live timing-ring animation running. The frame thread sleeps when animation settles, when hidden/minimized, or when motion is disabled. Playback timing runs separately from rendering.
 
 Open **⚙ → Smooth animations** to disable motion. Windows' client-area animation accessibility setting takes precedence. Reduced motion changes visuals, not playback timing. Actual smoothness depends on the Windows machine, display, rendering load, and message scheduling; frame rate has not been measured here.
 
@@ -58,15 +64,15 @@ Open **⚙ → Change toggle** to remap playback for the current profile, or **C
 
 ## Upgrading profiles
 
-Version 1.0 reads profile formats **1–6** and writes **format 6**. Format 2 added mouse settings and animation preferences; format 3 added the shared emergency binding and live-feedback preference; format 4 adds separate named macros and press-start timing. Format 5 adds mouse macros, named points, fixed-point recall and the tray preference. Format 6 adds compact-view and section preferences and continuous holds. The `KEYFLOW 6` header is a data-format version, independent of the app's `1.0.0` release number.
+Version 1.0 reads profile formats **1–7** and writes **format 7**. Format 2 added mouse settings and animation preferences; format 3 added the shared emergency binding and live-feedback preference; format 4 adds separate named macros and press-start timing. Format 5 adds mouse macros, named points, fixed-point recall and the tray preference. Format 6 adds compact-view and section preferences and continuous holds. Format 7 adds the mouse timing unit and exact decimal quantity. Older mouse settings retain their millisecond period. The `KEYFLOW 7` header is a data-format version, independent of the app's `1.0.0` release number.
 
-Loading a format-1/2/3/4/5 settings file preserves a one-time copy at:
+Loading a format-1/2/3/4/5/6 settings file preserves a one-time copy at:
 
 ```text
-%LOCALAPPDATA%\Keyflow\profiles.kfp.pre-v6-backup.kfp
+%LOCALAPPDATA%\Keyflow\profiles.kfp.pre-v7-backup.kfp
 ```
 
-Earlier backups remain untouched. Close older Keyflow processes before launching this build. Older executables may not read format 6, even if they display version 1.0. Export a backup before downgrading; with Keyflow closed, the preserved older file can be restored.
+Earlier backups remain untouched. Close older Keyflow processes before launching this build. Older executables may not read format 7, even if they display version 1.0. Export a backup before downgrading; with Keyflow closed, the preserved older file can be restored.
 
 An older sequence becomes a named **Imported sequence** macro. Its after-release waits are converted to intervals before the next press; the last after-release wait is included in its cycle gap. For example, old A (hold 30 ms, wait 100 ms), B (hold 50 ms, wait 200 ms), gap 500 ms becomes A (wait 0, hold 30), B (wait 130, hold 50), gap 700 ms. Its normal playback timing is preserved.
 
@@ -82,4 +88,4 @@ The [gear options](../README.md#options-and-system-tray) cover opt-in tray behav
 
 ## Compact controls and steady resizing
 
-The [compact controller and Hold key option](../README.md#compact-view-and-continuous-holds) use the same saved configuration as full view. Only one playback section is enabled at a time. Continuous held keys release on pause/stop and reacquire on resume. Resize rendering retains a complete composed frame and defers native child layouts while the sizing loop is active. Framebuffer tests exercise repeated resizing, but real compositor behavior still requires a manual Windows pass.
+The [compact controller and Hold key option](../README.md#compact-view-and-continuous-holds) use the same saved configuration as full view. Only one playback section is enabled at a time. Continuous held keys release on pause/stop and reacquire on resume. A single client-owned title strip centers the brand and places the smaller mirrored compact arrow beside Minimize. Corner sizing projects both proposed dimensions onto the canvas ratio, independently of the preceding size. Resize rendering retains a complete composed frame and defers native child layouts while the sizing loop is active. Geometry and framebuffer tests exercise these paths, but real compositor behavior still requires a manual Windows pass.
