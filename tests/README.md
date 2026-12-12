@@ -2,6 +2,8 @@
 
 The seven portable suites use supplied timestamps and returned events, so they run without a Windows desktop. Windows adds one integration executable that creates owned windows and checks controls/messages without injecting system input.
 
+After configuring a build, `ctest --test-dir build -C Release -N` lists its registered suites without running them. Use the configured build directory, such as `build-tests` on Linux, when following the commands in the build guide.
+
 | CTest name | Source | Checks |
 | --- | --- | --- |
 | `scheduler_and_profiles` | [core_tests.cpp](core_tests.cpp) | Repeat scheduling, modifier ownership, holds, stop/pause behavior and profile validation. |
