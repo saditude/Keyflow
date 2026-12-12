@@ -64,7 +64,7 @@ Update [VALIDATION.md](../VALIDATION.md) with exactly what ran. Include failures
 - [ ] Inspect hover/press/focus transitions, key selection, sliding tabs, page/capture/notice fades, and click feedback.
 - [ ] Check Windows reduced motion and the app toggle; playback timing should remain unchanged.
 - [ ] Measure frame time and CPU use while hovering, playing visibly, idle, paused, and minimized. A configured ~60 Hz frame request rate is not a measured presentation rate.
-- [ ] Open format-1 and format-2 settings, verify the pre-v4 backup, save format 4, and import/export each example.
+- [ ] Open format-1 and format-2 settings, verify the pre-v5 backup, save format 5, and import/export each example.
 
 The portable `mouse_and_motion` test checks mouse timing and balanced holds over 50,000 randomized operations, plus bounded/continuous easing and v1/v2 parsing. It does not test native frame presentation or pointer injection.
 
@@ -80,12 +80,12 @@ The portable `mouse_and_motion` test checks mouse timing and balanced holds over
 - [ ] Use a screen reader to verify accessible menu item names and the selector's current-profile label.
 - [ ] Check the menus and name dialog at the Windows scaling levels used for the release.
 - [ ] Record the exact build/hash, Windows version and results before calling this newest build human-verified.
-- [ ] Open an updated executable while an older Keyflow build is still running; verify the close-the-old-build notice. Close the old window, launch the new file, and check **Help / About Keyflow → Macro recorder build 4**.
+- [ ] Open an updated executable while an older Keyflow build is still running; verify the close-the-old-build notice. Close the old window, launch the new file, and check **Help / About Keyflow → Mouse macros & tray build 6**.
 
 ## Repainting, shortcuts and reactive input (build 3)
 
 - [ ] Tab/Shift+Tab through the selector; click/hold/release, resize and open/close both dropdowns. Check for gray default borders, stale edge pixels or flashes at 75/100/125/150/200% canvas scales and Windows display scaling.
-- [ ] Remap Toggle and Emergency stop from the main controls and profile actions. Restart and verify persistence. Stop repeat keys, a sequence and mouse playback with the new emergency binding.
+- [ ] Remap Toggle and Emergency stop through the gear options. Restart and verify persistence. Stop repeat keys, a sequence and mouse playback with the new emergency binding.
 - [ ] Try a duplicate shortcut, a shortcut owned by another app, and a stop key used by an inactive profile. Verify rejection and restoration of the previous binding.
 - [ ] Press/hold/release keys, left/right modifiers, number-pad Enter and several simultaneous keys. A brief tap should remain visible without changing the selected rule.
 - [ ] Test left/right/middle and both side mouse buttons, plus the wheel. Verify feedback in the mouse view while another app is focused.
@@ -107,3 +107,19 @@ Windows automation checks selector edge pixels and partial repaint consistency, 
 - [ ] Import old format-1/2/3 settings and verify the pre-v4 backup and converted timing. Check a last-step after-release wait plus cycle gap, finite loops, and overlapping holds after a pause/stop.
 
 The portable macro suite checks exact synthetic recording intervals, holds, simultaneous/overlapping presses, manual parity, independent persistence, stop controls, pause/release ownership, late scheduling and legacy timing conversion. Windows integration exercises recording, minimized-state capture, save/cancel, manual creation and editing an existing press's key/timing using only test-owned messages/data. Physical input timing and perceived visual smoothness still need manual review.
+
+## Proportional window, menus, tray and mouse sequences (build 6)
+
+- [ ] Resize all four edges and corners; verify the complete UI scales with fixed proportions, including text/native fields. Check 100%, 125%, 150% and 200% display scaling and moving between monitors.
+- [ ] Hover/click the selector and Profile ···, leave the pointer, Alt+Tab, close a popup and return. No outline box or stale hover edge should remain. Check both animation settings.
+- [ ] Verify idle submenus remain open across app switching, dismiss when clicking elsewhere inside Keyflow, and dismiss on app switching during active playback.
+- [ ] Open the gear by mouse and Alt+S. Confirm keybind controls, feedback, motion and Help are there; profile actions contain profile management only.
+- [ ] On fresh settings, confirm tray mode is OFF. Minimize uses the taskbar and Close exits. Enable tray mode, minimize/close, then restore by the icon. Test right-click Show / Stop all / Exit, tray disable, Explorer restart and restarting the executable while hidden.
+- [ ] Confirm Exit while output is active releases held keys/buttons and removes the icon. Confirm failed icon creation keeps the window reachable.
+- [ ] Pick a fixed location, switch to Cursor and back, restart and verify the same location. Include `0, 0` and negative coordinates. Name/reuse/delete multiple points; existing macro steps should retain copied coordinates.
+- [ ] Record clicks in a harmless target, stop by the toggle/emergency/UI, and verify the saved locations, buttons, holds and waits. Cancel/empty recording creates no saved macro. Record while minimized/hidden and with visual feedback disabled.
+- [ ] Create a manual mouse macro. Edit, reorder and remove click and move-only steps; verify single/double/left/right/middle, instant/eased movement, signed X/Y, start delay, finite/infinite loops and cycle gaps.
+- [ ] Pause during movement and during each click phase. Verify no stuck button or repeated mouse-down after returning to a target. Change display arrangements and verify off-screen points block Start.
+- [ ] Import formats 1–4, inspect the pre-v5 backup, export format 5 and reload with keyboard macros, mouse macros, named points and the tray preference intact.
+
+Native automation exercises owned windows and a fake Shell_NotifyIcon boundary for tray lifecycle checks. The real tray icon, Explorer integration, actual input delivery, monitor/DPI transitions, appearance and smoothness require this manual pass.

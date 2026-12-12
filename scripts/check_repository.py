@@ -27,6 +27,10 @@ def main():
         "tests/profile_menu_tests.cpp", "tests/windows_ui_tests.cpp", "branding/README.md", "branding/keyflow-banner.png",
         "src/input_feedback.hpp", "src/input_events.hpp", "src/paint_buffer.hpp", "tests/input_feedback_tests.cpp",
         "src/sequence_recorder.hpp", "src/ui_macros.hpp", "src/macro_actions.hpp", "tests/sequence_macro_tests.cpp",
+        "src/window_geometry.hpp",
+        "src/profile_accessibility.hpp",
+        "src/mouse_macro.hpp", "src/ui_mouse_macros.hpp", "src/mouse_macro_actions.hpp", "src/ui_settings.hpp",
+        "tests/mouse_macro_tests.cpp", "tests/window_settings_tests.hpp", "examples/mouse-point-sequence.kfp",
         "branding/keyflow-hero.png", "branding/keyflow-mark.svg", "build-mingw.sh", "build-windows.cmd",
         "scripts/make_source_kit.py", "tests/mouse_motion_tests.cpp", "docs/assets/keyflow-keyboard-preview.png",
     )

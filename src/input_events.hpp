@@ -3,7 +3,7 @@
 bool rawInputReady = false, rawInputWarning = false;
 void refreshInputRegistration(bool forceOff=false) {
     bool visual=document.reactive && IsWindowVisible(window) && !IsIconic(window);
-    bool wanted=!forceOff && (recorder.active() || visual);
+    bool wanted=!forceOff && (recordingActive() || visual);
     if(!visual || forceOff) inputFeedback.clear();
     if(wanted==rawInputReady) return;
     DWORD flags=wanted ? RIDEV_INPUTSINK|RIDEV_DEVNOTIFY : RIDEV_REMOVE;
@@ -76,6 +76,16 @@ void receiveFeedback(HRAWINPUT handle) {
     Time now=static_cast<Time>(GetTickCount64());
     Time eventTime=now-static_cast<DWORD>(static_cast<DWORD>(now)-static_cast<DWORD>(GetMessageTime()));
     bool recorded=processRecordingPacket(input,eventTime);
+    if(mouseRecorder.active() && input.header.dwType==RIM_TYPEMOUSE && input.data.mouse.ulExtraInformation!=GeneratedInputTag) {
+        POINT point{}; GetCursorPos(&point); DWORD pid=0; GetWindowThreadProcessId(WindowFromPoint(point),&pid);
+        // Ignore clicks on Keyflow itself, including its stop/cancel controls.
+        if(pid!=GetCurrentProcessId()) {
+            const USHORT down[]{RI_MOUSE_LEFT_BUTTON_DOWN,RI_MOUSE_RIGHT_BUTTON_DOWN,RI_MOUSE_MIDDLE_BUTTON_DOWN};
+            const USHORT up[]{RI_MOUSE_LEFT_BUTTON_UP,RI_MOUSE_RIGHT_BUTTON_UP,RI_MOUSE_MIDDLE_BUTTON_UP};
+            for(int i=0;i<3;++i) { if(input.data.mouse.usButtonFlags&down[i]) recorded=mouseRecorder.record(i,true,point.x,point.y,eventTime) || recorded; if(input.data.mouse.usButtonFlags&up[i]) recorded=mouseRecorder.record(i,false,point.x,point.y,eventTime) || recorded; }
+            if(mouseRecorder.full() && !recordingLimitPosted) { recordingLimitPosted=true; PostMessageW(window,RecordingFull,static_cast<WPARAM>(recordingGeneration),0); }
+        }
+    }
     if(IsIconic(window) || !IsWindowVisible(window)) return;
     if(processFeedbackPacket(input,motionNow()) || recorded) { redraw(); updateFrameDriver(); }
 }

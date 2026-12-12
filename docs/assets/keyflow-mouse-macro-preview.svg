@@ -1,0 +1,263 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1280' height='900' viewBox='0 0 1280 900'>
+<title>Keyflow 1.0 source-based interface preview</title>
+<rect x='0' y='0' width='1280' height='900' rx='0' fill='rgb(14,18,26)' fill-opacity='1' stroke='rgb(0,0,0)' stroke-opacity='0'/>
+<rect x='30' y='32' width='44' height='44' rx='12' fill='rgb(164,143,255)' fill-opacity='1' stroke='rgb(0,0,0)' stroke-opacity='0'/>
+<defs><clipPath id='t1'><rect x='30' y='30' width='44' height='46'/></clipPath></defs>
+<text x='52' y='53' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='28' font-weight='700' fill='rgb(14,18,26)' clip-path='url(#t1)'>K</text>
+<defs><clipPath id='t2'><rect x='90' y='26' width='260' height='41'/></clipPath></defs>
+<text x='90' y='46.5' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='29' font-weight='700' fill='rgb(236,240,249)' clip-path='url(#t2)'>Keyflow</text>
+<defs><clipPath id='t3'><rect x='92' y='68' width='340' height='23'/></clipPath></defs>
+<text x='92' y='79.5' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='13' font-weight='400' fill='rgb(145,158,181)' clip-path='url(#t3)'>Your keys. Your timing.</text>
+<rect x='553' y='42' width='174' height='34' rx='17' fill='rgb(22,28,39)' fill-opacity='1' stroke='rgb(46,57,75)' stroke-opacity='1'/>
+<ellipse cx='570' cy='59' rx='4' ry='4' fill='rgb(145,158,181)' fill-opacity='1'/>
+<defs><clipPath id='t4'><rect x='582' y='42' width='136' height='34'/></clipPath></defs>
+<text x='582' y='59' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='12' font-weight='700' fill='rgb(145,158,181)' clip-path='url(#t4)'>Ready when you are</text>
+<rect x='978' y='40' width='70' height='36' rx='9' fill='rgb(31,39,53)' fill-opacity='1' stroke='rgb(46,57,75)' stroke-opacity='1'/>
+<defs><clipPath id='t5'><rect x='986' y='40' width='54' height='36'/></clipPath></defs>
+<text x='1013' y='58' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='13' font-weight='700' fill='rgb(236,240,249)' clip-path='url(#t5)'>+ New</text>
+<rect x='1060' y='40' width='126' height='36' rx='9' fill='rgb(22,28,39)' fill-opacity='1' stroke='rgb(0,0,0)' stroke-opacity='0'/>
+<defs><clipPath id='t6'><rect x='1064' y='40' width='118' height='36'/></clipPath></defs>
+<text x='1123' y='58' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='13' font-weight='700' fill='rgb(236,240,249)' clip-path='url(#t6)'>Profile  ···</text>
+<rect x='1200' y='40' width='52' height='36' rx='9' fill='rgb(22,28,39)' fill-opacity='1' stroke='rgb(0,0,0)' stroke-opacity='0'/>
+<line x1='1233.39' y1='54.9385' x2='1236.3' y2='55.9516' stroke='rgb(236,240,249)' stroke-opacity='1'/>
+<line x1='1236.3' y1='55.9516' x2='1236.5' y2='58' stroke='rgb(236,240,249)' stroke-opacity='1'/>
+<line x1='1236.5' y1='58' x2='1233.85' y2='59.5607' stroke='rgb(236,240,249)' stroke-opacity='1'/>
+<line x1='1233.85' y1='59.5607' x2='1233.39' y2='61.0615' stroke='rgb(236,240,249)' stroke-opacity='1'/>
+<line x1='1233.39' y1='61.0615' x2='1234.73' y2='63.8335' stroke='rgb(236,240,249)' stroke-opacity='1'/>
+<line x1='1234.73' y1='63.8335' x2='1233.42' y2='65.4246' stroke='rgb(236,240,249)' stroke-opacity='1'/>
+<line x1='1233.42' y1='65.4246' x2='1230.44' y2='64.6518' stroke='rgb(236,240,249)' stroke-opacity='1'/>
+<line x1='1230.44' y1='64.6518' x2='1229.06' y2='65.391' stroke='rgb(236,240,249)' stroke-opacity='1'/>
+<line x1='1229.06' y1='65.391' x2='1228.05' y2='68.2982' stroke='rgb(236,240,249)' stroke-opacity='1'/>
+<line x1='1228.05' y1='68.2982' x2='1226' y2='68.5' stroke='rgb(236,240,249)' stroke-opacity='1'/>
+<line x1='1226' y1='68.5' x2='1224.44' y2='65.8463' stroke='rgb(236,240,249)' stroke-opacity='1'/>
+<line x1='1224.44' y1='65.8463' x2='1222.94' y2='65.391' stroke='rgb(236,240,249)' stroke-opacity='1'/>
+<line x1='1222.94' y1='65.391' x2='1220.17' y2='66.7304' stroke='rgb(236,240,249)' stroke-opacity='1'/>
+<line x1='1220.17' y1='66.7304' x2='1218.58' y2='65.4246' stroke='rgb(236,240,249)' stroke-opacity='1'/>
+<line x1='1218.58' y1='65.4246' x2='1219.35' y2='62.4446' stroke='rgb(236,240,249)' stroke-opacity='1'/>
+<line x1='1219.35' y1='62.4446' x2='1218.61' y2='61.0615' stroke='rgb(236,240,249)' stroke-opacity='1'/>
+<line x1='1218.61' y1='61.0615' x2='1215.7' y2='60.0484' stroke='rgb(236,240,249)' stroke-opacity='1'/>
+<line x1='1215.7' y1='60.0484' x2='1215.5' y2='58' stroke='rgb(236,240,249)' stroke-opacity='1'/>
+<line x1='1215.5' y1='58' x2='1218.15' y2='56.4393' stroke='rgb(236,240,249)' stroke-opacity='1'/>
+<line x1='1218.15' y1='56.4393' x2='1218.61' y2='54.9385' stroke='rgb(236,240,249)' stroke-opacity='1'/>
+<line x1='1218.61' y1='54.9385' x2='1217.27' y2='52.1665' stroke='rgb(236,240,249)' stroke-opacity='1'/>
+<line x1='1217.27' y1='52.1665' x2='1218.58' y2='50.5754' stroke='rgb(236,240,249)' stroke-opacity='1'/>
+<line x1='1218.58' y1='50.5754' x2='1221.56' y2='51.3482' stroke='rgb(236,240,249)' stroke-opacity='1'/>
+<line x1='1221.56' y1='51.3482' x2='1222.94' y2='50.609' stroke='rgb(236,240,249)' stroke-opacity='1'/>
+<line x1='1222.94' y1='50.609' x2='1223.95' y2='47.7018' stroke='rgb(236,240,249)' stroke-opacity='1'/>
+<line x1='1223.95' y1='47.7018' x2='1226' y2='47.5' stroke='rgb(236,240,249)' stroke-opacity='1'/>
+<line x1='1226' y1='47.5' x2='1227.56' y2='50.1537' stroke='rgb(236,240,249)' stroke-opacity='1'/>
+<line x1='1227.56' y1='50.1537' x2='1229.06' y2='50.609' stroke='rgb(236,240,249)' stroke-opacity='1'/>
+<line x1='1229.06' y1='50.609' x2='1231.83' y2='49.2696' stroke='rgb(236,240,249)' stroke-opacity='1'/>
+<line x1='1231.83' y1='49.2696' x2='1233.42' y2='50.5754' stroke='rgb(236,240,249)' stroke-opacity='1'/>
+<line x1='1233.42' y1='50.5754' x2='1232.65' y2='53.5554' stroke='rgb(236,240,249)' stroke-opacity='1'/>
+<line x1='1232.65' y1='53.5554' x2='1233.39' y2='54.9385' stroke='rgb(236,240,249)' stroke-opacity='1'/>
+<ellipse cx='1226' cy='58' rx='3.5' ry='3.5' fill='none' stroke='rgb(236,240,249)' stroke-opacity='1' stroke-width='1.7'/>
+<rect x='28' y='116' width='652' height='50' rx='12' fill='rgb(22,28,39)' fill-opacity='1' stroke='rgb(46,57,75)' stroke-opacity='1'/>
+<rect x='512' y='120' width='160' height='42' rx='9' fill='rgb(60,49,98)' fill-opacity='1' stroke='rgb(0,0,0)' stroke-opacity='0'/>
+<defs><clipPath id='t7'><rect x='34' y='120' width='156' height='42'/></clipPath></defs>
+<text x='112' y='141' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='13' font-weight='700' fill='rgb(145,158,181)' clip-path='url(#t7)'>Repeat keys</text>
+<defs><clipPath id='t8'><rect x='194' y='120' width='156' height='42'/></clipPath></defs>
+<text x='272' y='141' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='13' font-weight='700' fill='rgb(145,158,181)' clip-path='url(#t8)'>Sequence macro</text>
+<defs><clipPath id='t9'><rect x='354' y='120' width='156' height='42'/></clipPath></defs>
+<text x='432' y='141' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='13' font-weight='700' fill='rgb(145,158,181)' clip-path='url(#t9)'>Autoclicker</text>
+<defs><clipPath id='t10'><rect x='514' y='120' width='156' height='42'/></clipPath></defs>
+<text x='592' y='141' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='13' font-weight='700' fill='rgb(236,240,249)' clip-path='url(#t10)'>Mouse macro</text>
+<rect x='700' y='116' width='202' height='50' rx='9' fill='rgb(31,39,53)' fill-opacity='1' stroke='rgb(46,57,75)' stroke-opacity='1'/>
+<defs><clipPath id='t11'><rect x='708' y='116' width='186' height='50'/></clipPath></defs>
+<text x='801' y='141' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='13' font-weight='700' fill='rgb(236,240,249)' clip-path='url(#t11)'>Toggle:  F6</text>
+<rect x='930' y='116' width='322' height='50' rx='9' fill='rgb(164,143,255)' fill-opacity='1' stroke='rgb(0,0,0)' stroke-opacity='0'/>
+<defs><clipPath id='t12'><rect x='938' y='116' width='306' height='50'/></clipPath></defs>
+<text x='1091' y='141' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='13' font-weight='700' fill='rgb(14,18,26)' clip-path='url(#t12)'>▶   Start clicking</text>
+<rect x='930' y='174' width='322' height='26' rx='9' fill='rgb(31,39,53)' fill-opacity='1' stroke='rgb(46,57,75)' stroke-opacity='1'/>
+<defs><clipPath id='t13'><rect x='938' y='174' width='306' height='26'/></clipPath></defs>
+<text x='1091' y='187' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='13' font-weight='700' fill='rgb(236,240,249)' clip-path='url(#t13)'>Emergency stop:  Ctrl + Shift + F10</text>
+<defs><clipPath id='t14'><rect x='700' y='172' width='202' height='22'/></clipPath></defs>
+<text x='700' y='183' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='10' font-weight='400' fill='rgb(145,158,181)' clip-path='url(#t14)'>Shortcuts available in ⚙ options</text>
+<rect x='28' y='208' width='874' height='280' rx='14' fill='rgb(22,28,39)' fill-opacity='1' stroke='rgb(46,57,75)' stroke-opacity='1'/>
+<rect x='48' y='225' width='422' height='36' rx='9' fill='rgb(31,39,53)' fill-opacity='1' stroke='rgb(46,57,75)' stroke-opacity='1'/>
+<defs><clipPath id='t15'><rect x='56' y='225' width='406' height='36'/></clipPath></defs>
+<text x='259' y='243' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='13' font-weight='700' fill='rgb(236,240,249)' clip-path='url(#t15)'>Workspace flow  ▾</text>
+<rect x='487' y='225' width='132' height='36' rx='9' fill='rgb(31,39,53)' fill-opacity='1' stroke='rgb(46,57,75)' stroke-opacity='1'/>
+<defs><clipPath id='t16'><rect x='495' y='225' width='116' height='36'/></clipPath></defs>
+<text x='553' y='243' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='13' font-weight='700' fill='rgb(236,240,249)' clip-path='url(#t16)'>+ New</text>
+<rect x='633' y='225' width='249' height='36' rx='9' fill='rgb(164,143,255)' fill-opacity='1' stroke='rgb(0,0,0)' stroke-opacity='0'/>
+<defs><clipPath id='t17'><rect x='641' y='225' width='233' height='36'/></clipPath></defs>
+<text x='757.5' y='243' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='13' font-weight='700' fill='rgb(14,18,26)' clip-path='url(#t17)'>● Record clicks</text>
+<line x1='108' y1='346' x2='463' y2='312' stroke='rgb(69,62,103)' stroke-opacity='1'/>
+<line x1='463' y1='312' x2='818' y2='414' stroke='rgb(69,62,103)' stroke-opacity='1'/>
+<ellipse cx='108' cy='346' rx='16' ry='16' fill='rgb(60,49,98)' fill-opacity='1'/>
+<defs><clipPath id='t18'><rect x='92' y='330' width='32' height='32'/></clipPath></defs>
+<text x='108' y='346' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='12' font-weight='700' fill='rgb(236,240,249)' clip-path='url(#t18)'>1</text>
+<ellipse cx='463' cy='312' rx='16' ry='16' fill='rgb(164,143,255)' fill-opacity='1'/>
+<defs><clipPath id='t19'><rect x='447' y='296' width='32' height='32'/></clipPath></defs>
+<text x='463' y='312' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='12' font-weight='700' fill='rgb(14,18,26)' clip-path='url(#t19)'>2</text>
+<ellipse cx='818' cy='414' rx='16' ry='16' fill='rgb(60,49,98)' fill-opacity='1'/>
+<defs><clipPath id='t20'><rect x='802' y='398' width='32' height='32'/></clipPath></defs>
+<text x='818' y='414' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='12' font-weight='700' fill='rgb(236,240,249)' clip-path='url(#t20)'>3</text>
+<defs><clipPath id='t21'><rect x='48' y='451' width='615' height='24'/></clipPath></defs>
+<text x='48' y='463' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='10' font-weight='700' fill='rgb(145,158,181)' clip-path='url(#t21)'>PATH PREVIEW  ·  3 steps  ·  positions fit to view</text>
+<rect x='691' y='447' width='90' height='27' rx='9' fill='rgb(31,39,53)' fill-opacity='1' stroke='rgb(46,57,75)' stroke-opacity='1'/>
+<defs><clipPath id='t22'><rect x='699' y='447' width='74' height='27'/></clipPath></defs>
+<text x='736' y='460.5' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='13' font-weight='700' fill='rgb(236,240,249)' clip-path='url(#t22)'>Rename</text>
+<rect x='793' y='447' width='89' height='27' rx='9' fill='rgb(31,39,53)' fill-opacity='1' stroke='rgb(46,57,75)' stroke-opacity='1'/>
+<defs><clipPath id='t23'><rect x='801' y='447' width='73' height='27'/></clipPath></defs>
+<text x='837.5' y='460.5' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='13' font-weight='700' fill='rgb(236,240,249)' clip-path='url(#t23)'>Delete</text>
+<rect x='28' y='504' width='874' height='322' rx='14' fill='rgb(22,28,39)' fill-opacity='1' stroke='rgb(46,57,75)' stroke-opacity='1'/>
+<defs><clipPath id='t24'><rect x='48' y='520' width='430' height='32'/></clipPath></defs>
+<text x='48' y='536' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='20' font-weight='700' fill='rgb(236,240,249)' clip-path='url(#t24)'>Sequence steps</text>
+<rect x='697' y='519' width='185' height='34' rx='9' fill='rgb(31,39,53)' fill-opacity='1' stroke='rgb(46,57,75)' stroke-opacity='1'/>
+<defs><clipPath id='t25'><rect x='705' y='519' width='169' height='34'/></clipPath></defs>
+<text x='789.5' y='536' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='13' font-weight='700' fill='rgb(236,240,249)' clip-path='url(#t25)'>+ Add a step</text>
+<defs><clipPath id='t26'><rect x='58' y='565' width='32' height='35'/></clipPath></defs>
+<text x='58' y='582.5' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='12' font-weight='700' fill='rgb(145,158,181)' clip-path='url(#t26)'>1</text>
+<defs><clipPath id='t27'><rect x='102' y='565' width='216' height='35'/></clipPath></defs>
+<text x='102' y='582.5' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='13' font-weight='700' fill='rgb(236,240,249)' clip-path='url(#t27)'>Left click</text>
+<defs><clipPath id='t28'><rect x='325' y='565' width='190' height='35'/></clipPath></defs>
+<text x='325' y='582.5' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='12' font-weight='400' fill='rgb(145,158,181)' clip-path='url(#t28)'>300, 300</text>
+<defs><clipPath id='t29'><rect x='520' y='565' width='240' height='35'/></clipPath></defs>
+<text x='520' y='582.5' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='11' font-weight='400' fill='rgb(145,158,181)' clip-path='url(#t29)'>Wait 0 ms  ·  Move 180 ms</text>
+<rect x='773' y='568' width='28' height='28' rx='9' fill='rgb(31,39,53)' fill-opacity='1' stroke='rgb(46,57,75)' stroke-opacity='1'/>
+<defs><clipPath id='t30'><rect x='781' y='568' width='12' height='28'/></clipPath></defs>
+<text x='787' y='582' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='13' font-weight='700' fill='rgb(145,158,181)' clip-path='url(#t30)'>↑</text>
+<rect x='807' y='568' width='28' height='28' rx='9' fill='rgb(31,39,53)' fill-opacity='1' stroke='rgb(46,57,75)' stroke-opacity='1'/>
+<defs><clipPath id='t31'><rect x='815' y='568' width='12' height='28'/></clipPath></defs>
+<text x='821' y='582' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='13' font-weight='700' fill='rgb(236,240,249)' clip-path='url(#t31)'>↓</text>
+<rect x='841' y='568' width='28' height='28' rx='9' fill='rgb(31,39,53)' fill-opacity='1' stroke='rgb(46,57,75)' stroke-opacity='1'/>
+<defs><clipPath id='t32'><rect x='849' y='568' width='12' height='28'/></clipPath></defs>
+<text x='855' y='582' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='13' font-weight='700' fill='rgb(236,240,249)' clip-path='url(#t32)'>×</text>
+<rect x='44' y='606' width='840' height='35' rx='7' fill='rgb(60,49,98)' fill-opacity='1' stroke='rgb(0,0,0)' stroke-opacity='0'/>
+<defs><clipPath id='t33'><rect x='58' y='606' width='32' height='35'/></clipPath></defs>
+<text x='58' y='623.5' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='12' font-weight='700' fill='rgb(145,158,181)' clip-path='url(#t33)'>2</text>
+<defs><clipPath id='t34'><rect x='102' y='606' width='216' height='35'/></clipPath></defs>
+<text x='102' y='623.5' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='13' font-weight='700' fill='rgb(236,240,249)' clip-path='url(#t34)'>Move only</text>
+<defs><clipPath id='t35'><rect x='325' y='606' width='190' height='35'/></clipPath></defs>
+<text x='325' y='623.5' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='12' font-weight='400' fill='rgb(145,158,181)' clip-path='url(#t35)'>450, 250</text>
+<defs><clipPath id='t36'><rect x='520' y='606' width='240' height='35'/></clipPath></defs>
+<text x='520' y='623.5' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='11' font-weight='400' fill='rgb(145,158,181)' clip-path='url(#t36)'>Wait 250 ms  ·  Move 250 ms</text>
+<rect x='773' y='609' width='28' height='28' rx='9' fill='rgb(31,39,53)' fill-opacity='1' stroke='rgb(46,57,75)' stroke-opacity='1'/>
+<defs><clipPath id='t37'><rect x='781' y='609' width='12' height='28'/></clipPath></defs>
+<text x='787' y='623' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='13' font-weight='700' fill='rgb(236,240,249)' clip-path='url(#t37)'>↑</text>
+<rect x='807' y='609' width='28' height='28' rx='9' fill='rgb(31,39,53)' fill-opacity='1' stroke='rgb(46,57,75)' stroke-opacity='1'/>
+<defs><clipPath id='t38'><rect x='815' y='609' width='12' height='28'/></clipPath></defs>
+<text x='821' y='623' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='13' font-weight='700' fill='rgb(236,240,249)' clip-path='url(#t38)'>↓</text>
+<rect x='841' y='609' width='28' height='28' rx='9' fill='rgb(31,39,53)' fill-opacity='1' stroke='rgb(46,57,75)' stroke-opacity='1'/>
+<defs><clipPath id='t39'><rect x='849' y='609' width='12' height='28'/></clipPath></defs>
+<text x='855' y='623' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='13' font-weight='700' fill='rgb(236,240,249)' clip-path='url(#t39)'>×</text>
+<defs><clipPath id='t40'><rect x='58' y='647' width='32' height='35'/></clipPath></defs>
+<text x='58' y='664.5' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='12' font-weight='700' fill='rgb(145,158,181)' clip-path='url(#t40)'>3</text>
+<defs><clipPath id='t41'><rect x='102' y='647' width='216' height='35'/></clipPath></defs>
+<text x='102' y='664.5' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='13' font-weight='700' fill='rgb(236,240,249)' clip-path='url(#t41)'>Left click</text>
+<defs><clipPath id='t42'><rect x='325' y='647' width='190' height='35'/></clipPath></defs>
+<text x='325' y='664.5' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='12' font-weight='400' fill='rgb(145,158,181)' clip-path='url(#t42)'>600, 400</text>
+<defs><clipPath id='t43'><rect x='520' y='647' width='240' height='35'/></clipPath></defs>
+<text x='520' y='664.5' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='11' font-weight='400' fill='rgb(145,158,181)' clip-path='url(#t43)'>Wait 300 ms  ·  Move 180 ms</text>
+<rect x='773' y='650' width='28' height='28' rx='9' fill='rgb(31,39,53)' fill-opacity='1' stroke='rgb(46,57,75)' stroke-opacity='1'/>
+<defs><clipPath id='t44'><rect x='781' y='650' width='12' height='28'/></clipPath></defs>
+<text x='787' y='664' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='13' font-weight='700' fill='rgb(236,240,249)' clip-path='url(#t44)'>↑</text>
+<rect x='807' y='650' width='28' height='28' rx='9' fill='rgb(31,39,53)' fill-opacity='1' stroke='rgb(46,57,75)' stroke-opacity='1'/>
+<defs><clipPath id='t45'><rect x='815' y='650' width='12' height='28'/></clipPath></defs>
+<text x='821' y='664' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='13' font-weight='700' fill='rgb(145,158,181)' clip-path='url(#t45)'>↓</text>
+<rect x='841' y='650' width='28' height='28' rx='9' fill='rgb(31,39,53)' fill-opacity='1' stroke='rgb(46,57,75)' stroke-opacity='1'/>
+<defs><clipPath id='t46'><rect x='849' y='650' width='12' height='28'/></clipPath></defs>
+<text x='855' y='664' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='13' font-weight='700' fill='rgb(236,240,249)' clip-path='url(#t46)'>×</text>
+<defs><clipPath id='t47'><rect x='49' y='733' width='830' height='24'/></clipPath></defs>
+<text x='49' y='745' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='11' font-weight='400' fill='rgb(145,158,181)' clip-path='url(#t47)'>Waits begin after the previous action. Movement uses a smooth ease.</text>
+<defs><clipPath id='t48'><rect x='49' y='769' width='95' height='31'/></clipPath></defs>
+<text x='49' y='784.5' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='12' font-weight='400' fill='rgb(145,158,181)' clip-path='url(#t48)'>Cycle gap</text>
+<rect x='140' y='764' width='144' height='42' rx='8' fill='rgb(31,39,53)' fill-opacity='1' stroke='rgb(46,57,75)' stroke-opacity='1'/>
+<defs><clipPath id='t49'><rect x='150' y='773' width='103' height='25'/></clipPath></defs>
+<text x='150' y='785.5' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='15' font-weight='400' fill='rgb(236,240,249)' clip-path='url(#t49)'>500</text>
+<defs><clipPath id='t50'><rect x='259' y='768' width='23' height='32'/></clipPath></defs>
+<text x='259' y='784' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='10' font-weight='400' fill='rgb(145,158,181)' clip-path='url(#t50)'>ms</text>
+<defs><clipPath id='t51'><rect x='324' y='769' width='62' height='31'/></clipPath></defs>
+<text x='324' y='784.5' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='12' font-weight='400' fill='rgb(145,158,181)' clip-path='url(#t51)'>Loops</text>
+<rect x='381' y='764' width='111' height='42' rx='8' fill='rgb(31,39,53)' fill-opacity='1' stroke='rgb(46,57,75)' stroke-opacity='1'/>
+<defs><clipPath id='t52'><rect x='391' y='773' width='78' height='25'/></clipPath></defs>
+<text x='391' y='785.5' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='15' font-weight='400' fill='rgb(236,240,249)' clip-path='url(#t52)'>1</text>
+<defs><clipPath id='t53'><rect x='546' y='769' width='95' height='31'/></clipPath></defs>
+<text x='546' y='784.5' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='12' font-weight='400' fill='rgb(145,158,181)' clip-path='url(#t53)'>Start delay</text>
+<rect x='637' y='764' width='123' height='42' rx='8' fill='rgb(31,39,53)' fill-opacity='1' stroke='rgb(46,57,75)' stroke-opacity='1'/>
+<defs><clipPath id='t54'><rect x='647' y='773' width='89' height='25'/></clipPath></defs>
+<text x='647' y='785.5' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='15' font-weight='400' fill='rgb(236,240,249)' clip-path='url(#t54)'>2</text>
+<defs><clipPath id='t55'><rect x='739' y='768' width='20' height='32'/></clipPath></defs>
+<text x='739' y='784' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='10' font-weight='400' fill='rgb(145,158,181)' clip-path='url(#t55)'>s</text>
+<defs><clipPath id='t56'><rect x='779' y='771' width='103' height='31'/></clipPath></defs>
+<text x='779' y='786.5' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='10' font-weight='400' fill='rgb(145,158,181)' clip-path='url(#t56)'>0 loops = ∞</text>
+<rect x='930' y='208' width='322' height='618' rx='14' fill='rgb(22,28,39)' fill-opacity='1' stroke='rgb(46,57,75)' stroke-opacity='1'/>
+<defs><clipPath id='t57'><rect x='953' y='221' width='276' height='24'/></clipPath></defs>
+<text x='953' y='233' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='11' font-weight='700' fill='rgb(145,158,181)' clip-path='url(#t57)'>MOUSE STEP</text>
+<rect x='953' y='258' width='134' height='34' rx='8' fill='rgb(31,39,53)' fill-opacity='1' stroke='rgb(46,57,75)' stroke-opacity='1'/>
+<defs><clipPath id='t58'><rect x='953' y='258' width='134' height='34'/></clipPath></defs>
+<text x='1020' y='275' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='12' font-weight='700' fill='rgb(145,158,181)' clip-path='url(#t58)'>Click</text>
+<rect x='1095' y='258' width='134' height='34' rx='8' fill='rgb(60,49,98)' fill-opacity='1' stroke='rgb(164,143,255)' stroke-opacity='1'/>
+<defs><clipPath id='t59'><rect x='1095' y='258' width='134' height='34'/></clipPath></defs>
+<text x='1162' y='275' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='12' font-weight='700' fill='rgb(236,240,249)' clip-path='url(#t59)'>Move only</text>
+<defs><clipPath id='t60'><rect x='953' y='306' width='131' height='24'/></clipPath></defs>
+<text x='953' y='318' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='11' font-weight='700' fill='rgb(145,158,181)' clip-path='url(#t60)'>X position</text>
+<rect x='953' y='330' width='131' height='45' rx='8' fill='rgb(31,39,53)' fill-opacity='1' stroke='rgb(46,57,75)' stroke-opacity='1'/>
+<defs><clipPath id='t61'><rect x='965' y='342' width='105' height='25'/></clipPath></defs>
+<text x='965' y='354.5' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='15' font-weight='400' fill='rgb(236,240,249)' clip-path='url(#t61)'>450</text>
+<defs><clipPath id='t62'><rect x='1099' y='306' width='131' height='24'/></clipPath></defs>
+<text x='1099' y='318' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='11' font-weight='700' fill='rgb(145,158,181)' clip-path='url(#t62)'>Y position</text>
+<rect x='1099' y='330' width='131' height='45' rx='8' fill='rgb(31,39,53)' fill-opacity='1' stroke='rgb(46,57,75)' stroke-opacity='1'/>
+<defs><clipPath id='t63'><rect x='1111' y='342' width='105' height='25'/></clipPath></defs>
+<text x='1111' y='354.5' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='15' font-weight='400' fill='rgb(236,240,249)' clip-path='url(#t63)'>250</text>
+<defs><clipPath id='t64'><rect x='953' y='390' width='131' height='24'/></clipPath></defs>
+<text x='953' y='402' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='11' font-weight='700' fill='rgb(145,158,181)' clip-path='url(#t64)'>Wait before (ms)</text>
+<rect x='953' y='414' width='131' height='45' rx='8' fill='rgb(31,39,53)' fill-opacity='1' stroke='rgb(46,57,75)' stroke-opacity='1'/>
+<defs><clipPath id='t65'><rect x='965' y='426' width='105' height='25'/></clipPath></defs>
+<text x='965' y='438.5' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='15' font-weight='400' fill='rgb(236,240,249)' clip-path='url(#t65)'>250</text>
+<defs><clipPath id='t66'><rect x='1099' y='390' width='131' height='24'/></clipPath></defs>
+<text x='1099' y='402' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='11' font-weight='700' fill='rgb(145,158,181)' clip-path='url(#t66)'>Hold (ms)</text>
+<rect x='1099' y='414' width='131' height='45' rx='8' fill='rgb(31,39,53)' fill-opacity='1' stroke='rgb(46,57,75)' stroke-opacity='1'/>
+<defs><clipPath id='t67'><rect x='1111' y='426' width='105' height='25'/></clipPath></defs>
+<text x='1111' y='438.5' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='15' font-weight='400' fill='rgb(236,240,249)' clip-path='url(#t67)'>10</text>
+<defs><clipPath id='t68'><rect x='953' y='474' width='131' height='24'/></clipPath></defs>
+<text x='953' y='486' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='11' font-weight='700' fill='rgb(145,158,181)' clip-path='url(#t68)'>Move time (ms)</text>
+<rect x='953' y='498' width='131' height='45' rx='8' fill='rgb(31,39,53)' fill-opacity='1' stroke='rgb(46,57,75)' stroke-opacity='1'/>
+<defs><clipPath id='t69'><rect x='965' y='510' width='105' height='25'/></clipPath></defs>
+<text x='965' y='522.5' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='15' font-weight='400' fill='rgb(236,240,249)' clip-path='url(#t69)'>250</text>
+<defs><clipPath id='t70'><rect x='1099' y='474' width='131' height='24'/></clipPath></defs>
+<text x='1099' y='486' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='11' font-weight='700' fill='rgb(145,158,181)' clip-path='url(#t70)'>Pair gap (ms)</text>
+<rect x='1099' y='498' width='131' height='45' rx='8' fill='rgb(31,39,53)' fill-opacity='1' stroke='rgb(46,57,75)' stroke-opacity='1'/>
+<defs><clipPath id='t71'><rect x='1111' y='510' width='105' height='25'/></clipPath></defs>
+<text x='1111' y='522.5' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='15' font-weight='400' fill='rgb(236,240,249)' clip-path='url(#t71)'>50</text>
+<rect x='953' y='562' width='87' height='30' rx='8' fill='rgb(60,49,98)' fill-opacity='1' stroke='rgb(164,143,255)' stroke-opacity='1'/>
+<defs><clipPath id='t72'><rect x='953' y='562' width='87' height='30'/></clipPath></defs>
+<text x='996.5' y='577' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='12' font-weight='700' fill='rgb(236,240,249)' clip-path='url(#t72)'>Left</text>
+<rect x='1048' y='562' width='87' height='30' rx='8' fill='rgb(31,39,53)' fill-opacity='1' stroke='rgb(46,57,75)' stroke-opacity='1'/>
+<defs><clipPath id='t73'><rect x='1048' y='562' width='87' height='30'/></clipPath></defs>
+<text x='1091.5' y='577' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='12' font-weight='700' fill='rgb(145,158,181)' clip-path='url(#t73)'>Right</text>
+<rect x='1143' y='562' width='87' height='30' rx='8' fill='rgb(31,39,53)' fill-opacity='1' stroke='rgb(46,57,75)' stroke-opacity='1'/>
+<defs><clipPath id='t74'><rect x='1143' y='562' width='87' height='30'/></clipPath></defs>
+<text x='1186.5' y='577' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='12' font-weight='700' fill='rgb(145,158,181)' clip-path='url(#t74)'>Middle</text>
+<rect x='953' y='604' width='134' height='30' rx='8' fill='rgb(60,49,98)' fill-opacity='1' stroke='rgb(164,143,255)' stroke-opacity='1'/>
+<defs><clipPath id='t75'><rect x='953' y='604' width='134' height='30'/></clipPath></defs>
+<text x='1020' y='619' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='12' font-weight='700' fill='rgb(236,240,249)' clip-path='url(#t75)'>Single</text>
+<rect x='1095' y='604' width='134' height='30' rx='8' fill='rgb(31,39,53)' fill-opacity='1' stroke='rgb(46,57,75)' stroke-opacity='1'/>
+<defs><clipPath id='t76'><rect x='1095' y='604' width='134' height='30'/></clipPath></defs>
+<text x='1162' y='619' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='12' font-weight='700' fill='rgb(145,158,181)' clip-path='url(#t76)'>Double</text>
+<rect x='953' y='648' width='276' height='32' rx='9' fill='rgb(31,39,53)' fill-opacity='1' stroke='rgb(46,57,75)' stroke-opacity='1'/>
+<defs><clipPath id='t77'><rect x='961' y='648' width='260' height='32'/></clipPath></defs>
+<text x='1091' y='664' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='13' font-weight='700' fill='rgb(236,240,249)' clip-path='url(#t77)'>Pick location  ·  3 seconds</text>
+<rect x='953' y='690' width='276' height='32' rx='9' fill='rgb(31,39,53)' fill-opacity='1' stroke='rgb(46,57,75)' stroke-opacity='1'/>
+<defs><clipPath id='t78'><rect x='961' y='690' width='260' height='32'/></clipPath></defs>
+<text x='1091' y='706' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='13' font-weight='700' fill='rgb(236,240,249)' clip-path='url(#t78)'>Saved points…</text>
+<rect x='953' y='742' width='276' height='42' rx='9' fill='rgb(164,143,255)' fill-opacity='1' stroke='rgb(0,0,0)' stroke-opacity='0'/>
+<defs><clipPath id='t79'><rect x='961' y='742' width='260' height='42'/></clipPath></defs>
+<text x='1091' y='763' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='13' font-weight='700' fill='rgb(14,18,26)' clip-path='url(#t79)'>Save step</text>
+<rect x='953' y='793' width='276' height='24' rx='9' fill='rgb(31,39,53)' fill-opacity='1' stroke='rgb(46,57,75)' stroke-opacity='1'/>
+<defs><clipPath id='t80'><rect x='961' y='793' width='260' height='24'/></clipPath></defs>
+<text x='1091' y='805' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='13' font-weight='700' fill='rgb(236,240,249)' clip-path='url(#t80)'>Save this location as a named point</text>
+<defs><clipPath id='t81'><rect x='31' y='840' width='880' height='31'/></clipPath></defs>
+<text x='31' y='855.5' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='12' font-weight='400' fill='rgb(145,158,181)' clip-path='url(#t81)'>Stop all: Ctrl + Shift + F10   ·   Playback pauses while you edit this window.</text>
+<defs><clipPath id='t82'><rect x='915' y='840' width='336' height='31'/></clipPath></defs>
+<text x='915' y='855.5' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='12' font-weight='400' fill='rgb(145,158,181)' clip-path='url(#t82)'>0 clicks   ·   Auto-saved</text>
+<rect x='754.5' y='42.5' width='209' height='33' rx='9' fill='rgb(22,28,39)' fill-opacity='1' stroke='rgb(0,0,0)' stroke-opacity='0'/>
+<rect x='766' y='52' width='11' height='10' rx='2' fill='rgb(0,0,0)' fill-opacity='0' stroke='rgb(145,158,181)' stroke-opacity='1'/>
+<rect x='770' y='56' width='11' height='10' rx='2' fill='rgb(22,28,39)' fill-opacity='1' stroke='rgb(145,158,181)' stroke-opacity='1'/>
+<defs><clipPath id='t83'><rect x='792' y='42' width='132' height='34'/></clipPath></defs>
+<text x='792' y='59' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='13.5' font-weight='400' fill='rgb(236,240,249)' clip-path='url(#t83)'>Default</text>
+<line x1='940' y1='57' x2='944' y2='61' stroke='rgb(145,158,181)' stroke-opacity='1'/>
+<line x1='944' y1='61' x2='948' y2='57' stroke='rgb(145,158,181)' stroke-opacity='1'/>
+</svg>

@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0 development — mouse macros and tray (December 12, 2026)
+
+- Rebuilt the profile selector as a custom flat control, with isolated paint/animation state and explicit hover/capture/focus cleanup. Rebuilt Profile ··· with the same stable surfaces, removing the old native outline path.
+- Kept overall window resizing, locking width/height together and scaling all content with DPI/work-area-aware bounds.
+- Added a gear beside Profile ···. Shortcut capture, feedback, motion and Help live there; the profile menu now holds profile actions only.
+- Added optional minimize/close to system tray, OFF by default. Tray right-click offers Show Keyflow, Stop all and Exit Keyflow. Restore, disable, Explorer restart and icon-creation failure paths are handled.
+- Idle submenus stay open across app switches and dismiss on an outside click within Keyflow. Active playback dismisses them when app focus changes.
+- Renamed Mouse clicker to Autoclicker and removed the repeated stop hint from its Session panel.
+- Fixed Cursor → Fixed point so it recalls the previous location. Added named reusable points with deletion.
+- Added a Mouse macro tab with separate saved sequences, click recording, manual construction, step replacement/reordering/removal, click/move-only steps, smooth cursor travel, editable waits/holds/pair gaps, loops and start delay.
+- Profile format 5 adds this data and tray preferences; formats 1–4 remain readable with a one-time pre-v5 backup. Product version remains 1.0 and the repository stays private.
+
+
 ## 1.0 — In development, unreleased
 
 All current development builds remain version **1.0** until the maintainer is ready to release. Windows resources and build/package metadata use the equivalent numeric version `1.0.0` / `1.0.0.0`.

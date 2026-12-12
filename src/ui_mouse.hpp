@@ -34,7 +34,7 @@ std::wstring mouseButtonName() {
 }
 void drawMouseUI(Graphics& g) {
     box(g,RectF(28,208,874,328),Surface,Border,14);
-    text(g,L"MOUSE AUTOCLICKER",48,222,500,24,11,Muted,true);
+    text(g,L"AUTOCLICKER",48,222,500,24,11,Muted,true);
     // Static geometry is intentionally simple; only the timing ring and halo move.
     float left=feedbackAmount(VK_LBUTTON),right=feedbackAmount(VK_RBUTTON),middle=feedbackAmount(VK_MBUTTON),wheel=feedbackAmount(FeedbackWheel);
     float pulse=std::max(tweenValue(clickPulse),std::max({left,right,middle,wheel})*.65f);
@@ -89,7 +89,9 @@ void drawMouseUI(Graphics& g) {
         text(g,captions[i],x+18,638,230,24,11,Muted,true);
         text(g,values[i],x+18,676,232,53,i==2 ? 26.0f : 36.0f,i==0 ? Violet : Text,true);
     }
-    text(g,L"Stop: "+hotkeyName(document.emergency)+L"   ·   Output pauses in Keyflow",49,780,823,28,12,Muted);
+    button(g,RectF(48,779,258,30),L"Save fixed point…",SavePoint,false,0,editMouse.hasFixedPoint);
+    button(g,RectF(322,779,258,30),L"Saved points…",ChoosePoint);
+    text(g,L"Build point sequences in Mouse macro",598,779,285,30,11,Muted);
 
     box(g,RectF(930,208,322,618),Surface,Border,14);
     text(g,L"MOUSE SETTINGS",953,221,250,24,11,Muted,true);
@@ -131,12 +133,13 @@ LRESULT CALLBACK pickTipProc(HWND hwnd,UINT message,WPARAM w,LPARAM l) {
     return DefWindowProcW(hwnd,message,w,l);
 }
 void cancelPointPick(bool restore) {
-    pickingPoint=false; KillTimer(window,7); UnregisterHotKey(window,3);
+    pickingPoint=false; pickForMouseMacro=false; KillTimer(window,7); UnregisterHotKey(window,3);
     if(pickTip) { DestroyWindow(pickTip); pickTip=nullptr; }
     if(restore && !closing) { ShowWindow(window,SW_RESTORE); SetForegroundWindow(window); }
 }
 void beginPointPick() {
-    if(!applyMouseEditor(false)) return;
+    if(pickForMouseMacro) { if(!hasMouseMacro()) { pickForMouseMacro=false; return; } stop(); }
+    else if(!applyMouseEditor(false)) return;
     pickingPoint=true; pickDeadline=GetTickCount64()+3000;
     RegisterHotKey(window,3,MOD_NOREPEAT,VK_ESCAPE);
     RECT work{}; SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0);
@@ -150,20 +153,25 @@ void tickPointPick() {
     if(pickTip) InvalidateRect(pickTip,nullptr,TRUE);
     if(GetTickCount64()<pickDeadline) return;
     POINT point{}; GetCursorPos(&point); DWORD pid=0; GetWindowThreadProcessId(WindowFromPoint(point),&pid);
-    cancelPointPick();
+    bool forMacro=pickForMouseMacro; cancelPointPick();
     if(pid==GetCurrentProcessId()) { toast(L"Pick a target outside Keyflow and the countdown panel.",true); return; }
-    editMouse.x=point.x; editMouse.y=point.y; editMouse.fixed=true; editorDirty=true;
+    if(forMacro) {
+        editMouseStep.x=point.x; editMouseStep.y=point.y; setNumber(editPointX,point.x); setNumber(editPointY,point.y); editorDirty=true;
+        toast(L"Location selected. Save the step to keep it."); return;
+    }
+    editMouse.x=point.x; editMouse.y=point.y; editMouse.fixed=editMouse.hasFixedPoint=true; editorDirty=true;
     if(applyMouseEditor(false)) toast(L"Fixed point saved: "+std::to_wstring(point.x)+L", "+std::to_wstring(point.y)+L".");
 }
 void mouseAction(int id) {
     stop();
     if(id==PickMousePoint || id==MouseFixed) {
         if(id==MouseFixed && editMouse.fixed) return;
-        beginPointPick(); return;
+        if(id==MouseFixed && editMouse.hasFixedPoint) { editMouse.fixed=true; editorDirty=true; applyMouseEditor(false); return; }
+        pickForMouseMacro=false; beginPointPick(); return;
     }
     if(id>=MouseLeft && id<=MouseMiddle) editMouse.button=id-MouseLeft;
     else if(id==MouseSingle || id==MouseDouble) editMouse.type=id==MouseDouble;
-    else if(id==MouseCurrent) editMouse.fixed=false;
+    else if(id==MouseCurrent) { editMouse.fixed=false; editorDirty=true; applyMouseEditor(false); return; }
     else if(id>=MousePreset1 && id<=MousePreset25) {
         int intervals[]{1000,200,100,40}; int interval=intervals[id-MousePreset1];
         bool ok=true; int hold=number(editHold,ok,1,3600000),gap=number(editMouseGap,ok,1,1000);

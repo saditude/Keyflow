@@ -11,6 +11,7 @@ struct MouseSettings {
     int limit = 0;
     bool fixed = false;
     int x = 0, y = 0, delaySeconds = 2;
+    bool hasFixedPoint = false;
 };
 inline std::string validateMouse(const MouseSettings& m) {
     if (m.button < 0 || m.button > 2 || m.type < 0 || m.type > 1) return "Choose a valid mouse button and click type.";

@@ -57,7 +57,7 @@ All current builds stay at version 1.0 until the maintainer is ready to release.
 
 ## Upgrading and motion
 
-Close the older Keyflow process before opening the new executable. Version 1.0 supports keyboard modes plus a mouse autoclicker. It reads profile formats 1/2 and writes format 2, preserving a one-time backup of old settings. Read docs/MOUSE-AND-MOTION.md for controls and downgrade instructions.
+Close the older Keyflow process before opening the new executable. Version 1.0 supports keyboard modes, an autoclicker, mouse macros and optional tray behavior. It reads profile formats 1–5 and writes format 5, preserving a one-time backup of old settings. Read docs/MOUSE-AND-MOTION.md for controls and downgrade instructions.
 
 Animations use eased transitions and an on-demand frame timer targeting roughly 60 frame requests per second. Windows UI/input behavior and actual frame rate remain unverified in this environment. Binaries are unsigned. See VALIDATION.md for completed checks and docs/TESTING.md for the remaining Windows checks.
 

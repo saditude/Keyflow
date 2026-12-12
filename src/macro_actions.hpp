@@ -23,7 +23,7 @@ void createManualMacro() {
 void beginRecording() {
     if(recorder.active() || !stashEditor() || !saveSequenceOptions()) return;
     if(profile().macros.size()>=100) { toast(L"This profile already has 100 macros.",true); return; }
-    std::size_t used=0; for(const auto& p:document.profiles) for(const auto& macro:p.macros) used+=macro.steps.size();
+    std::size_t used=0; for(const auto& p:document.profiles) { for(const auto& macro:p.macros) used+=macro.steps.size(); for(const auto& macro:p.mouseMacros) used+=macro.steps.size(); }
     if(used>=50000) { toast(L"The saved macro press limit has been reached. Delete an unused macro first.",true); return; }
     stop(); ++recordingGeneration; recordingLimitPosted=false;
     recorder.begin(static_cast<Time>(GetTickCount64()),std::min<std::size_t>(500,50000-used)); macroEditorOpen=false;

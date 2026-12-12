@@ -125,14 +125,14 @@ LRESULT CALLBACK profilePopupProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
         if(t>=1 || !motionAllowed()) { SetLayeredWindowAttributes(hwnd,0,255,LWA_ALPHA); KillTimer(hwnd,1); }
         return 0;
     }
-    case WM_ACTIVATE: if(LOWORD(w)==WA_INACTIVE) { popup->done=true; PostMessageW(hwnd,WM_NULL,0,0); } return 0;
+    case WM_ACTIVATE: if(LOWORD(w)==WA_INACTIVE && state.active) { popup->done=true; PostMessageW(hwnd,WM_NULL,0,0); } return 0;
     case WM_CLOSE: popup->done=true; PostMessageW(hwnd,WM_NULL,0,0); return 0;
     case WM_DESTROY: KillTimer(hwnd,1); popup->done=true; return 0;
     }
     return DefWindowProcW(hwnd,msg,w,l);
 }
 
-int trackProfileMenu(std::vector<ProfileMenuRow>& rows,float x,float y,bool rightAlign=false) {
+int trackProfileMenu(std::vector<ProfileMenuRow>& rows,float x,float y,bool rightAlign=false,ProfilePopupKind kind=ProfilePopupKind::None) {
     if(rows.empty() || profilePopupOpen) return 0;
     WNDCLASSEXW wc{sizeof(wc)}; wc.lpfnWndProc=profilePopupProc; wc.hInstance=instance;
     wc.lpszClassName=L"Keyflow.ProfilePopup"; wc.hCursor=LoadCursorW(nullptr,IDC_ARROW); wc.style=CS_DROPSHADOW;
@@ -148,7 +148,7 @@ int trackProfileMenu(std::vector<ProfileMenuRow>& rows,float x,float y,bool righ
     int top=anchor.y;
     if(top+height>monitor.rcWork.bottom-8) top=std::max(static_cast<int>(monitor.rcWork.top)+8,static_cast<int>(anchor.y)-height-40);
     HWND previousFocus=GetFocus();
-    if(GetCapture()==window) ReleaseCapture(); pressedId=0;
+    if(GetCapture()==window) ReleaseCapture(); resetProfileHover();
     HWND hwnd=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_LAYERED,wc.lpszClassName,L"Profile menu",WS_POPUP|WS_CLIPCHILDREN,left,top,width,height,window,nullptr,instance,&popup);
     if(!hwnd) return 0;
     SetWindowRgn(hwnd,CreateRoundRectRgn(0,0,width+1,height+1,static_cast<int>(20*scale),static_cast<int>(20*scale)),TRUE);
@@ -162,7 +162,8 @@ int trackProfileMenu(std::vector<ProfileMenuRow>& rows,float x,float y,bool righ
         if(!rightAlign && rows[i].checked) selected=static_cast<int>(i);
     }
     selectProfileRow(popup,selected);
-    profilePopupOpen=true; activeProfilePopup=&popup; InvalidateRect(profileCombo,nullptr,FALSE);
+    profilePopupOpen=true; profilePopupKind=kind==ProfilePopupKind::None ? (rightAlign ? ProfilePopupKind::Actions : ProfilePopupKind::Selector) : kind;
+    activeProfilePopup=&popup; InvalidateRect(profileCombo,nullptr,FALSE); redraw();
     SetLayeredWindowAttributes(hwnd,0,motionAllowed() ? 0 : 255,LWA_ALPHA);
     ShowWindow(hwnd,SW_SHOW); SetFocus(popup.list); UpdateWindow(hwnd);
     if(motionAllowed()) SetTimer(hwnd,1,16,nullptr);
@@ -178,7 +179,7 @@ int trackProfileMenu(std::vector<ProfileMenuRow>& rows,float x,float y,bool righ
     bool restore=GetForegroundWindow()==hwnd || GetForegroundWindow()==window;
     activeProfilePopup=nullptr;
     if(GetCapture()==popup.list) ReleaseCapture(); DestroyWindow(hwnd);
-    profilePopupOpen=false; InvalidateRect(profileCombo,nullptr,FALSE);
+    profilePopupOpen=false; profilePopupKind=ProfilePopupKind::None; resetProfileHover();
     if(restore && IsWindow(window)) { SetForegroundWindow(window); SetFocus(IsWindow(previousFocus) ? previousFocus : profileCombo); }
     if(quit) PostQuitMessage(static_cast<int>(message.wParam));
     redraw(); return popup.result;

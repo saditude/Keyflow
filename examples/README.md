@@ -8,6 +8,8 @@ Import these with **Profile ··· → Import profile**. Import does not start p
 | [two-step-sequence.kfp](two-step-sequence.kfp) | A, then B, with distinct holds and after-delays; 500 ms cycle gap; three loops |
 | [mouse-clicker.kfp](mouse-clicker.kfp) | Ten left single-click actions every 250 ms, 10 ms holds, and a two-second start delay; follows the cursor |
 
-F6 is the global toggle in all three profiles. Ctrl+Shift+F10 stops everything if available. `KEYFLOW 1` and `KEYFLOW 2` identify profile format versions. Version 1.0 reads both and exports format 2. These samples are configuration files, not executable scripts.
+F6 is the global toggle in all four profiles. Ctrl+Shift+F10 stops everything if available. `KEYFLOW` headers identify data-format versions. Version 1.0 reads formats 1–5 and exports format 5. These samples are configuration files, not executable scripts.
 
 The older two-step sequence sample imports as an **Imported sequence** macro. Current builds read its legacy timing and convert it to press-start intervals automatically.
+
+- [mouse-point-sequence.kfp](mouse-point-sequence.kfp): two clicks with an eased move-only waypoint, one loop and a two-second start delay. **Edit the example screen coordinates for your own desktop before starting.** Import never starts playback automatically.

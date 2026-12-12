@@ -5,7 +5,7 @@
 #include <iterator>
 
 int main(int argc, char** argv) {
-    assert(argc == 4);
+    assert(argc == 5);
     for (int i = 1; i < argc; ++i) {
         std::ifstream file(argv[i], std::ios::binary);
         assert(file.good());
@@ -29,12 +29,17 @@ int main(int argc, char** argv) {
                 scheduler.drain();
             }
             assert(!scheduler.active() && scheduler.count() == 6 && scheduler.completedLoops() == 3);
-        } else {
+        } else if(i==3) {
             assert(p.mode == 2 && p.mouse.limit == 10 && p.mouse.delaySeconds == 2);
             keyflow::MouseScheduler scheduler; scheduler.start(p.mouse,0);
             for(keyflow::Time t=0;t<5000 && scheduler.active();++t) { scheduler.tick(t); scheduler.drain(); }
             assert(!scheduler.active() && scheduler.count()==10 && scheduler.completed()==10);
+        } else {
+            assert(p.mode==3 && p.points.size()==2 && p.mouseMacros.size()==1 && p.activeMouseMacro==0);
+            keyflow::MouseMacroScheduler scheduler; scheduler.start(p.mouseMacros[0],0,0,0);
+            for(keyflow::Time t=0;t<5000 && scheduler.active();++t) { scheduler.tick(t); scheduler.drain(); }
+            assert(!scheduler.active() && scheduler.count()==2 && scheduler.completed()==3);
         }
     }
-    std::cout << "PASS: three sample profiles parse; finite keyboard and mouse examples complete\n";
+    std::cout << "PASS: four sample profiles parse; finite keyboard, autoclicker and mouse-path examples complete\n";
 }

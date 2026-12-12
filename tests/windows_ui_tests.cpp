@@ -32,7 +32,7 @@ void CALLBACK drivePopup(HWND owner,UINT,UINT_PTR timer,DWORD) {
         PostMessageW(popup->list,WM_LBUTTONDOWN,MK_LBUTTON,point);
         PostMessageW(popup->list,WM_LBUTTONUP,0,point);
     } else if(scenario==2) PostMessageW(owner,WM_LBUTTONDOWN,MK_LBUTTON,MAKELPARAM(20,400));
-    else if(scenario==3) SendMessageW(popup->hwnd,WM_ACTIVATE,WA_INACTIVE,0);
+    else if(scenario==3) { state.active=true; SendMessageW(popup->hwnd,WM_ACTIVATE,WA_INACTIVE,0); }
     else if(scenario==4) {
         assert(SendMessageW(popup->list,LB_GETCURSEL,0,0)==95);
         RECT row{},bounds{}; GetClientRect(popup->list,&bounds);
@@ -46,6 +46,8 @@ void CALLBACK drivePopup(HWND owner,UINT,UINT_PTR timer,DWORD) {
         assert(GetLayeredWindowAttributes(popup->hwnd,&color,&opacity,&flags));
         assert(opacity==255 && (flags&LWA_ALPHA));
         PostMessageW(popup->list,WM_KEYDOWN,VK_ESCAPE,0);
+    } else if(scenario==8) {
+        state.active=false; SendMessageW(popup->hwnd,WM_ACTIVATE,WA_INACTIVE,0); assert(!popup->done); PostMessageW(popup->list,WM_KEYDOWN,VK_ESCAPE,0);
     } else if(scenario==7) {
         PostMessageW(popup->list,WM_CHAR,L'b',0);
         PostMessageW(popup->list,WM_KEYDOWN,VK_RETURN,0);
@@ -71,13 +73,14 @@ void checkSelectorPainting(HWND owner) {
     document.animations=false;
     for(float zoom:{.75f,1.0f,1.25f,1.5f,2.0f}) {
         RECT desired{0,0,static_cast<LONG>(Width*zoom),static_cast<LONG>(Height*zoom)};
-        AdjustWindowRectEx(&desired,WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN,FALSE,0);
-        SetWindowPos(owner,nullptr,0,0,desired.right-desired.left,desired.bottom-desired.top,SWP_NOMOVE|SWP_NOZORDER);
+        AdjustWindowRectEx(&desired,MainWindowStyle,FALSE,0);
+        SetWindowPos(owner,nullptr,0,0,desired.right-desired.left,desired.bottom-desired.top,SWP_NOMOVE|SWP_NOZORDER|SWP_NOSENDCHANGING);
         SetFocus(profileCombo);
         SendMessageW(profileCombo,BM_SETSTYLE,BS_DEFPUSHBUTTON,TRUE);
-        assert((GetWindowLongPtrW(profileCombo,GWL_STYLE)&BS_TYPEMASK)==BS_OWNERDRAW);
+        assert(!(GetWindowLongPtrW(profileCombo,GWL_STYLE)&WS_BORDER));
         for(bool pressed:{false,true,false}) {
-            SendMessageW(profileCombo,BM_SETSTATE,pressed,0);
+            if(pressed) SendMessageW(profileCombo,WM_LBUTTONDOWN,MK_LBUTTON,MAKELPARAM(12,12));
+            else SendMessageW(profileCombo,WM_CANCELMODE,0,0);
             int width,height; auto pixels=selectorPixels(width,height);
             auto rgb=[&](int x,int y) { return pixels[y*width+x]&0xFFFFFF; };
             assert(rgb(0,0)==0x0E121A && rgb(width-1,0)==0x0E121A && rgb(0,height-1)==0x0E121A && rgb(width-1,height-1)==0x0E121A);
@@ -89,9 +92,10 @@ void checkSelectorPainting(HWND owner) {
             int w2,h2; auto repeated=selectorPixels(w2,h2); assert(width==w2 && height==h2 && pixels==repeated);
         }
     }
-    RECT desired{0,0,Width,Height}; AdjustWindowRectEx(&desired,WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN,FALSE,0);
+    RECT desired{0,0,Width,Height}; AdjustWindowRectEx(&desired,MainWindowStyle,FALSE,0);
     SetWindowPos(owner,nullptr,0,0,desired.right-desired.left,desired.bottom-desired.top,SWP_NOMOVE|SWP_NOZORDER);
 }
+#include "window_settings_tests.hpp"
 void checkRawFeedback(HWND owner) {
     document.reactive=true; document.animations=false; inputFeedback.clear();
     RAWINPUT packet{}; packet.header.dwType=RIM_TYPEKEYBOARD;
@@ -180,12 +184,12 @@ void checkMacroWorkflow(HWND owner) {
     assert(profile().macros[1].steps[0].delay==40 && profile().macros[1].steps[0].mods==Shift);
     std::string saved,error; Document decoded; assert(readFile(configPath,saved) && parse(saved,decoded,error));
     assert(decoded.profiles[0].macros.size()==3 && decoded.profiles[0].macros[0].steps[1].delay==77 && decoded.profiles[0].macros[1].steps[0].delay==40);
-    assert(saved.rfind("KEYFLOW 4\n",0)==0); unregisterHotkeys(); refreshInputRegistration(true); assert(DeleteFileW(configPath.c_str()));
+    assert(saved.rfind("KEYFLOW 5\n",0)==0); unregisterHotkeys(); refreshInputRegistration(true); assert(DeleteFileW(configPath.c_str()));
 }
 }
 
 int main() {
-    instance=GetModuleHandleW(nullptr); SetProcessDPIAware();
+    instance=GetModuleHandleW(nullptr); SetProcessDPIAware(); CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED);
     ULONG_PTR gdip=0; GdiplusStartupInput startup;
     assert(GdiplusStartup(&gdip,&startup,nullptr)==Ok);
     INITCOMMONCONTROLSEX common{sizeof(common),ICC_STANDARD_CLASSES}; InitCommonControlsEx(&common);
@@ -194,28 +198,28 @@ int main() {
     entrance.snap(1); contentFade.snap(1); overlayFade.snap(0); frameNow=motionNow(); buildKeyboard();
     WNDCLASSEXW wc{sizeof(wc)}; wc.lpfnWndProc=wndProc; wc.hInstance=instance;
     wc.lpszClassName=L"Keyflow.UiTest"; wc.hCursor=LoadCursorW(nullptr,IDC_ARROW); assert(RegisterClassExW(&wc));
-    HWND owner=CreateWindowW(wc.lpszClassName,L"Keyflow UI test",WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN,20,20,1296,940,nullptr,nullptr,instance,nullptr);
+    HWND owner=CreateWindowW(wc.lpszClassName,L"Keyflow UI test",MainWindowStyle,20,20,1296,940,nullptr,nullptr,instance,nullptr);
     assert(owner); ShowWindow(owner,SW_SHOWNORMAL); UpdateWindow(owner);
-    assert(GetWindowLongPtrW(profileCombo,GWL_STYLE)&BS_OWNERDRAW);
+    wchar_t selectorClass[80]{}; GetClassNameW(profileCombo,selectorClass,80); assert(std::wstring(selectorClass)==L"Keyflow.ProfileSelector");
     MSG queued;
     while(PeekMessageW(&queued,nullptr,0,0,PM_REMOVE)) { TranslateMessage(&queued); DispatchMessageW(&queued); }
     std::vector<ProfileMenuRow> actions={{L"",0,false,false,true},{L"Alpha",1},{L"",0,false,false,true},{L"Amber",2},{L"Beta",3}};
-    for(scenario=0;scenario<=7;++scenario) {
+    for(scenario=0;scenario<=8;++scenario) {
         std::vector<ProfileMenuRow> rows=actions;
         if(scenario==4) {
             rows.clear();
             for(unsigned i=0;i<100;++i) { ProfileMenuRow row; row.label=L"Profile "+std::to_wstring(i); row.command=100+i; row.checked=i==95; row.width=230; rows.push_back(row); }
         }
-        document.animations=scenario==6; drovePopup=false; attempts=0;
+        state.active=false; document.animations=scenario==6; drovePopup=false; attempts=0;
         assert(SetTimer(owner,99,scenario==6 ? 200 : 25,drivePopup));
         int choice=trackProfileMenu(rows,scenario==4 ? 826.0f : 1252.0f,82,scenario!=4);
         assert(drovePopup); assert(!activeProfilePopup && !profilePopupOpen);
         int expected=scenario==0 ? 2 : scenario==1 ? 1 : scenario==4 ? 199 : scenario==7 ? 3 : 0;
-        assert(choice==expected);
+        assert(choice==expected); state.active=false;
     }
-    checkSelectorPainting(owner); checkRawFeedback(owner); checkShortcutBindings(owner); checkMacroWorkflow(owner);
-    DestroyWindow(owner); fontCache.clear(); fontFamily.reset();
+    checkWindowGeometry(owner); checkSelectorPainting(owner); checkSelectorState(owner); checkRawFeedback(owner); checkShortcutBindings(owner); checkMacroWorkflow(owner); checkMouseAndTrayWorkflow(owner);
+    if(IsWindow(owner)) DestroyWindow(owner); fontCache.clear(); fontFamily.reset();
     if(backDC) { SelectObject(backDC,backOriginal); if(backBitmap) DeleteObject(backBitmap); DeleteDC(backDC); }
-    if(editFont) DeleteObject(editFont); DeleteObject(fieldBrush); DeleteObject(surfaceBrush); GdiplusShutdown(gdip);
-    std::cout<<"PASS native controls: popup interactions, selector pixel borders at 75/100/125/150/200 percent, partial repaint, raw feedback, minimized cleanup, shortcut persistence and registration rollback\n";
+    if(editFont) DeleteObject(editFont); DeleteObject(fieldBrush); DeleteObject(surfaceBrush); GdiplusShutdown(gdip); CoUninitialize();
+    std::cout<<"PASS native controls: popup interactions, selector pixel borders at 75/100/125/150/200 percent, partial repaint, raw feedback, minimized cleanup, shortcut persistence and registration rollback, proportional resize, hover resets, selector accessibility, submenu focus, mouse macros, fixed point recall, tray opt-in/minimize/close/restore/exit and shell restart\n";
 }
