@@ -67,7 +67,7 @@
 <text x='801' y='141' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='13' font-weight='700' fill='rgb(236,240,249)' clip-path='url(#t11)'>Toggle:  F6</text>
 <rect x='930' y='116' width='322' height='50' rx='9' fill='rgb(164,143,255)' fill-opacity='1' stroke='rgb(0,0,0)' stroke-opacity='0'/>
 <defs><clipPath id='t12'><rect x='938' y='116' width='306' height='50'/></clipPath></defs>
-<text x='1091' y='141' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='13' font-weight='700' fill='rgb(14,18,26)' clip-path='url(#t12)'>▶   Start clicking</text>
+<text x='1091' y='141' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='13' font-weight='700' fill='rgb(14,18,26)' clip-path='url(#t12)'>▶   Start mouse macro</text>
 <rect x='930' y='174' width='322' height='26' rx='9' fill='rgb(31,39,53)' fill-opacity='1' stroke='rgb(46,57,75)' stroke-opacity='1'/>
 <defs><clipPath id='t13'><rect x='938' y='174' width='306' height='26'/></clipPath></defs>
 <text x='1091' y='187' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='13' font-weight='700' fill='rgb(236,240,249)' clip-path='url(#t13)'>Emergency stop:  Ctrl + Shift + F10</text>
@@ -248,7 +248,7 @@
 <text x='1091' y='763' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='13' font-weight='700' fill='rgb(14,18,26)' clip-path='url(#t79)'>Save step</text>
 <rect x='953' y='793' width='276' height='24' rx='9' fill='rgb(31,39,53)' fill-opacity='1' stroke='rgb(46,57,75)' stroke-opacity='1'/>
 <defs><clipPath id='t80'><rect x='961' y='793' width='260' height='24'/></clipPath></defs>
-<text x='1091' y='805' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='13' font-weight='700' fill='rgb(236,240,249)' clip-path='url(#t80)'>Save this location as a named point</text>
+<text x='1091' y='805' dominant-baseline='central' text-anchor='middle' font-family='DejaVu Sans' font-size='13' font-weight='700' fill='rgb(236,240,249)' clip-path='url(#t80)'>Save as named point…</text>
 <defs><clipPath id='t81'><rect x='31' y='840' width='880' height='31'/></clipPath></defs>
 <text x='31' y='855.5' dominant-baseline='central' text-anchor='start' font-family='DejaVu Sans' font-size='12' font-weight='400' fill='rgb(145,158,181)' clip-path='url(#t81)'>Stop all: Ctrl + Shift + F10   ·   Playback pauses while you edit this window.</text>
 <defs><clipPath id='t82'><rect x='915' y='840' width='336' height='31'/></clipPath></defs>
