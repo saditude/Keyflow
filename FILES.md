@@ -29,10 +29,10 @@ Start with [README.md](README.md) for the project, [START-HERE.md](START-HERE.md
 
 | File | Specific responsibility |
 | --- | --- |
+| [.github/CONFIGURATION.md](.github/CONFIGURATION.md) | Explains the GitHub workflows, issue forms, permissions and manual release boundary. |
 | [.github/ISSUE_TEMPLATE/bug_report.yml](.github/ISSUE_TEMPLATE/bug_report.yml) | Structured defect report with build, Windows/DPI, reproduction and result fields. |
 | [.github/ISSUE_TEMPLATE/config.yml](.github/ISSUE_TEMPLATE/config.yml) | Disables blank issues so the intended report forms are used. |
 | [.github/ISSUE_TEMPLATE/feature_request.yml](.github/ISSUE_TEMPLATE/feature_request.yml) | Enhancement form separating the user problem, proposed behavior and alternatives. |
-| [.github/README.md](.github/README.md) | Explains the GitHub workflows, issue forms, permissions and manual release boundary. |
 | [.github/dependabot.yml](.github/dependabot.yml) | Schedules GitHub Actions dependency-update proposals. |
 | [.github/pull_request_template.md](.github/pull_request_template.md) | Prompts reviewers for the behavior change, validation and version/disclosure checks. |
 | [.github/workflows/ci.yml](.github/workflows/ci.yml) | Builds/tests Windows and Linux and uploads three private review assets. |

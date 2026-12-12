@@ -46,7 +46,7 @@ def main():
         "branding/keyflow-hero.png", "branding/keyflow-mark.svg", "build-mingw.sh", "build-windows.cmd",
         "scripts/make_source_kit.py", "tests/mouse_motion_tests.cpp", "docs/assets/keyflow-keyboard-preview.png",
         "docs/USER-GUIDE.md", "docs/RELEASE-CHECKLIST.md", "docs/releases/1.0.0.md",
-        "src/README.md", "tests/README.md", "scripts/README.md", "docs/README.md", "docs/assets/README.md", ".github/README.md",
+        "src/README.md", "tests/README.md", "scripts/README.md", "docs/README.md", "docs/assets/README.md", ".github/CONFIGURATION.md",
     )
     for path in required:
         require((ROOT / path).is_file(), f"Missing required file: {path}")
