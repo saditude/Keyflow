@@ -8,7 +8,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: Keyflow version or commit
+      label: Keyflow version, Help build marker or commit
+      placeholder: 1.0, Release prep build 11
     validations:
       required: true
   - type: input
@@ -29,6 +30,7 @@ body:
     id: result
     attributes:
       label: Expected and actual behavior
+      description: Explain the result you expected and what happened instead. For visual issues, identify the control and display scaling.
     validations:
       required: true
   - type: textarea

@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   windows:
-    name: Windows x64 build and core tests
+    name: Windows x64 build and 8 test suites
     runs-on: windows-2022
     timeout-minutes: 20
     steps:
@@ -35,11 +35,14 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: Keyflow-Windows-x64
-          path: release/*
+          path: |
+            release/Keyflow.exe
+            release/Keyflow-v*-Windows-x64.zip
+            release/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
   portable-tests:
-    name: Portable engine and sample profiles
+    name: Linux portable tests and repository checks
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
