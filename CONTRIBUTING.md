@@ -1,47 +1,32 @@
 # Contributing to Keyflow
 
-Thank you for helping improve the project. Contributions are licensed under the repository's MIT License; submit only work you have the right to contribute. No separate contributor agreement is required.
+Contributions to the original application use the repository's MIT License. Submit work you have the right to contribute; no separate contributor agreement is required. Keep the prominent AI/human-testing disclosure accurate.
 
-## Report a bug
+## Report a problem
 
-Use the bug report template. Include your Keyflow version, Windows version, display scaling, the relevant settings, steps to reproduce, and what you expected to happen. Test keyboard output in a blank Notepad document to distinguish app behavior from a target-specific input restriction.
+Use the bug report template and include the Help build marker, Windows version/DPI, target app, relevant settings and a small reproduction. Check ordinary keyboard output in a blank Notepad document before reporting a target-specific restriction as an engine failure.
 
-Do not attach personal profile files, typed text, or screenshots containing private information. Create a small example profile that demonstrates the issue. Follow [SECURITY.md](SECURITY.md) for security reports.
+Use a disposable example instead of private profile files, typed text or screenshots containing personal information. Security issues follow [SECURITY.md](SECURITY.md), rather than a public bug report.
 
-## Make a change
+## Submit a change
 
-1. Fork the repository and create a branch for one focused change.
-2. Follow [BUILDING.md](docs/BUILDING.md) to build locally.
-3. Run the existing core tests. Add a meaningful test when changing scheduling or profile parsing.
-4. Follow the applicable steps in [TESTING.md](docs/TESTING.md) for interface, hotkey, or input changes.
-5. Update user documentation and the Unreleased section of [CHANGELOG.md](CHANGELOG.md) when behavior changes.
-6. Open a pull request describing the problem, the resulting behavior, your validation, and any remaining limits.
+1. Create a branch for one focused change. During private review, access follows the repository owner's invitations; after publication, normal forks/pull requests can be used.
+2. Follow [BUILDING.md](docs/BUILDING.md) and run the applicable existing suites. Add meaningful coverage when changing scheduling, parsing, shortcut registration or control behavior.
+3. Complete the relevant manual checks in [TESTING.md](docs/TESTING.md) for Windows input or visual changes.
+4. Update the user guide/changelog when behavior changes and [FILES.md](FILES.md) when files are added or moved.
+5. Open a pull request explaining the problem, resulting behavior, checks performed and remaining limits. Label illustrations as source-based previews when they are not runtime captures.
 
-## Project structure
+## Source boundaries
 
-| Path | Purpose |
-| --- | --- |
-| `src/main.cpp` | Win32 interface, profile actions, hotkey registration, key capture |
-| `src/engine.hpp` | Windows worker thread, waitable timers, input delivery |
-| `src/mouse.hpp`, `src/motion.hpp` | Portable mouse scheduler and easing primitives |
-| `src/frame_clock.hpp`, `src/ui_mouse.hpp` | On-demand animation clock and mouse interface |
-| `src/core.hpp` | Portable scheduler, profile validation, serialization/parser |
-| `src/app.rc`, `src/app.manifest` | Windows resources, icon, version, DPI and privilege settings |
-| `tests/core_tests.cpp` | Deterministic and randomized scheduler/profile tests |
-| `tests/input_probe.cpp` | Optional Windows input-event receiver |
-| `scripts/package_release.py` | Validated Windows release ZIP and checksums |
-| `scripts/make_source_kit.py` | Source kit with explicit archived build-script checks |
-| `.github/workflows` | CI and draft-release automation |
+Portable models/schedulers accept supplied timestamps and emit events. [engine.hpp](src/engine.hpp) owns the Windows worker and input delivery. The [source guide](src/README.md) explains the UI fragments, and [tests/README.md](tests/README.md) maps the verification layers.
 
-## Implementation expectations
+- Keep platform APIs, sleeps and hooks out of deterministic schedulers.
+- Release generated holds on stop, pause, profile/section changes and input failure; preserve shared modifier ownership.
+- Skip missed repetitions rather than sending catch-up bursts.
+- Validate bounded profile data transactionally and retain working shortcuts if registration fails.
+- Keep animations on demand and respect reduced motion. Preserve the surrounding C++17 style without unrelated reformatting.
+- Do not commit binaries, user settings, credentials, editor state or generated build directories.
 
-- Keep the portable scheduler independent of Win32, wall clocks, sleeping, and input hooks.
-- Release generated holds when stopping, pausing, changing settings, or handling an input failure.
-- Keep modifier ownership balanced across concurrent chords.
-- Skip missed repetitions; do not replay them in a burst after a stall.
-- Bound and validate profile data before replacing the current document.
-- Keep the interface responsive and avoid busy-wait loops or permanent keyboard hooks.
-- Match the surrounding C++17 style. Do not make unrelated formatting changes.
-- Do not commit build products, user settings, credentials, or editor state.
+GitHub's file-list text is the last commit message for each path. Use specific messages for coherent changes; use the file guide for lasting per-file explanations. Keep product version 1.0, repository visibility private and release publication manual during this review.
 
-GitHub CI compiles Windows code and runs core tests. It does not replace a manual test of the interface and real input on Windows. State clearly which checks you completed.
+Automated Windows integration does not replace physical input/display review. Report exactly what ran. Follow the [code of conduct](CODE_OF_CONDUCT.md) in all project spaces.
