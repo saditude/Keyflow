@@ -1,5 +1,7 @@
 # Documentation
 
+For a downloaded Windows app, begin with **Getting started**, then use the **User guide** for individual controls. Build, test and release references are grouped separately below.
+
 ## Use Keyflow
 
 | Guide | Purpose |
