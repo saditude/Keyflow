@@ -19,7 +19,7 @@ BEGIN
    VALUE "OriginalFilename", "Keyflow.exe"
    VALUE "ProductName", "Keyflow"
    VALUE "ProductVersion", "1.0.0"
-   VALUE "Comments", "Mouse macros & tray build 6"
+   VALUE "Comments", "Compact & steady resize build 7"
   END
  END
  BLOCK "VarFileInfo"

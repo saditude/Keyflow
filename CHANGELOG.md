@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0 development — compact controller and steady resize (December 12, 2026)
+
+- Reworked resizing to retain complete frames, reserve the back buffer, compose child windows, hide native field/control surfaces during the live sizing loop, and batch layout/font updates when the drag ends. Removed forced discard of old window pixels.
+- Added a themed title-bar control group with a thin diagonal compact/expand arrow beside Minimize. Kept close/tray behavior, edge resizing, title dragging, keyboard-accessible controls and an Alt+Space/title-bar menu.
+- Added compact view with status, output count, Start/Stop, shortcut hints and four exclusive section switches. A selected section can be disabled; switching sections stops existing playback without starting the new section automatically.
+- Added Hold key until stopped to Repeat key settings. Continuous holds use one key-down and balanced release on pause, per-key toggle, emergency stop, section change and exit, including shared modifiers.
+- Profile format 6 persists compact-view, section enablement and per-key hold mode; formats 1–5 remain readable with a pre-v6 on-disk backup. Product version stays 1.0, private development.
+
 ## 1.0 development — mouse macros and tray (December 12, 2026)
 
 - Rebuilt the profile selector as a custom flat control, with isolated paint/animation state and explicit hover/capture/focus cleanup. Rebuilt Profile ··· with the same stable surfaces, removing the old native outline path.

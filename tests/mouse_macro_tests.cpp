@@ -35,7 +35,7 @@ int main() {
     profile.mouseMacros={recording,macro}; profile.activeMouseMacro=1; profile.points={{"Left screen",-400,80},{"Origin",0,0}};
     profile.mouse.fixed=false; profile.mouse.hasFixedPoint=true; profile.mouse.x=-400; profile.mouse.y=80;
     auto data=serialize(document); Document decoded; std::string error;
-    assert(data.rfind("KEYFLOW 5\n",0)==0 && parse(data,decoded,error) && serialize(decoded)==data && decoded.tray && decoded.profiles[0].mouse.hasFixedPoint);
+    assert(data.rfind("KEYFLOW 6\n",0)==0 && parse(data,decoded,error) && serialize(decoded)==data && decoded.tray && decoded.profiles[0].mouse.hasFixedPoint);
     auto prior=serialize(decoded);
     assert(!parse("KEYFLOW 5\nTRAY 2\nPROFILE \"a\"\nEND\n",decoded,error));
     assert(!parse("KEYFLOW 5\nPROFILE \"a\"\nMOUSE_MACRO \"x\" 1 1 0\nMOUSE_STEP 0 100001 1 0 0 10 0 0 50\nEND_MOUSE_MACRO\nEND\n",decoded,error));

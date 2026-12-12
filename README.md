@@ -32,14 +32,16 @@ Click a key, choose its timing, and toggle playback with a shortcut. Run several
 - **Mouse macros:** record clicks or build point sequences manually; edit locations, waits, holds, buttons, smooth movement, loops, and start delay.
 - **Saved points:** name reusable locations; fixed mode remembers the previous target when switching back from Cursor.
 - **Optional system tray:** off by default; enable minimize/close to tray, with Show, Stop all and Exit on right-click.
-- **Proportional resizing:** drag edges or corners to scale the whole interface together.
+- **Compact view:** a slim title-bar arrow opens a small playback controller with status and one active section at a time.
+- **Hold key:** keep a repeat key and its modifiers down until stopped; pause/stop releases them.
+- **Proportional resizing:** drag edges or corners to scale the whole interface together, with a single composed resize frame.
 - **Saved profiles:** create, rename, duplicate, import, and export configurations.
 - **Native Windows interface:** dark theme, scalable layout, one executable, and no installer.
 - **Event-driven scheduler:** one worker thread, waitable timers, and no busy-wait loop.
 
 ## Project status
 
-The current development version is **1.0**, with an internal **Mouse macros & tray build 6** marker in **⚙ → Help / About Keyflow**. It includes keyboard repeats, recorded/manual keyboard and mouse macros, an autoclicker, saved points, optional tray behavior, proportional resizing, and rebuilt profile controls. The executable cross-compiles and automated tests pass on Windows and Linux. The latest changes still need the maintainer's hands-on Windows review; automated checks are listed in [validation](VALIDATION.md). The repository remains private and no public release has been published.
+The current development version is **1.0**, with an internal **Compact & steady resize build 7** marker in **⚙ → Help / About Keyflow**. It includes keyboard repeats, recorded/manual keyboard and mouse macros, an autoclicker, saved points, optional tray behavior, proportional resizing, and rebuilt profile controls. The executable cross-compiles and portable tests pass; current hosted checks are listed in [validation](VALIDATION.md). The latest changes still need the maintainer's hands-on Windows review; automated checks are listed in [validation](VALIDATION.md). The repository remains private and no public release has been published.
 
 ## Getting started
 
@@ -96,6 +98,20 @@ The rate presets choose 1, 5, 10, or 25 actions per second and can shorten Hold/
 The start delay runs after a target outside Keyflow gains focus and activation keys are released. Output and the countdown pause in Keyflow. Fixed points on a Keyflow window pause output too. Read [mouse timing, fixed points, and animations](docs/MOUSE-AND-MOTION.md) for ranges and pause behavior.
 
 Use **Save fixed point…** to name the current target and **Saved points…** to reuse or delete named locations. Points belong to the current profile. Switching from Fixed point to Cursor preserves the saved coordinates, including across restarts. A point at `0, 0` is supported.
+
+## Compact view and continuous holds
+
+Click the **slim diagonal-arrow button immediately left of Minimize** to open compact view. The reverse arrow expands it again. The title bar uses the same dark theme for the compact, minimize, unavailable-maximize and close controls; drag its empty area to move the window. Right-click the title bar or press **Alt+Space** for its menu.
+
+![Compact controller](docs/assets/keyflow-compact-preview.png)
+
+*Source-based layout preview; not a Windows runtime screenshot.*
+
+Compact view shows the selected section, live Ready / Running / Paused status, output count, the main Start/Stop button, the toggle shortcut and emergency shortcut, plus four section switches. **Only one section can be enabled at a time.** Turn on a switch to select that section; switch the selected section off to disable all playback. Switching sections stops the previous session; it does not start output automatically. Start/Stop or the toggle shortcut controls the enabled section. Your full-size settings and last in-session window size are retained when changing views; the view preference and enabled section are saved across restarts.
+
+To continuously hold a key, open **Repeat keys → Key settings**, check **Hold key until stopped**, then save the rule. It sends one key-down when playback starts and leaves the key and selected modifiers down. The repeat interval and timed-hold fields are unused in this mode; uncheck the option to use timed repeats again. Other repeat rules can still run independently. Held modifiers are accounted for by the emergency shortcut; if Windows reserves a required combination, remap that shortcut before starting. The toggle, emergency stop, per-key toggle, changing section, pausing in Keyflow, or exiting releases held output. A paused continuous hold starts holding again only when playback resumes in the target app.
+
+During interactive sizing, Keyflow renders its controls together on one buffered canvas, keeps the last complete frame available, reserves the drawing surface, and defers native control/font layout until the drag ends. Windows child-window compositing covers the final control layout. This addresses the separate child repaints and discarded pixels that caused flashing and patchy edges. Presented frames and photosensitivity safety have not been certified; the manual resize checklist remains part of release review.
 
 ## Mouse macros
 
@@ -233,7 +249,7 @@ Use **+ New** for a fresh profile and the profile selector to switch profiles. B
 
 Press **Alt+P** to open the profile selector or **Alt+M** for profile actions. Tab can focus the selector; Enter, Space, Down, or F4 opens it. Arrow keys navigate, a name's first letter jumps through matches, Enter selects, and Esc or an outside click dismisses it. Use the mouse wheel, Home/End or Page Up/Down for long profile lists. The current profile has a checkmark; deleting a profile keeps its separate confirmation.
 
-If a download appears unchanged, close Keyflow fully before opening it again. The updated build warns when another build is still open; **⚙ → Help / About Keyflow** identifies this revision as **Mouse macros & tray build 6**. The product version remains **1.0**.
+If a download appears unchanged, close Keyflow fully before opening it again. The updated build warns when another build is still open; **⚙ → Help / About Keyflow** identifies this revision as **Compact & steady resize build 7**. The product version remains **1.0**.
 
 Settings are saved in:
 
@@ -250,7 +266,7 @@ Settings are saved in:
 
 Switching profiles or playback modes stops active playback. Minimizing keeps playback available. Returning to a Keyflow window pauses output and releases generated holds. Repeat intervals restart on resume; a macro pause releases generated holds and preserves the remaining wait before its next unplayed press. If all presses in the loop have started, releasing its remaining holds completes that loop. No additional loops run while paused.
 
-The current development build reads profile formats 1–5 and writes format 5, which adds mouse macros, named points, remembered fixed targets and the tray preference to the separate keyboard macros and press-start intervals. Earlier sequences are migrated into an Imported sequence macro with their playback timing preserved. It preserves a one-time pre-upgrade backup when loading older settings. Close an older Keyflow process before launching the new executable. See [upgrade details](docs/MOUSE-AND-MOTION.md#upgrading-profiles) before downgrading.
+The current development build reads profile formats 1–6 and writes format 6, which adds compact-view and section preferences plus continuous-hold rules to mouse macros, named points, remembered fixed targets and the tray preference to the separate keyboard macros and press-start intervals. Earlier sequences are migrated into an Imported sequence macro with their playback timing preserved. It preserves a one-time pre-upgrade backup when loading older settings. Close an older Keyflow process before launching the new executable. See [upgrade details](docs/MOUSE-AND-MOTION.md#upgrading-profiles) before downgrading.
 
 ## Troubleshooting
 

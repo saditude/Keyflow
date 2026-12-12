@@ -6,12 +6,14 @@ class ProfileSelectorAccessible final : public IAccessible {
     LONG references_=1;
     HWND hwnd_;
     IAccessible* standard_;
+    LONG role_=ROLE_SYSTEM_COMBOBOX;
+    UINT activate_=ProfileSelectorActivate;
     bool self(VARIANT child) const { return child.vt==VT_I4 && child.lVal==CHILDID_SELF; }
     HRESULT string(BSTR* value,const wchar_t* textValue) {
         if(!value) return E_POINTER; *value=SysAllocString(textValue); return *value ? S_OK : E_OUTOFMEMORY;
     }
 public:
-    ProfileSelectorAccessible(HWND hwnd,IAccessible* standard):hwnd_(hwnd),standard_(standard) {}
+    ProfileSelectorAccessible(HWND hwnd,IAccessible* standard,LONG role=ROLE_SYSTEM_COMBOBOX,UINT activate=ProfileSelectorActivate):hwnd_(hwnd),standard_(standard),role_(role),activate_(activate) {}
     ~ProfileSelectorAccessible() { standard_->Release(); }
     HRESULT STDMETHODCALLTYPE QueryInterface(REFIID id,void** result) override {
         if(!result) return E_POINTER; *result=nullptr;
@@ -42,7 +44,8 @@ public:
 #undef PROFILE_ACCESSIBLE_FORWARD
     HRESULT STDMETHODCALLTYPE get_accName(VARIANT child,BSTR* value) override {
         if(!self(child)) return standard_->get_accName(child,value);
-        return string(value,L"Saved profile");
+        if(role_==ROLE_SYSTEM_COMBOBOX) return string(value,L"Saved profile");
+        wchar_t name[256]{}; GetWindowTextW(hwnd_,name,256); return string(value,name);
     }
     HRESULT STDMETHODCALLTYPE get_accValue(VARIANT child,BSTR* value) override {
         if(!self(child)) return standard_->get_accValue(child,value);
@@ -50,26 +53,27 @@ public:
     }
     HRESULT STDMETHODCALLTYPE get_accRole(VARIANT child,VARIANT* value) override {
         if(!self(child)) return standard_->get_accRole(child,value);
-        if(!value) return E_POINTER; VariantInit(value); value->vt=VT_I4; value->lVal=ROLE_SYSTEM_COMBOBOX; return S_OK;
+        if(!value) return E_POINTER; VariantInit(value); value->vt=VT_I4; value->lVal=role_; return S_OK;
     }
     HRESULT STDMETHODCALLTYPE get_accState(VARIANT child,VARIANT* value) override {
         if(!self(child)) return standard_->get_accState(child,value);
         if(!value) return E_POINTER; VariantInit(value); value->vt=VT_I4;
-        value->lVal=STATE_SYSTEM_FOCUSABLE|STATE_SYSTEM_HASPOPUP;
-        value->lVal|=profilePopupKind==ProfilePopupKind::Selector ? STATE_SYSTEM_EXPANDED : STATE_SYSTEM_COLLAPSED;
+        value->lVal=STATE_SYSTEM_FOCUSABLE;
+        if(role_==ROLE_SYSTEM_COMBOBOX) value->lVal|=STATE_SYSTEM_HASPOPUP|(profilePopupKind==ProfilePopupKind::Selector ? STATE_SYSTEM_EXPANDED : STATE_SYSTEM_COLLAPSED);
+        if(role_==ROLE_SYSTEM_CHECKBUTTON && profile().modeEnabled && GetDlgCtrlID(hwnd_)-85==profile().mode) value->lVal|=STATE_SYSTEM_CHECKED;
         if(!IsWindowEnabled(hwnd_)) value->lVal|=STATE_SYSTEM_UNAVAILABLE;
         if(GetFocus()==hwnd_ && profileAppActive) value->lVal|=STATE_SYSTEM_FOCUSED;
         return S_OK;
     }
     HRESULT STDMETHODCALLTYPE get_accKeyboardShortcut(VARIANT child,BSTR* value) override {
-        return self(child) ? string(value,L"Alt+P") : standard_->get_accKeyboardShortcut(child,value);
+        return self(child) ? string(value,role_==ROLE_SYSTEM_COMBOBOX ? L"Alt+P" : L"") : standard_->get_accKeyboardShortcut(child,value);
     }
     HRESULT STDMETHODCALLTYPE get_accDefaultAction(VARIANT child,BSTR* value) override {
-        return self(child) ? string(value,L"Open profiles") : standard_->get_accDefaultAction(child,value);
+        return self(child) ? string(value,role_==ROLE_SYSTEM_COMBOBOX ? L"Open profiles" : role_==ROLE_SYSTEM_CHECKBUTTON ? L"Toggle" : L"Press") : standard_->get_accDefaultAction(child,value);
     }
     HRESULT STDMETHODCALLTYPE accDoDefaultAction(VARIANT child) override {
         if(!self(child)) return standard_->accDoDefaultAction(child);
         if(!IsWindow(hwnd_)) return CO_E_OBJNOTCONNECTED;
-        return IsWindowEnabled(hwnd_) && PostMessageW(hwnd_,ProfileSelectorActivate,0,0) ? S_OK : S_FALSE;
+        return IsWindowEnabled(hwnd_) && PostMessageW(hwnd_,activate_,0,0) ? S_OK : S_FALSE;
     }
 };

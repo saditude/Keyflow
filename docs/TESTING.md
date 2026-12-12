@@ -64,7 +64,7 @@ Update [VALIDATION.md](../VALIDATION.md) with exactly what ran. Include failures
 - [ ] Inspect hover/press/focus transitions, key selection, sliding tabs, page/capture/notice fades, and click feedback.
 - [ ] Check Windows reduced motion and the app toggle; playback timing should remain unchanged.
 - [ ] Measure frame time and CPU use while hovering, playing visibly, idle, paused, and minimized. A configured ~60 Hz frame request rate is not a measured presentation rate.
-- [ ] Open format-1 and format-2 settings, verify the pre-v5 backup, save format 5, and import/export each example.
+- [ ] Open format-1 and format-2 settings, verify the pre-v6 backup, save format 6, and import/export each example.
 
 The portable `mouse_and_motion` test checks mouse timing and balanced holds over 50,000 randomized operations, plus bounded/continuous easing and v1/v2 parsing. It does not test native frame presentation or pointer injection.
 
@@ -80,7 +80,7 @@ The portable `mouse_and_motion` test checks mouse timing and balanced holds over
 - [ ] Use a screen reader to verify accessible menu item names and the selector's current-profile label.
 - [ ] Check the menus and name dialog at the Windows scaling levels used for the release.
 - [ ] Record the exact build/hash, Windows version and results before calling this newest build human-verified.
-- [ ] Open an updated executable while an older Keyflow build is still running; verify the close-the-old-build notice. Close the old window, launch the new file, and check **Help / About Keyflow → Mouse macros & tray build 6**.
+- [ ] Open an updated executable while an older Keyflow build is still running; verify the close-the-old-build notice. Close the old window, launch the new file, and check **Help / About Keyflow → Compact & steady resize build 7**.
 
 ## Repainting, shortcuts and reactive input (build 3)
 
@@ -120,6 +120,18 @@ The portable macro suite checks exact synthetic recording intervals, holds, simu
 - [ ] Record clicks in a harmless target, stop by the toggle/emergency/UI, and verify the saved locations, buttons, holds and waits. Cancel/empty recording creates no saved macro. Record while minimized/hidden and with visual feedback disabled.
 - [ ] Create a manual mouse macro. Edit, reorder and remove click and move-only steps; verify single/double/left/right/middle, instant/eased movement, signed X/Y, start delay, finite/infinite loops and cycle gaps.
 - [ ] Pause during movement and during each click phase. Verify no stuck button or repeated mouse-down after returning to a target. Change display arrangements and verify off-screen points block Start.
-- [ ] Import formats 1–4, inspect the pre-v5 backup, export format 5 and reload with keyboard macros, mouse macros, named points and the tray preference intact.
+- [ ] Import formats 1–4, inspect the pre-v6 backup, export format 6 and reload with keyboard macros, mouse macros, named points and the tray preference intact.
 
 Native automation exercises owned windows and a fake Shell_NotifyIcon boundary for tray lifecycle checks. The real tray icon, Explorer integration, actual input delivery, monitor/DPI transitions, appearance and smoothness require this manual pass.
+
+## Compact controller, continuous holds and resize presentation (build 7)
+
+- [ ] Drag every edge/corner rapidly and slowly, enlarge/shrink repeatedly, and move between DPI settings. Check the whole frame and native fields for white/black flashes, stale stripes and patchy edges. Inspect with animations both on and off.
+- [ ] Check 100/125/150/200% DPI, multiple monitors, restore from minimized/tray, and resize while idle and while output is paused in Keyflow. No unpainted area should be presented; record actual frame behavior before claiming flicker or photosensitivity safety.
+- [ ] Use the slim arrow beside Minimize to switch to compact view and back. Check title dragging, thin icon geometry, hover/focus, Tab/Enter/Space activation, screen-reader names, Alt+Space and right-click title menu. Maximize remains unavailable.
+- [ ] Confirm all four compact section switches work, selecting one turns others off, switching sections stops old output, turning the selected section off disables playback, and Start/Stop and both hotkeys still work. Check status/counters while another app has focus.
+- [ ] Restart in compact view and verify the selected/enabled section and saved profile remain correct. Verify full/compact in-session bounds restore without clipping. Check tray minimize/close/restore/exit in both views.
+- [ ] Save Hold key until stopped for a letter, a modifier and a modifier chord. Mix it with timed repeats sharing a modifier. Verify a single down, no periodic re-presses, release on every stop/pause/exit path, and correct resume. Test per-key toggles and removing/disabling a held rule.
+- [ ] Uncheck Hold key and confirm timed repeats return. Import formats 1–5, verify the pre-v6 backup, then save/reload/export format 6 with continuous holds and compact section preferences intact.
+
+Automated framebuffer tests use owned windows and synthetic messages. They verify fully painted surfaces and deferred layout; they cannot establish actual DWM presentation timing, display-specific flicker or photosensitivity safety.

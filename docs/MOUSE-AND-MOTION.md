@@ -58,15 +58,15 @@ Open **⚙ → Change toggle** to remap playback for the current profile, or **C
 
 ## Upgrading profiles
 
-Version 1.0 reads profile formats **1–5** and writes **format 5**. Format 2 added mouse settings and animation preferences; format 3 added the shared emergency binding and live-feedback preference; format 4 adds separate named macros and press-start timing. Format 5 adds mouse macros, named points, fixed-point recall and the tray preference. The `KEYFLOW 5` header is a data-format version, independent of the app's `1.0.0` release number.
+Version 1.0 reads profile formats **1–6** and writes **format 6**. Format 2 added mouse settings and animation preferences; format 3 added the shared emergency binding and live-feedback preference; format 4 adds separate named macros and press-start timing. Format 5 adds mouse macros, named points, fixed-point recall and the tray preference. Format 6 adds compact-view and section preferences and continuous holds. The `KEYFLOW 6` header is a data-format version, independent of the app's `1.0.0` release number.
 
-Loading a format-1/2/3/4 settings file preserves a one-time copy at:
+Loading a format-1/2/3/4/5 settings file preserves a one-time copy at:
 
 ```text
-%LOCALAPPDATA%\Keyflow\profiles.kfp.pre-v5-backup.kfp
+%LOCALAPPDATA%\Keyflow\profiles.kfp.pre-v6-backup.kfp
 ```
 
-Earlier backups remain untouched. Close older Keyflow processes before launching this build. Older executables may not read format 5, even if they display version 1.0. Export a backup before downgrading; with Keyflow closed, the preserved older file can be restored.
+Earlier backups remain untouched. Close older Keyflow processes before launching this build. Older executables may not read format 6, even if they display version 1.0. Export a backup before downgrading; with Keyflow closed, the preserved older file can be restored.
 
 An older sequence becomes a named **Imported sequence** macro. Its after-release waits are converted to intervals before the next press; the last after-release wait is included in its cycle gap. For example, old A (hold 30 ms, wait 100 ms), B (hold 50 ms, wait 200 ms), gap 500 ms becomes A (wait 0, hold 30), B (wait 130, hold 50), gap 700 ms. Its normal playback timing is preserved.
 
@@ -79,3 +79,7 @@ Macro recording is explicit and continues while minimized or another app has foc
 See the [Mouse macro workflow](../README.md#mouse-macros) for recording, manual editing, point selection and all timing ranges. The scheduler eases movement using bounded 16 ms deadlines while traveling; idle waits use the worker's one-shot timer. Render animation can be disabled independently of the mouse macro's configured movement duration.
 
 The [gear options](../README.md#options-and-system-tray) cover opt-in tray behavior, shortcut settings, submenu dismissal and proportional resizing. No startup entry or background service is installed.
+
+## Compact controls and steady resizing
+
+The [compact controller and Hold key option](../README.md#compact-view-and-continuous-holds) use the same saved configuration as full view. Only one playback section is enabled at a time. Continuous held keys release on pause/stop and reacquire on resume. Resize rendering retains a complete composed frame and defers native child layouts while the sizing loop is active. Framebuffer tests exercise repeated resizing, but real compositor behavior still requires a manual Windows pass.

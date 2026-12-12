@@ -161,6 +161,7 @@ public:
         Time now = clockNow();
         scheduler_.stop(); mouse_.stop(); mouseMacro_.stop();
         mode_ = p.mode;
+        if(!p.modeEnabled) { flush(); SetEvent(wake_); return; }
         if (p.mode == 0) scheduler_.startRepeats(p.repeats, now);
         else if (p.mode == 1) scheduler_.startSequence(p, now);
         else if(p.mode==2) mouse_.start(p.mouse, now);

@@ -16,9 +16,9 @@ void checkWindowGeometry(HWND owner) {
     MINMAXINFO limits{}; SendMessageW(owner,WM_GETMINMAXINFO,0,reinterpret_cast<LPARAM>(&limits));
     ratio(limits.ptMinTrackSize.x-frame.cx,limits.ptMinTrackSize.y-frame.cy); ratio(limits.ptMaxTrackSize.x-frame.cx,limits.ptMaxTrackSize.y-frame.cy);
     assert(limits.ptMinTrackSize.x<limits.ptMaxTrackSize.x && limits.ptMinTrackSize.y<limits.ptMaxTrackSize.y);
-    assert(SetWindowPos(owner,nullptr,0,0,933,511,SWP_NOMOVE|SWP_NOZORDER)); RECT client{}; GetClientRect(owner,&client); ratio(client.right,client.bottom);
+    assert(SetWindowPos(owner,nullptr,0,0,933,511,SWP_NOMOVE|SWP_NOZORDER)); RECT client{}; GetClientRect(owner,&client); ratio(client.right,client.bottom-captionHeight(owner));
     SendMessageW(owner,WM_SYSCOMMAND,SC_MAXIMIZE,0); assert(!IsZoomed(owner));
-    ShowWindow(owner,SW_MINIMIZE); assert(IsIconic(owner)); ShowWindow(owner,SW_RESTORE); GetClientRect(owner,&client); ratio(client.right,client.bottom);
+    ShowWindow(owner,SW_MINIMIZE); assert(IsIconic(owner)); ShowWindow(owner,SW_RESTORE); GetClientRect(owner,&client); ratio(client.right,client.bottom-captionHeight(owner));
 }
 void CALLBACK dismissSelector(HWND owner,UINT,UINT_PTR timer,DWORD) {
     if(!activeProfilePopup) return;

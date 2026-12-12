@@ -72,8 +72,8 @@ std::vector<std::uint32_t> selectorPixels(int& width,int& height) {
 void checkSelectorPainting(HWND owner) {
     document.animations=false;
     for(float zoom:{.75f,1.0f,1.25f,1.5f,2.0f}) {
-        RECT desired{0,0,static_cast<LONG>(Width*zoom),static_cast<LONG>(Height*zoom)};
-        AdjustWindowRectEx(&desired,MainWindowStyle,FALSE,0);
+        RECT desired{0,0,static_cast<LONG>(Width*zoom),static_cast<LONG>(Height*zoom)+captionHeight(owner)};
+        AdjustWindowRectEx(&desired,MainWindowStyle,FALSE,MainWindowExStyle);
         SetWindowPos(owner,nullptr,0,0,desired.right-desired.left,desired.bottom-desired.top,SWP_NOMOVE|SWP_NOZORDER|SWP_NOSENDCHANGING);
         SetFocus(profileCombo);
         SendMessageW(profileCombo,BM_SETSTYLE,BS_DEFPUSHBUTTON,TRUE);
@@ -92,10 +92,11 @@ void checkSelectorPainting(HWND owner) {
             int w2,h2; auto repeated=selectorPixels(w2,h2); assert(width==w2 && height==h2 && pixels==repeated);
         }
     }
-    RECT desired{0,0,Width,Height}; AdjustWindowRectEx(&desired,MainWindowStyle,FALSE,0);
+    RECT desired{0,0,Width,Height+captionHeight(owner)}; AdjustWindowRectEx(&desired,MainWindowStyle,FALSE,MainWindowExStyle);
     SetWindowPos(owner,nullptr,0,0,desired.right-desired.left,desired.bottom-desired.top,SWP_NOMOVE|SWP_NOZORDER);
 }
 #include "window_settings_tests.hpp"
+#include "compact_resize_tests.hpp"
 void checkRawFeedback(HWND owner) {
     document.reactive=true; document.animations=false; inputFeedback.clear();
     RAWINPUT packet{}; packet.header.dwType=RIM_TYPEKEYBOARD;
@@ -184,7 +185,7 @@ void checkMacroWorkflow(HWND owner) {
     assert(profile().macros[1].steps[0].delay==40 && profile().macros[1].steps[0].mods==Shift);
     std::string saved,error; Document decoded; assert(readFile(configPath,saved) && parse(saved,decoded,error));
     assert(decoded.profiles[0].macros.size()==3 && decoded.profiles[0].macros[0].steps[1].delay==77 && decoded.profiles[0].macros[1].steps[0].delay==40);
-    assert(saved.rfind("KEYFLOW 5\n",0)==0); unregisterHotkeys(); refreshInputRegistration(true); assert(DeleteFileW(configPath.c_str()));
+    assert(saved.rfind("KEYFLOW 6\n",0)==0); unregisterHotkeys(); refreshInputRegistration(true); assert(DeleteFileW(configPath.c_str()));
 }
 }
 
@@ -198,7 +199,7 @@ int main() {
     entrance.snap(1); contentFade.snap(1); overlayFade.snap(0); frameNow=motionNow(); buildKeyboard();
     WNDCLASSEXW wc{sizeof(wc)}; wc.lpfnWndProc=wndProc; wc.hInstance=instance;
     wc.lpszClassName=L"Keyflow.UiTest"; wc.hCursor=LoadCursorW(nullptr,IDC_ARROW); assert(RegisterClassExW(&wc));
-    HWND owner=CreateWindowW(wc.lpszClassName,L"Keyflow UI test",MainWindowStyle,20,20,1296,940,nullptr,nullptr,instance,nullptr);
+    HWND owner=CreateWindowExW(MainWindowExStyle,wc.lpszClassName,L"Keyflow UI test",MainWindowStyle,20,20,1296,940,nullptr,nullptr,instance,nullptr);
     assert(owner); ShowWindow(owner,SW_SHOWNORMAL); UpdateWindow(owner);
     wchar_t selectorClass[80]{}; GetClassNameW(profileCombo,selectorClass,80); assert(std::wstring(selectorClass)==L"Keyflow.ProfileSelector");
     MSG queued;
@@ -217,9 +218,9 @@ int main() {
         int expected=scenario==0 ? 2 : scenario==1 ? 1 : scenario==4 ? 199 : scenario==7 ? 3 : 0;
         assert(choice==expected); state.active=false;
     }
-    checkWindowGeometry(owner); checkSelectorPainting(owner); checkSelectorState(owner); checkRawFeedback(owner); checkShortcutBindings(owner); checkMacroWorkflow(owner); checkMouseAndTrayWorkflow(owner);
+    checkWindowGeometry(owner); checkSelectorPainting(owner); checkSelectorState(owner); checkRawFeedback(owner); checkCompactResizeAndHold(owner); checkShortcutBindings(owner); checkMacroWorkflow(owner); checkMouseAndTrayWorkflow(owner);
     if(IsWindow(owner)) DestroyWindow(owner); fontCache.clear(); fontFamily.reset();
-    if(backDC) { SelectObject(backDC,backOriginal); if(backBitmap) DeleteObject(backBitmap); DeleteDC(backDC); }
+    mainPaintBuffer.reset();
     if(editFont) DeleteObject(editFont); DeleteObject(fieldBrush); DeleteObject(surfaceBrush); GdiplusShutdown(gdip); CoUninitialize();
     std::cout<<"PASS native controls: popup interactions, selector pixel borders at 75/100/125/150/200 percent, partial repaint, raw feedback, minimized cleanup, shortcut persistence and registration rollback, proportional resize, hover resets, selector accessibility, submenu focus, mouse macros, fixed point recall, tray opt-in/minimize/close/restore/exit and shell restart\n";
 }

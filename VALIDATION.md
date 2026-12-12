@@ -6,19 +6,17 @@ Updated December 12, 2026. Development version: 1.0 (numeric build metadata 1.0.
 
 **Made with AI. Tested by a human.** This is the maintainer's description of the project: AI assisted development and a human maintainer performed manual testing. It is not a claim that the AI performed a human test. The latest window, profile control, tray, settings and mouse-macro changes need the maintainer's next Windows review before public release.
 
-## Current revision: Mouse macros & tray build 6
+## Current revision: Compact & steady resize build 7
 
-- Product version remains **1.0**, with the repository private and no public release/tag created.
-- Proportional edge/corner resizing retains the 1280:900 client canvas and scales controls/text together, with DPI/work-area-aware size limits. Maximize is disabled.
-- The profile selector is a custom buffered control with its own short-lived animation timer, keyboard navigation and an MSAA accessible role/value/default action. It no longer uses native button painting. Profile actions and the new gear use flat tonal surfaces; leave, capture/focus loss, app deactivation and popup closure clear their state.
-- Gear options contain remappable toggle/emergency shortcuts, feedback, motion, Help and opt-in tray behavior. Tray mode defaults OFF. Its menu has Show, Stop all and Exit; hide/restore, icon failure, disable and Explorer restart have explicit paths.
-- Idle submenus remain open when switching apps. Clicking elsewhere in Keyflow closes them. Active playback also dismisses them on app deactivation.
-- Autoclicker remembers the last fixed location and supports named saved points. The repeated stop hint was removed from its Session panel.
-- Mouse macros have separate saved sequences, click recording and the same manual editor. Steps have signed coordinates, waits, holds, single/double and left/right/middle choices, eased/instant movement and move-only actions, plus ordering, loops, cycle gap and start delay.
-- Format 5 persists mouse macros, points, remembered targets and tray preferences. Formats 1–4 remain readable and receive a one-time pre-v5 backup before upgrading the on-disk file. Existing backups remain untouched.
-- Seven portable suites pass: keyboard scheduler/profiles, examples, mouse/motion, profile menu model, input feedback/shortcuts, keyboard recording/macros, and mouse recording/macros/settings. These include 50,000 randomized keyboard operations, 50,000 autoclicker operations and 20,000 mouse-macro operations.
-- The Windows app and native UI test cross-compile locally. Hosted Windows and Linux CI pass for this revision; see the [Actions history](https://github.com/saditude/Keyflow/actions/workflows/ci.yml). The native suite covers all resize edges, selector pixels at 75–200% scale, hover cleanup, accessibility metadata, submenu dismissal, shortcut rollback, both macro editors, point recall, and the tray lifecycle through a fake Shell_NotifyIcon boundary.
-- Source-based previews are illustrative layout renders, not Windows runtime screenshots or measured frame-rate results.
+- Product version remains **1.0**, with private development and no public release/tag.
+- Main rendering now uses a grow-only reserved bitmap, retains old window pixels until the replacement frame, and composes child windows. Interactive sizing renders native-control stand-ins as part of one canvas; fonts/child geometry are applied together after the drag. UI motion is suspended during the sizing loop.
+- A matching dark title bar contains a thin compact/expand arrow directly beside Minimize, an unavailable-maximize control, and Close. It supports dragging, an Alt+Space/right-click menu, keyboard control activation and accessibility names/roles.
+- Compact view has Start/Stop, status/counters, shortcut hints and four exclusive section switches. Switching section stops output; selecting a section does not auto-start it. View and section enablement persist.
+- Repeat rules support continuous holding. The deterministic scheduler emits one down, sleeps without repeat deadlines, releases on pause/stop/toggle and reacquires on resume. Modifier ownership is shared with timed repeats.
+- Format 6 adds continuous holds, compact view and section enablement. Formats 1–5 load with a one-time pre-v6 backup before migration of settings on disk.
+- Seven portable suites pass locally, including continuous hold/release, pause/resume, shared modifiers, migration and persistence. The Windows executable and native UI test cross-compile. Hosted results are available in the [Actions history](https://github.com/saditude/Keyflow/actions/workflows/ci.yml).
+- Native integration tests exercise repeated resizing with full-frame pixel checks, no per-drag native font/layout changes or buffer reallocations, compact restoration/switches, checkbox persistence, accessible switch roles and the previous profile/tray/macro workflows.
+- Source previews are illustrative code-layout renders. **Actual desktop-compositor presentation, resize flicker, photosensitivity safety, custom title-bar feel and hardware/input behavior need the maintainer's Windows review.** Programmatic bitmap checks do not certify those properties.
 
 ## Previously completed checks
 

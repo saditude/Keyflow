@@ -89,5 +89,22 @@ int main() {
     assert(!parse("KEYFLOW 1\nPROFILE \"a\"\nGLOBAL 0 269\nEND\n",loaded,error));
     assert(!parse(std::string(MaxConfigBytes+1,'x'),loaded,error));
     assert(serialize(loaded)==original);
+    // Sustained keys send a single down, sleep until paused/stopped, and share
+    // modifier ownership with repeating rules without extra ups or downs.
+    Repeat sustained{'H',Ctrl,100,20,true,{},true};
+    s.startRepeats({sustained},0);s.tick(0);e=s.drain();assert(e.size()==2 && e[0].down && e[1].down && s.nextDue()==Never);
+    s.tick(10000000);assert(s.drain().empty() && s.active() && s.count()==1);
+    s.pause(10000001);e=s.drain();assert(e.size()==2 && !e[0].down && !e[1].down);
+    s.resume(10000002);s.tick(10000002);assert(s.drain().size()==2 && s.count()==2);
+    s.toggleRepeat(sustained,10000003);e=s.drain();assert(e.size()==2 && !e[0].down && !e[1].down && !s.active());
+    Repeat tapping{'J',Ctrl,100,20,true,{}};
+    s.startRepeats({sustained,tapping},0);s.tick(0);e=s.drain();assert(e.size()==3);
+    s.tick(20);e=s.drain();assert(e.size()==1 && e[0].vk=='J' && !e[0].down);
+    s.toggleRepeat(sustained,21);e=s.drain();assert(e.size()==2 && !e[0].down && !e[1].down);
+    s.stop();assert(s.drain().empty());
+    Document heldDoc;heldDoc.compact=true;heldDoc.profiles[0].modeEnabled=false;heldDoc.profiles[0].repeats={sustained};
+    auto heldData=serialize(heldDoc);Document heldDecoded;assert(parse(heldData,heldDecoded,error) && serialize(heldDecoded)==heldData && heldDecoded.compact && !heldDecoded.profiles[0].modeEnabled && heldDecoded.profiles[0].repeats[0].holdForever);
+    assert(parse("KEYFLOW 5\nPROFILE \"Legacy\"\nREPEAT 65 0 100 20 1 0 0\nEND\n",heldDecoded,error));
+    assert(!heldDecoded.compact && heldDecoded.profiles[0].modeEnabled && !heldDecoded.profiles[0].repeats[0].holdForever);
     std::cout << "PASS: independent timing, holds/releases, missed deadlines, shared modifiers, sequence loops, pause/resume, per-key toggles, profile round-trip, corrupt input, hotkey conflicts, 100-second run, 50,000 randomized scheduler operations\n";
 }
