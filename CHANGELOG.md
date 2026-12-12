@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0 development — simple timing and random offset (December 12, 2026)
+
+- Replaced the converting unit buttons with separate whole-number Hours, Minutes, Seconds and Millisecs fields, plus a separate Custom CPS option. Switching options leaves the entered fields unchanged. Saved component values normalize into readable durations.
+- Added optional random timing offset, disabled by default, with an editable ± millisecond amount. Each action interval varies within the requested range and the valid click-duration/seven-day bounds. Saved offsets apply in compact view too.
+- Moved hold duration, double-click gap, action limit and start delay behind More options, keeping the default panel simple.
+- Removed scientific notation and long converted hour fractions from the generated UI. Interval mode shows readable durations instead of tiny CPS values.
+- Fixed overlapping native inputs by queuing each control once during layout and drawing stand-in text only while the native field is hidden.
+- Profile format 8 stores the random-offset setting and amount. Formats 1–7 migrate with a pre-v8 backup. Product version remains 1.0, private development.
+- Added deterministic offset bounds/repeatability, balanced double-click, disabled-offset, plain-number, duration-composition, format-7 migration, mode-switch field preservation and actual native-input position checks.
+
 ## 1.0 development — single title bar and custom CPS (December 12, 2026)
 
 - Removed the original Windows non-client caption/frame and added explicit dragging/resize hit tests, leaving one 30-DIP themed title strip. Centered the brand and made the compact arrow smaller and horizontally mirrored beside Minimize.

@@ -23,7 +23,7 @@ Click a key, choose its timing, and toggle playback with a shortcut. Run several
 ## Features
 
 - **Clickable keyboard:** choose letters, function keys, modifiers, arrows, navigation keys, and number-pad keys.
-- **Mouse autoclicker:** custom decimal CPS or intervals in milliseconds, seconds, minutes and hours; left/right/middle, single/double, presets, start delay, finite actions, and cursor/fixed-point targeting.
+- **Mouse autoclicker:** simple hours/minutes/seconds/milliseconds fields, separate custom CPS, optional random timing offset, left/right/middle, single/double, presets, and cursor/fixed-point targeting.
 - **Smooth motion:** eased hover/press/focus effects, a sliding tab selector, fades, and live mouse timing feedback, with a reduced-motion option.
 - **Live input feedback:** physical keys, mouse buttons and the wheel respond visually, with eased releases and an off switch.
 - **Independent timing:** give each repeat key its own interval and hold duration.
@@ -41,7 +41,7 @@ Click a key, choose its timing, and toggle playback with a shortcut. Run several
 
 ## Project status
 
-The current development version is **1.0**, with an internal **Titlebar & CPS build 8** marker in **⚙ → Help / About Keyflow**. This revision removes the duplicate Windows title bar, steadies corner resizing, animates compact switches, and adds custom CPS and interval units. Current automated results are listed in [validation](VALIDATION.md). The newest changes still need the maintainer's hands-on Windows review. The repository remains private and no public release has been published.
+The current development version is **1.0**, with an internal **Simple timing build 9** marker in **⚙ → Help / About Keyflow**. This revision simplifies the Autoclicker, adds random timing offset, removes scientific-number displays and fixes overlapping native inputs. The single title bar, proportional sizing, compact switches and target-aware pausing are retained. Current automated results are listed in [validation](VALIDATION.md). The newest changes still need the maintainer's hands-on Windows review. The repository remains private and no public release has been published.
 
 ## Getting started
 
@@ -88,14 +88,16 @@ Windows timing is best effort. The scheduler skips missed repetitions after a sy
 ## Autoclicker
 
 1. Select **Autoclicker**. Choose a mouse **Button** and **Single** or **Double** click type.
-2. Choose **CPS**, **ms**, **s**, **min**, or **h** under Timing, then enter a positive value, including decimals. For example, `12.5` CPS, `1.5` minutes, or `2` hours. Set **Hold** in milliseconds; `0` sends an instant tap. For Double, set a **Pair gap**.
-3. Set **Actions** to a finite count, or `0` to repeat until stopped. Set a **Start delay** from 0 to 60 seconds.
+2. Choose **Click interval** and fill in **Hours, Minutes, Seconds, Millisecs**. They add together: `0 / 1 / 30 / 0` means one minute and thirty seconds. Or choose **Custom CPS** and enter a rate such as `12.5`.
+3. Optionally check **Random offset ±** and enter milliseconds. For example, `100 ms ± 40 ms` varies each interval between 60 and 140 ms. **More options** reveals Hold, Double-click gap, Actions and Start delay. These are optional; the default action count is continuous.
 4. Choose **Cursor** or **Fixed point**. Fixed point restores your previous location. Use **Pick location** to replace it. The picker minimizes Keyflow and records the pointer location after three seconds; you do not click to select it.
 5. Click **Save clicker settings**, focus your target, and press **F6** or your remapped toggle.
 
-Custom CPS and the 1 / 5 / 10 / 25 CPS presets count **physical clicks per second**. A double-click pair is one action and two physical clicks: 10 CPS in Double mode is five pairs per second. The target decides whether a pair is recognized as a double click. Timing supports intervals from **1 ms to 7 days**, up to **1,000 physical CPS** (Double requires at least 2 ms per pair). Fast rates can shorten Hold/Pair gap to fit; Save shows the adjusted values. Positive decimal periods carry their fractional remainder between millisecond deadlines. Windows timing and target acceptance are best effort. Keyboard and mouse modes run separately; switching modes stops the previous mode.
+Interval and CPS are separate editing options. Switching between them does not rewrite your entered fields into converted fractions. Duration fields use whole numbers; Custom CPS supports decimals. Displays use ordinary numbers and readable durations, such as **100 ms** or **1 h 30 min**.
 
-Click **Save clicker settings** before switching views. The selected unit, exact quantity, hold and other options remain applied in compact view and across restarts. Full-size editing pauses mouse output. **Compact mouse playback continues while Keyflow has focus if its actual cursor/fixed-point target is outside the app.** A target inside any Keyflow window pauses output and shows **Paused · inside Keyflow**. Activation keys must be released first; this shows **Waiting for release**. The start countdown pauses with output. Read [mouse timing, fixed points, and animations](docs/MOUSE-AND-MOTION.md) for ranges and pause behavior.
+Custom CPS and the 1 / 5 / 10 / 25 CPS presets count **physical clicks per second**. A double-click pair is one action and two physical clicks: 10 CPS in Double mode is five pairs per second. The target decides whether a pair is recognized as a double click. Timing supports intervals from **1 ms to 7 days**, up to **1,000 physical CPS** (Double requires at least 2 ms per pair). Fast rates can shorten Hold/Double-click gap to fit; `0` hold sends an instant tap. Fractional CPS periods carry their remainder between millisecond deadlines. Random offset varies the time between action starts and is bounded so clicks can finish and the seven-day limit is respected. It is off by default. Windows timing and target acceptance are best effort. Switching modes stops the previous mode.
+
+Click **Save clicker settings** before switching views. Timing, random offset, hold and other saved options remain applied in compact view and across restarts. Full-size editing pauses mouse output. **Compact mouse playback continues while Keyflow has focus if its actual cursor/fixed-point target is outside the app.** A target inside any Keyflow window pauses output and shows **Paused · inside Keyflow**. Activation keys must be released first; this shows **Waiting for release**. The start countdown pauses with output. Read [mouse timing, fixed points, and animations](docs/MOUSE-AND-MOTION.md) for ranges and pause behavior.
 
 Use **Save fixed point…** to name the current target and **Saved points…** to reuse or delete named locations. Points belong to the current profile. Switching from Fixed point to Cursor preserves the saved coordinates, including across restarts. A point at `0, 0` is supported.
 
@@ -251,7 +253,7 @@ Use **+ New** for a fresh profile and the profile selector to switch profiles. B
 
 Press **Alt+P** to open the profile selector or **Alt+M** for profile actions. Tab can focus the selector; Enter, Space, Down, or F4 opens it. Arrow keys navigate, a name's first letter jumps through matches, Enter selects, and Esc or an outside click dismisses it. Use the mouse wheel, Home/End or Page Up/Down for long profile lists. The current profile has a checkmark; deleting a profile keeps its separate confirmation.
 
-If a download appears unchanged, close Keyflow fully before opening it again. The updated build warns when another build is still open; **⚙ → Help / About Keyflow** identifies this revision as **Titlebar & CPS build 8**. The product version remains **1.0**.
+If a download appears unchanged, close Keyflow fully before opening it again. The updated build warns when another build is still open; **⚙ → Help / About Keyflow** identifies this revision as **Simple timing build 9**. The product version remains **1.0**.
 
 Settings are saved in:
 
@@ -268,7 +270,7 @@ Settings are saved in:
 
 Switching profiles or playback modes stops active playback. Minimizing keeps playback available. Keyboard playback and full-size mouse editing pause in Keyflow and release generated holds; compact mouse playback pauses when its actual target is inside Keyflow. Repeat intervals restart on resume; a macro pause releases generated holds and preserves the remaining wait before its next unplayed press. If all presses in the loop have started, releasing its remaining holds completes that loop. No additional loops run while paused.
 
-The current development build reads profile formats **1–7** and writes **format 7**, which adds the custom mouse timing unit and exact quantity. Compact preferences, continuous holds, macros, named points, remembered fixed targets and tray preferences are retained. Earlier sequences migrate with their playback timing preserved. A one-time pre-v7 backup protects older settings before migration. Close an older Keyflow process before launching the new executable. See [upgrade details](docs/MOUSE-AND-MOTION.md#upgrading-profiles) before downgrading.
+The current development build reads profile formats **1–8** and writes **format 8**, which adds the random-offset option and amount. Older custom mouse timing, compact preferences, holds, macros, points and tray preferences are retained. Earlier sequences migrate with their playback timing preserved. A one-time pre-v8 backup protects older settings before migration. Close an older Keyflow process before launching the new executable. See [upgrade details](docs/MOUSE-AND-MOTION.md#upgrading-profiles) before downgrading.
 
 ## Troubleshooting
 

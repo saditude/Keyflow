@@ -3,6 +3,10 @@
 #include <cstdint>
 #include <cmath>
 #include <limits>
+#include <iomanip>
+#include <locale>
+#include <random>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -18,7 +22,30 @@ struct MouseSettings {
     bool hasFixedPoint = false;
     int timingUnit=ClickMilliseconds;
     double timingValue=100;
+    bool randomOffset=false;
+    int randomOffsetMs=40;
 };
+struct MouseIntervalParts { int hours,minutes,seconds,milliseconds; };
+inline MouseIntervalParts splitMouseInterval(std::int64_t ms) {
+    ms=std::clamp<std::int64_t>(ms,0,MaxMouseInterval);
+    return {static_cast<int>(ms/3600000),static_cast<int>(ms/60000%60),static_cast<int>(ms/1000%60),static_cast<int>(ms%1000)};
+}
+inline bool joinMouseInterval(const MouseIntervalParts& p,std::int64_t& ms) {
+    if(p.hours<0 || p.hours>168 || p.minutes<0 || p.minutes>10080 || p.seconds<0 || p.seconds>604800 || p.milliseconds<0 || p.milliseconds>MaxMouseInterval) return false;
+    ms=p.hours*3600000LL+p.minutes*60000LL+p.seconds*1000LL+p.milliseconds;
+    return ms>=1 && ms<=MaxMouseInterval;
+}
+inline std::string plainMouseNumber(double value,int decimals=9) {
+    if(!std::isfinite(value)) return "--";
+    std::ostringstream out;out.imbue(std::locale::classic());out<<std::fixed<<std::setprecision(std::clamp(decimals,0,12))<<value;
+    auto text=out.str();if(text.find('.')!=std::string::npos) {while(text.back()=='0')text.pop_back();if(text.back()=='.')text.pop_back();}
+    return text=="-0" ? "0" : text;
+}
+inline std::string mouseIntervalLabel(std::int64_t ms) {
+    auto p=splitMouseInterval(ms);std::string text;
+    auto add=[&](int value,const char* unit) {if(value) {if(!text.empty())text+=' ';text+=std::to_string(value)+unit;}};
+    add(p.hours," h");add(p.minutes," min");add(p.seconds," s");add(p.milliseconds," ms");return text.empty() ? "0 ms" : text;
+}
 inline double mouseMilliseconds(double value,int unit,int type) {
     const double factors[]{1,1000,60000,3600000};
     return unit==ClickCPS ? (type ? 2000.0 : 1000.0)/value : value*factors[unit];
@@ -58,6 +85,7 @@ inline std::string validateMouse(const MouseSettings& m) {
     if (m.type && 2 * m.hold + m.pairGap >= m.interval) return "A double-click pair needs an interval longer than two holds plus the pair gap.";
     if (m.limit < 0 || m.limit > 1000000 || m.delaySeconds < 0 || m.delaySeconds > 60) return "Actions must be 0–1,000,000; start delay must be 0–60 seconds.";
     if (m.x < -100000 || m.x > 100000 || m.y < -100000 || m.y > 100000) return "Target position is outside the supported coordinate range.";
+    if(m.randomOffsetMs<0 || m.randomOffsetMs>MaxMouseInterval) return "Random offset must be 0 to 604,800,000 milliseconds.";
     return {};
 }
 struct MouseEvent {
@@ -71,7 +99,8 @@ class MouseScheduler {
     MouseSettings settings_;
     bool active_ = false, paused_ = false, held_ = false;
     Clock due_ = Never, cycleStart_ = 0, remaining_ = 0;
-    long double nextCycle_=0,preciseInterval_=100;
+    long double nextCycle_=0,preciseInterval_=100,cyclePeriod_=100;
+    std::mt19937_64 random_;
     std::uint64_t clicks_ = 0, completed_ = 0;
     std::vector<MouseEvent> events_;
     void press() {
@@ -82,8 +111,14 @@ class MouseScheduler {
     void finish(Clock now) {
         ++completed_; phase_ = Ready;
         if (settings_.limit && completed_ >= static_cast<std::uint64_t>(settings_.limit)) { active_ = false; due_ = Never; return; }
-        nextCycle_+=preciseInterval_;due_=static_cast<Clock>(std::ceil(nextCycle_-1e-6L));
-        if(due_<=now) {nextCycle_=now+preciseInterval_;due_=static_cast<Clock>(std::ceil(nextCycle_-1e-6L));}
+        nextCycle_+=cyclePeriod_;due_=static_cast<Clock>(std::ceil(nextCycle_-1e-6L));
+        if(due_<=now) {nextCycle_=now+cyclePeriod_;due_=static_cast<Clock>(std::ceil(nextCycle_-1e-6L));}
+    }
+    long double nextPeriod() {
+        if(!settings_.randomOffset || !settings_.randomOffsetMs) return preciseInterval_;
+        std::uniform_int_distribution<std::int64_t> offset(-settings_.randomOffsetMs,settings_.randomOffsetMs);
+        long double minimum=settings_.type ? 2LL*settings_.hold+settings_.pairGap+1 : settings_.hold+1LL;
+        return std::clamp(preciseInterval_+offset(random_),minimum,static_cast<long double>(MaxMouseInterval));
     }
 public:
     bool active() const { return active_; }
@@ -96,13 +131,13 @@ public:
     Clock untilAction(Clock now) const {
         if (!active_) return 0;
         if (paused_) return remaining_;
-        return std::max<Clock>(0, (phase_ == Ready ? due_ : cycleStart_ + settings_.interval) - now);
+        return std::max<Clock>(0, (phase_ == Ready ? due_ : static_cast<Clock>(std::ceil(nextCycle_+cyclePeriod_-1e-6L))) - now);
     }
     std::vector<MouseEvent> drain() { std::vector<MouseEvent> result; result.swap(events_); return result; }
     void stop() { release(); active_ = paused_ = false; phase_ = Ready; due_ = Never; remaining_ = 0; }
-    void start(const MouseSettings& settings, Clock now) {
+    void start(const MouseSettings& settings, Clock now,std::uint64_t seed=0) {
         stop(); settings_ = settings; clicks_ = completed_ = 0;
-        active_ = true; due_ = now + settings.delaySeconds * 1000LL;nextCycle_=due_;preciseInterval_=mouseExactInterval(settings);
+        active_ = true; due_ = now + settings.delaySeconds * 1000LL;nextCycle_=due_;preciseInterval_=mouseExactInterval(settings);random_.seed(seed);
     }
     void pause(Clock now) {
         if (!active_ || paused_) return;
@@ -114,7 +149,7 @@ public:
         if (!active_ || paused_ || due_ > now) return;
         switch (phase_) {
         case Ready:
-            cycleStart_ = now; press();
+            cycleStart_ = now;cyclePeriod_=nextPeriod();press();
             if(!settings_.hold) { release();if(settings_.type) { phase_=SecondDown;due_=now+settings_.pairGap; }else finish(now); }
             else { phase_=ReleaseFirst;due_=now+settings_.hold; } break;
         case ReleaseFirst:

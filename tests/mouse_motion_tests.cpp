@@ -63,7 +63,7 @@ int main() {
     m=MouseSettings{}; m.button=3; assert(!validateMouse(m).empty());
     m=MouseSettings{}; m.delaySeconds=61; assert(!validateMouse(m).empty());
     Document doc; doc.animations=false; doc.profiles[0].mode=2; doc.profiles[0].mouse.fixed=true; doc.profiles[0].mouse.x=-1700;
-    auto saved=serialize(doc); assert(saved.rfind("KEYFLOW 7\n",0)==0);
+    auto saved=serialize(doc); assert(saved.rfind("KEYFLOW 8\n",0)==0);
     Document decoded; std::string error; assert(parse(saved,decoded,error) && serialize(decoded)==saved);
     assert(!decoded.animations && decoded.profiles[0].mouse.x==-1700);
     assert(!parse("KEYFLOW 2\nPROFILE \"bad\"\nMOUSE 0 0 100 10 50 0 2 0 0 2\nEND\n",decoded,error));
@@ -94,6 +94,28 @@ int main() {
     s.start(rate,0);for(Time time=0;time<4;++time) {s.tick(time);events=s.drain();assert(events.size()==2 && !s.holding());}assert(s.count()==4 && s.completed()==2 && !s.active());
     assert(setMouseTiming(rate,2.5,ClickCPS).empty());doc.profiles[0].mouse=rate;auto rateData=serialize(doc);assert(parse(rateData,decoded,error));
     assert(decoded.profiles[0].mouse.timingUnit==ClickCPS && mouseTimingQuantity(decoded.profiles[0].mouse)==2.5 && decoded.profiles[0].mouse.interval==800 && serialize(decoded)==rateData);
+    // Simple duration fields and ordinary fixed-decimal display do not expose
+    // converted hour fractions or scientific notation.
+    auto parts=splitMouseInterval(5400100);assert(parts.hours==1 && parts.minutes==30 && parts.seconds==0 && parts.milliseconds==100);
+    std::int64_t combined=0;assert(joinMouseInterval(parts,combined) && combined==5400100);
+    assert(joinMouseInterval({0,0,0,1000},combined) && combined==1000);
+    assert(!joinMouseInterval({0,0,0,0},combined) && !joinMouseInterval({169,0,0,0},combined));
+    assert(plainMouseNumber(12.5)=="12.5" && plainMouseNumber(100)=="100" && plainMouseNumber(100.0/3600000)=="0.000027778");
+    assert(plainMouseNumber(1000.0/MaxMouseInterval).find_first_of("eE")==std::string::npos && mouseIntervalLabel(5400000)=="1 h 30 min");
+    MouseSettings varied;varied.hold=0;varied.delaySeconds=0;varied.limit=128;varied.randomOffset=true;varied.randomOffsetMs=40;
+    auto collect=[&](std::uint64_t seed) {
+        MouseScheduler run;std::vector<Time> times;run.start(varied,0,seed);bool down=false;
+        while(run.active()) {auto due=run.nextDue();run.tick(due);for(auto event:run.drain()) {if(event.kind==MouseEvent::Down){assert(!down);down=true;times.push_back(due);}else if(event.kind==MouseEvent::Up){assert(down);down=false;}}}
+        assert(!down && times.size()==static_cast<std::size_t>(varied.limit)*(varied.type ? 2 : 1));return times;
+    };
+    auto variedTimes=collect(1234);assert(variedTimes==collect(1234) && variedTimes!=collect(4321));std::set<Time> gaps;
+    for(std::size_t i=1;i<variedTimes.size();++i) {auto gap=variedTimes[i]-variedTimes[i-1];assert(gap>=60 && gap<=140);gaps.insert(gap);}assert(gaps.size()>1);
+    varied.randomOffset=false;variedTimes=collect(1234);for(std::size_t i=1;i<variedTimes.size();++i)assert(variedTimes[i]-variedTimes[i-1]==100);
+    varied.randomOffset=true;varied.type=1;assert(setMouseTiming(varied,1000,ClickCPS).empty());collect(1234); // clamps offset to fit both clicks
+    doc.profiles[0].mouse=varied;auto variedData=serialize(doc);assert(parse(variedData,decoded,error) && decoded.profiles[0].mouse.randomOffset && decoded.profiles[0].mouse.randomOffsetMs==40 && serialize(decoded)==variedData);
+    auto legacy7=variedData;legacy7.replace(0,9,"KEYFLOW 7");auto randomLine=legacy7.find("MOUSE_RANDOM ");legacy7.erase(randomLine,legacy7.find('\n',randomLine)-randomLine+1);
+    assert(parse(legacy7,decoded,error) && !decoded.profiles[0].mouse.randomOffset && decoded.profiles[0].mouse.interval==2);
+    auto corrupt=variedData;randomLine=corrupt.find("MOUSE_RANDOM ");corrupt.replace(randomLine,corrupt.find('\n',randomLine)-randomLine,"MOUSE_RANDOM 2 40");assert(!parse(corrupt,decoded,error));
     // Compact mouse playback depends on the actual destination; keyboard and
     // full-editor playback retain focus protection.
     assert(pauseReasonFor(2,true,true,false,false)==PauseReason::None);

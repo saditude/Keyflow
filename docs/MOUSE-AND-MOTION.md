@@ -4,9 +4,9 @@
 
 1. Close any older Keyflow process before launching version 1.0.
 2. Select **Autoclicker**. Choose **Left**, **Right**, or **Middle**, then **Single** or **Double**.
-3. Choose **CPS**, **ms**, **s**, **min**, or **h** under Timing. Enter a positive quantity, including decimals. CPS means physical clicks per second; interval units measure the period between action starts. Set **Hold** in milliseconds; `0` sends an instant down/up tap.
-4. For double clicks, set the **Pair gap**, measured from the first release to the second press. Save can reduce Hold/Pair gap to fit the period. The target's own double-click threshold still determines whether it recognizes a pair as a double click.
-5. Set **Actions** to a finite count or `0` for continuous playback. Choose a **Start delay** from 0 to 60 seconds.
+3. Choose **Click interval** and enter whole numbers in Hours, Minutes, Seconds and Millisecs. The fields add together. Or choose **Custom CPS** and enter a decimal physical-click rate. Switching options leaves the entered fields alone.
+4. Optionally enable **Random offset ±** and enter its amount in milliseconds. A 100 ms interval with 40 ms offset varies between 60 and 140 ms. Offset is disabled by default and also works with Custom CPS.
+5. **More options** reveals Hold, Double-click gap, Actions and Start delay in the lower panel. Hold `0` sends an instant tap; Actions `0` means continuous. Double-click gap is the wait from the first release to the second press. Save can shorten holds/gaps to fit the period. The target's own threshold still determines whether a pair is recognized as a double click.
 6. Click **Save clicker settings**, focus the target app, and press the toggle hotkey (**F6** by default).
 7. Stop with the toggle or **Ctrl + Shift + F10** when available.
 
@@ -15,7 +15,8 @@ The start delay begins after activation keys/modifiers are released and playback
 | Setting | Range / behavior |
 | --- | --- |
 | Custom CPS | Positive decimals, up to 1,000 physical clicks per second |
-| Interval units | ms, seconds, minutes, hours; positive decimals |
+| Click interval | Hours + minutes + seconds + milliseconds; whole-number fields |
+| Random offset | Optional ± milliseconds per interval; 0–604,800,000 ms; off by default |
 | Period between action starts | 1–604,800,000 ms (7 days); Double requires at least 2 ms |
 | Hold | 0–3,600,000 ms, shorter than the period; zero sends an instant tap |
 | Pair gap | 1–1,000 ms; used by Double |
@@ -24,9 +25,11 @@ The start delay begins after activation keys/modifiers are released and playback
 | Start delay | 0–60 seconds |
 | Rate presets | 1, 5, 10, or 25 physical CPS |
 
-Custom rates and presets may reduce Hold and Pair gap to fit the period. A double pair is one action and two physical clicks, so 10 CPS means five Double actions per second. The large rate display always shows physical CPS. The scheduler carries fractional periods between millisecond deadlines, rather than rounding every cycle separately; missed deadlines do not trigger a burst. Timing and target acceptance are best effort under Windows scheduling. The 1,000-CPS limit is an input limit, not a measured delivery guarantee.
+Custom rates and presets may reduce Hold and Double-click gap to fit the period. A double pair is one action and two physical clicks, so 10 CPS means five Double actions per second. The large display shows ordinary CPS in Custom CPS mode and readable durations in Interval mode. No generated display uses scientific notation. The scheduler carries fractional CPS periods between millisecond deadlines, rather than rounding every cycle separately; missed deadlines do not trigger a burst. Timing and target acceptance are best effort under Windows scheduling. The 1,000-CPS limit is an input limit, not a measured delivery guarantee.
 
-For example, 12.5 CPS uses an 80 ms single-click period, 1.5 minutes uses 90,000 ms, and 1.5 hours uses 5,400,000 ms. Selecting another unit converts the existing quantity while keeping the same period. Click **Save clicker settings** to apply it. The exact quantity/unit and all other saved options remain active in compact view and across restarts; the timing editor appears only in full view.
+For example, 12.5 CPS uses an 80 ms single-click period. To enter one and a half minutes, set Minutes to 1 and Seconds to 30; for one and a half hours, set Hours to 1 and Minutes to 30. Oversized component values normalize on Save, so 1,000 milliseconds becomes one second. Click **Save clicker settings** to apply everything. Saved timing and random-offset options remain active in compact view and across restarts; the timing editor appears only in full view.
+
+Random offset chooses a new integer-millisecond adjustment for each action interval, including one per double-click pair. The resulting period is bounded by the time needed for the configured holds/pair gap and by seven days. Large offsets near those limits can make one side of the range shorter. Offset changes the waiting time, not the click target or hold duration. With offset disabled, the normal fractional-CPS schedule is unchanged.
 
 **Paused · inside Keyflow** means the actual target is part of Keyflow. **Waiting for release** means an activation key is still held. **Paused in editor** applies to full-size editing or keyboard output while Keyflow has focus. A pause releases generated holds and preserves the remaining countdown.
 
@@ -64,15 +67,15 @@ Open **⚙ → Change toggle** to remap playback for the current profile, or **C
 
 ## Upgrading profiles
 
-Version 1.0 reads profile formats **1–7** and writes **format 7**. Format 2 added mouse settings and animation preferences; format 3 added the shared emergency binding and live-feedback preference; format 4 adds separate named macros and press-start timing. Format 5 adds mouse macros, named points, fixed-point recall and the tray preference. Format 6 adds compact-view and section preferences and continuous holds. Format 7 adds the mouse timing unit and exact decimal quantity. Older mouse settings retain their millisecond period. The `KEYFLOW 7` header is a data-format version, independent of the app's `1.0.0` release number.
+Version 1.0 reads profile formats **1–8** and writes **format 8**. Format 2 added mouse settings and animation preferences; format 3 added the shared emergency binding and live-feedback preference; format 4 adds separate named macros and press-start timing. Format 5 adds mouse macros, named points, fixed-point recall and the tray preference. Format 6 adds compact-view and section preferences and continuous holds. Format 7 adds the mouse timing unit and exact decimal quantity. Format 8 adds random-offset enablement and milliseconds. Older mouse settings retain their period and default to offset disabled. The `KEYFLOW 8` header is a data-format version, independent of the app's `1.0.0` release number.
 
-Loading a format-1/2/3/4/5/6 settings file preserves a one-time copy at:
+Loading a format-1/2/3/4/5/6/7 settings file preserves a one-time copy at:
 
 ```text
-%LOCALAPPDATA%\Keyflow\profiles.kfp.pre-v7-backup.kfp
+%LOCALAPPDATA%\Keyflow\profiles.kfp.pre-v8-backup.kfp
 ```
 
-Earlier backups remain untouched. Close older Keyflow processes before launching this build. Older executables may not read format 7, even if they display version 1.0. Export a backup before downgrading; with Keyflow closed, the preserved older file can be restored.
+Earlier backups remain untouched. Close older Keyflow processes before launching this build. Older executables may not read format 8, even if they display version 1.0. Export a backup before downgrading; with Keyflow closed, the preserved older file can be restored.
 
 An older sequence becomes a named **Imported sequence** macro. Its after-release waits are converted to intervals before the next press; the last after-release wait is included in its cycle gap. For example, old A (hold 30 ms, wait 100 ms), B (hold 50 ms, wait 200 ms), gap 500 ms becomes A (wait 0, hold 30), B (wait 130, hold 50), gap 700 ms. Its normal playback timing is preserved.
 

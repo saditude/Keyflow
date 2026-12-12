@@ -186,7 +186,7 @@ void checkMacroWorkflow(HWND owner) {
     assert(profile().macros[1].steps[0].delay==40 && profile().macros[1].steps[0].mods==Shift);
     std::string saved,error; Document decoded; assert(readFile(configPath,saved) && parse(saved,decoded,error));
     assert(decoded.profiles[0].macros.size()==3 && decoded.profiles[0].macros[0].steps[1].delay==77 && decoded.profiles[0].macros[1].steps[0].delay==40);
-    assert(saved.rfind("KEYFLOW 7\n",0)==0); unregisterHotkeys(); refreshInputRegistration(true); assert(DeleteFileW(configPath.c_str()));
+    assert(saved.rfind("KEYFLOW 8\n",0)==0); unregisterHotkeys(); refreshInputRegistration(true); assert(DeleteFileW(configPath.c_str()));
 }
 }
 

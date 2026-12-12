@@ -64,7 +64,7 @@ Update [VALIDATION.md](../VALIDATION.md) with exactly what ran. Include failures
 - [ ] Inspect hover/press/focus transitions, key selection, sliding tabs, page/capture/notice fades, and click feedback.
 - [ ] Check Windows reduced motion and the app toggle; playback timing should remain unchanged.
 - [ ] Measure frame time and CPU use while hovering, playing visibly, idle, paused, and minimized. A configured ~60 Hz frame request rate is not a measured presentation rate.
-- [ ] Open formats 1–6, verify the pre-v7 backup, save format 7, and import/export each example.
+- [ ] Open formats 1–7, verify the pre-v8 backup, save format 8, and import/export each example.
 
 The portable `mouse_and_motion` test checks mouse timing and balanced holds over 50,000 randomized operations, plus bounded/continuous easing and v1/v2 parsing. It does not test native frame presentation or pointer injection.
 
@@ -80,7 +80,7 @@ The portable `mouse_and_motion` test checks mouse timing and balanced holds over
 - [ ] Use a screen reader to verify accessible menu item names and the selector's current-profile label.
 - [ ] Check the menus and name dialog at the Windows scaling levels used for the release.
 - [ ] Record the exact build/hash, Windows version and results before calling this newest build human-verified.
-- [ ] Open an updated executable while an older Keyflow build is still running; verify the close-the-old-build notice. Close the old window, launch the new file, and check **Help / About Keyflow → Titlebar & CPS build 8**.
+- [ ] Open an updated executable while an older Keyflow build is still running; verify the close-the-old-build notice. Close the old window, launch the new file, and check **Help / About Keyflow → Simple timing build 9**.
 
 ## Repainting, shortcuts and reactive input (build 3)
 
@@ -148,3 +148,14 @@ Automated framebuffer tests use owned windows and synthetic messages. They verif
 - [ ] Load format-6 settings and verify the pre-v7 backup, original interval, macros, holds, points and tray preferences. Save/reload format 7 without losing decimal quantities.
 
 The Windows integration suite checks actual outer/client geometry to detect an extra native caption, stable corner constraints, native decimal/unit fields, reduced-motion switch settling and persistence. Portable tests cover pause-policy decisions and fractional 750-CPS deadlines. These checks do not measure delivered Windows input rates or presentation smoothness.
+
+## Simple timing, native input placement and random offset (build 9)
+
+- [ ] In Interval mode, confirm Hours/Minutes/Seconds/Millisecs initially show 0/0/0/100, without duplicate text or inputs covering labels. Set 0/1/30/0 and verify the display reads 1 min 30 s. Set 1/30/0/0 and verify 1 h 30 min. Save 1,000 milliseconds and verify it normalizes to one second.
+- [ ] Switch between Interval and Custom CPS while editing. The entered numbers should stay in their own fields without conversion into hour fractions. Check decimal CPS and very small valid CPS values: no scientific notation should be generated.
+- [ ] Open and close More options. Check Hold, Double-click gap, Actions and Start delay in the lower panel; confirm they remain saved when hidden and no native fields appear in their previous locations. Repeat after tab/profile changes, resizing, DPI changes and compact/tray restoration.
+- [ ] Enable 100 ms ± 40 ms and capture action starts in an input receiver. Verify varying intervals within 60–140 ms, allowing for actual Windows scheduling delay. Disable offset and verify regular timing. Test large offsets and very fast Single/Double settings without unbalanced button holds or catch-up bursts.
+- [ ] Save random offset, restart, change profile, enter compact view and export/import. Verify both its enabled state and millisecond amount persist. Check it is disabled for old profiles and fresh settings.
+- [ ] Load format 7, check the pre-v8 backup and existing speed/points/macros/holds/tray settings, then save format 8. Check invalid offset values are rejected without replacing good settings.
+
+Build 9 replaces build 8's unit-button workflow. Native integration checks actual input rectangles, field visibility and stable mode-switch values; deterministic scheduler tests cover offset variation and balanced events. Live input delivery and visual presentation still need manual Windows review.

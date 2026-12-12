@@ -167,7 +167,7 @@ public:
         if(!p.modeEnabled) { flush(); SetEvent(wake_); return; }
         if (p.mode == 0) scheduler_.startRepeats(p.repeats, now);
         else if (p.mode == 1) scheduler_.startSequence(p, now);
-        else if(p.mode==2) mouse_.start(p.mouse, now);
+        else if(p.mode==2) {LARGE_INTEGER seed{};QueryPerformanceCounter(&seed);mouse_.start(p.mouse,now,static_cast<std::uint64_t>(seed.QuadPart));}
         else if(p.activeMouseMacro>=0 && p.activeMouseMacro<static_cast<int>(p.mouseMacros.size())) { POINT cursor{}; GetCursorPos(&cursor); mouseMacro_.start(p.mouseMacros[p.activeMouseMacro],now,cursor.x,cursor.y); }
         gate_ = activationGate(trigger);
         flush(); SetEvent(wake_);
