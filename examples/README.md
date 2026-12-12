@@ -2,6 +2,8 @@
 
 Import a sample with **Profile ··· → Import profile**. Import never starts playback. Use a harmless target and inspect its rules before starting.
 
+The F7/F8/F9 repeat toggles belong to the **Independent repeats** profile. Switch profiles to choose which sample the global toggle controls.
+
 | File | What it demonstrates |
 | --- | --- |
 | [independent-repeats.kfp](independent-repeats.kfp) | A every 100 ms, B every 1,000 ms and Space every 500 ms, with optional F7/F8/F9 per-key toggles. |
