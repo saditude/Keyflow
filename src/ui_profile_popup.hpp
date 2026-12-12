@@ -8,6 +8,7 @@ struct ProfilePopup {
     int result = 0, pressed = -1;
     bool done = false;
     double started = 0;
+    PaintBuffer frameBuffer, rowBuffer;
 };
 ProfilePopup* activeProfilePopup = nullptr;
 void cancelProfilePopup() {
@@ -26,6 +27,7 @@ int profileRowAt(HWND list,LPARAM position) {
 
 LRESULT CALLBACK profileListProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l,UINT_PTR,DWORD_PTR data) {
     auto& popup=*reinterpret_cast<ProfilePopup*>(data); const auto& rows=*popup.rows;
+    if(msg==WM_ERASEBKGND) return 1;
     auto valid=[&](int i) { return i>=0 && i<static_cast<int>(rows.size()) && !rows[i].separator && rows[i].command; };
     auto accept=[&](int i) { if(valid(i)) { popup.result=static_cast<int>(rows[i].command); popup.done=true; } };
     if(msg==WM_MOUSEMOVE) {
@@ -91,15 +93,17 @@ LRESULT CALLBACK profilePopupProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
         auto* item=reinterpret_cast<DRAWITEMSTRUCT*>(l);
         if(item->CtlType!=ODT_LISTBOX || item->itemID>=popup->rows->size()) break;
         float previousOpacity=uiOpacity; uiOpacity=1;
-        { Graphics g(item->hDC); g.SetSmoothingMode(SmoothingModeAntiAlias); g.SetTextRenderingHint(TextRenderingHintClearTypeGridFit);
-          g.SetClip(Rect(item->rcItem.left,item->rcItem.top,item->rcItem.right-item->rcItem.left,item->rcItem.bottom-item->rcItem.top));
-          g.TranslateTransform(static_cast<float>(item->rcItem.left),static_cast<float>(item->rcItem.top)); g.ScaleTransform(popup->zoom,popup->zoom);
+        int width=item->rcItem.right-item->rcItem.left,height=item->rcItem.bottom-item->rcItem.top;
+        HDC dc=popup->rowBuffer.begin(item->hDC,width,height); if(!dc) { uiOpacity=previousOpacity; return TRUE; }
+        { Graphics g(dc); g.Clear(Surface); g.SetSmoothingMode(SmoothingModeAntiAlias); g.SetTextRenderingHint(TextRenderingHintClearTypeGridFit); g.ScaleTransform(popup->zoom,popup->zoom);
           paintProfileRow(g,RectF(0,0,(item->rcItem.right-item->rcItem.left)/popup->zoom,(item->rcItem.bottom-item->rcItem.top)/popup->zoom),(*popup->rows)[item->itemID],(item->itemState&ODS_SELECTED)!=0); }
+        popup->rowBuffer.blit(item->hDC,item->rcItem.left,item->rcItem.top,width,height);
         uiOpacity=previousOpacity; return TRUE;
     }
     case WM_CTLCOLORLISTBOX: SetBkColor(reinterpret_cast<HDC>(w),RGB(22,28,39)); return reinterpret_cast<LRESULT>(surfaceBrush);
     case WM_PAINT: {
-        PAINTSTRUCT ps; HDC dc=BeginPaint(hwnd,&ps); RECT r; GetClientRect(hwnd,&r);
+        PAINTSTRUCT ps; HDC target=BeginPaint(hwnd,&ps); RECT r; GetClientRect(hwnd,&r);
+        HDC dc=popup->frameBuffer.begin(target,r.right,r.bottom); if(!dc) { EndPaint(hwnd,&ps); return 0; }
         float previousOpacity=uiOpacity; uiOpacity=1;
         { Graphics g(dc); g.Clear(Surface); g.SetSmoothingMode(SmoothingModeAntiAlias); g.ScaleTransform(popup->zoom,popup->zoom);
           box(g,RectF(.5f,.5f,r.right/popup->zoom-1,r.bottom/popup->zoom-1),Surface,Border,10);
@@ -113,7 +117,7 @@ LRESULT CALLBACK profilePopupProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
                   box(g,RectF(r.right/popup->zoom-5,y,2,thumb),Muted,Color(0,0,0,0),1);
               }
           } }
-        uiOpacity=previousOpacity; EndPaint(hwnd,&ps); return 0;
+        uiOpacity=previousOpacity; popup->frameBuffer.blit(target,0,0,r.right,r.bottom); EndPaint(hwnd,&ps); return 0;
     }
     case WM_TIMER: {
         float t=std::clamp(static_cast<float>((motionNow()-popup->started)/.12),0.0f,1.0f);

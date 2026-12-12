@@ -22,6 +22,8 @@
 #include "motion.hpp"
 #include "frame_clock.hpp"
 #include "profile_menu_model.hpp"
+#include "input_feedback.hpp"
+#include "paint_buffer.hpp"
 #include <cmath>
 #include <chrono>
 
@@ -31,7 +33,8 @@ namespace {
 constexpr int Width = 1280, Height = 900;
 constexpr UINT CaptureDone = WM_APP + 11;
 constexpr UINT QueryBuild = WM_APP + 24;
-constexpr LRESULT BuildId = 10002; // Internal revision; product version stays 1.0.
+constexpr UINT RefreshFeedback = WM_APP + 25;
+constexpr LRESULT BuildId = 10003; // Internal revision; product version stays 1.0.
 const Color Bg(255, 14, 18, 26), Surface(255, 22, 28, 39), Field(255, 31, 39, 53),
     Border(255, 46, 57, 75), Text(255, 236, 240, 249), Muted(255, 145, 158, 181),
     Violet(255, 164, 143, 255), VioletDark(255, 60, 49, 98), Green(255, 129, 230, 180), Red(255, 255, 139, 153);
@@ -57,6 +60,7 @@ int lastCaptureType = 1;
 std::uint64_t lastMouseCount = 0;
 
 Document document;
+InputFeedback inputFeedback;
 Snapshot state;
 float scale = 1, offsetX = 0, offsetY = 0;
 int selectedKey = 'A', selectedStep = -1, listScroll = 0, hoverId = 0, pressedId = 0;
@@ -71,7 +75,7 @@ enum Action { TabRepeat = 1, TabSequence, ToggleGlobal, StartStop, CaptureKey, A
     ModCtrl, ModAlt, ModShift, ModWin, CapturePerKey, ClearPerKey, NewProfile, MoreMenu,
     ListUp, ListDown, AddAnother, StopAll, ResetHotkey,
     TabMouse, MouseLeft, MouseRight, MouseMiddle, MouseSingle, MouseDouble,
-    MouseCurrent, MouseFixed, PickMousePoint, MousePreset1, MousePreset5, MousePreset10, MousePreset25 };
+    MouseCurrent, MouseFixed, PickMousePoint, MousePreset1, MousePreset5, MousePreset10, MousePreset25, ToggleEmergency };
 struct Hit { RectF rect; int id; int value; };
 std::vector<Hit> hits;
 struct KeyCap { int vk; std::wstring label; RectF rect; };
@@ -128,6 +132,7 @@ double motionNow() {
     return static_cast<double>(tick.QuadPart) / frequency.QuadPart;
 }
 bool motionAllowed() { return document.animations && systemMotion; }
+float feedbackAmount(int key) { return document.reactive ? inputFeedback.value(key,frameNow,motionAllowed()) : 0; }
 float tweenValue(const Tween& tween) { return motionAllowed() ? tween.value(frameNow) : tween.target(); }
 float animated(int id, float target, double duration = .16) {
     auto& tween = tweens[id];
@@ -146,7 +151,7 @@ bool applyMouseEditor(bool announce);
 void cancelPointPick(bool restore = true);
 void updateFrameDriver() {
     if (!frameClock) return;
-    bool moving = entrance.active(frameNow) || contentFade.active(frameNow) || overlayFade.active(frameNow) || toastFade.active(frameNow) || tabPosition.active(frameNow) || clickPulse.active(frameNow);
+    bool moving = entrance.active(frameNow) || contentFade.active(frameNow) || overlayFade.active(frameNow) || toastFade.active(frameNow) || tabPosition.active(frameNow) || clickPulse.active(frameNow) || (document.reactive && inputFeedback.active(frameNow));
     for (const auto& item : tweens) moving = moving || item.second.active(frameNow);
     bool liveMouse = profile().mode == 2 && state.active && !state.paused;
     frameClock->enable(motionAllowed() && !IsIconic(window) && (moving || liveMouse));
@@ -156,6 +161,7 @@ void redraw() { InvalidateRect(window, nullptr, FALSE); }
 void toast(const std::wstring& text, bool error = false) {
     notice = text; noticeError = error; noticeUntil = GetTickCount64() + 7000; toastFade.restart(0,1,motionNow(),.18); SetTimer(window,6,7000,nullptr); redraw();
 }
+#include "input_events.hpp"
 bool readFile(const std::wstring& path, std::string& data) {
     HANDLE h = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (h == INVALID_HANDLE_VALUE) return false;
@@ -185,10 +191,10 @@ void load() {
     if (GetFileAttributesW(configPath.c_str()) != INVALID_FILE_ATTRIBUTES) {
         std::string data, error;
         bool loaded = readFile(configPath, data) && parse(data, document, error);
-        if (loaded && data.rfind("KEYFLOW 1",0)==0) {
-            auto backup = configPath + L".v1-backup.kfp";
+        if (loaded && data.rfind("KEYFLOW 3",0)!=0) {
+            auto backup = configPath + L".pre-v3-backup.kfp";
             if (GetFileAttributesW(backup.c_str())==INVALID_FILE_ATTRIBUTES && !CopyFileW(configPath.c_str(),backup.c_str(),TRUE))
-                throw std::runtime_error("Could not back up version 1 settings before upgrading.");
+                throw std::runtime_error("Could not back up earlier settings before upgrading.");
         }
         if (!loaded) {
             // Preserve damaged settings before creating defaults.
@@ -204,7 +210,7 @@ void unregisterHotkeys() {
 }
 bool registerHotkeys(const Profile& p) {
     unregisterHotkeys(); bool ok = true;
-    emergencyReady = RegisterHotKey(window, 2, MOD_CONTROL | MOD_SHIFT | MOD_NOREPEAT, VK_F10) != FALSE;
+    emergencyReady = RegisterHotKey(window, 2, document.emergency.mods | MOD_NOREPEAT, document.emergency.vk) != FALSE;
     if (!RegisterHotKey(window, 1, p.toggle.mods | MOD_NOREPEAT, p.toggle.vk)) ok = false;
     for (size_t i = 0; i < p.repeats.size(); ++i) {
         auto h = p.repeats[i].hotkey;
@@ -212,11 +218,11 @@ bool registerHotkeys(const Profile& p) {
     }
     hotkeysReady = ok;
     if (!ok) toast(L"A toggle hotkey is in use by another app. Choose a different shortcut before starting.", true);
-    else if (!emergencyReady) toast(L"Ctrl+Shift+F10 is in use. The toggle hotkey and Stop button still stop playback.", true);
+    else if (!emergencyReady) toast(L"Emergency stop ("+hotkeyName(document.emergency)+L") is in use. Remap it, or use the toggle and Stop button.", true);
     return ok;
 }
 bool commitProfile(const Profile& next) {
-    auto error = validate(next);
+    auto error = validate(next,document.emergency);
     if (!error.empty()) { toast(wide(error), true); return false; }
     Profile old = profile();
     if (!registerHotkeys(next)) { registerHotkeys(old); toast(L"That hotkey is unavailable. Your previous shortcut was kept.", true); return false; }
@@ -229,6 +235,17 @@ void syncTimer() {
     if(!IsIconic(window)) redraw();
 }
 void stop() { if(engine) { engine->stop(); syncTimer(); } }
+bool commitEmergency(Hotkey key) {
+    auto error=validateEmergency(document,key);
+    if(!error.empty()) { toast(wide(error),true); return false; }
+    stop(); Hotkey previous=document.emergency; document.emergency=key;
+    bool registered=registerHotkeys(profile());
+    if(!registered || !emergencyReady) {
+        document.emergency=previous; registerHotkeys(profile());
+        toast(L"That emergency stop shortcut is unavailable. Your previous binding was kept.",true); return false;
+    }
+    save(); redraw(); return true;
+}
 int number(HWND edit, bool& ok, int min, int max) {
     wchar_t data[40]{}; GetWindowTextW(edit, data, 40);
     wchar_t* end = nullptr; long v = wcstol(data, &end, 10);
@@ -381,8 +398,11 @@ void drawKeyboardUI(Graphics& g) {
         bool selected = k.vk==selectedKey;
         Color fill = mix(Field,VioletDark,animated(11000+k.vk,configured ? 1.0f : 0.0f,.2));
         fill = mix(fill,Color(255,60,67,91),animated(1000+k.vk,hoverId==1000+k.vk ? 1.0f : 0.0f));
-        box(g,k.rect,fill,mix(active ? Green : Border,Violet,animated(10000+k.vk,selected ? 1.0f : 0.0f)),5);
-        text(g,k.label,k.rect.X+1,k.rect.Y,k.rect.Width-2,k.rect.Height,k.label.size()>4 ? 9.0f : 11.0f,configured ? Text : Muted,selected,true);
+        float physical=feedbackAmount(k.vk);
+        fill=mix(fill,Color(255,103,83,167),physical*.8f);
+        Color stroke=mix(active ? Green : Border,Violet,animated(10000+k.vk,selected ? 1.0f : 0.0f));
+        box(g,k.rect,fill,mix(stroke,Violet,physical),5);
+        text(g,k.label,k.rect.X+1,k.rect.Y,k.rect.Width-2,k.rect.Height,k.label.size()>4 ? 9.0f : 11.0f,mix(configured ? Text : Muted,Text,physical),selected,true);
         if (configured) { SolidBrush b(alpha(active ? Green : Violet)); g.FillEllipse(&b,k.rect.GetRight()-7,k.rect.Y+3,3.0f,3.0f); }
         hit(k.rect,1000+k.vk,k.vk);
     }
@@ -472,6 +492,7 @@ void draw(Graphics& g) {
     text(g,L"Mouse clicker",370,120,166,42,13,profile().mode==2 ? Text : Muted,true,true); hit(RectF(368,120,170,42),TabMouse);
     button(g,RectF(627,116,275,50),L"Toggle:  " + hotkeyName(profile().toggle),ToggleGlobal);
     button(g,RectF(930,116,322,50),state.active ? L"■   Stop all" : L"▶   Start " + std::wstring(profile().mode==2 ? L"clicking" : (profile().mode==1 ? L"sequence" : L"repeat keys")),StartStop,!state.active);
+    button(g,RectF(930,174,322,26),L"Emergency stop:  "+hotkeyName(document.emergency),ToggleEmergency);
     text(g,L"Global shortcut works while another app is focused.",408,172,500,22,11,Muted);
     uiOpacity = tweenValue(entrance)*tweenValue(contentFade);
     if(profile().mode==2) drawMouseUI(g); else drawKeyboardUI(g);
@@ -480,7 +501,7 @@ void draw(Graphics& g) {
     if(!notice.empty() && noticeAlpha>.001f) { uiOpacity=tweenValue(entrance)*noticeAlpha; text(g,notice,31,840,1218,31,12,noticeError ? Red : Green); }
     if(noticeAlpha<.999f) {
         uiOpacity=tweenValue(entrance)*(1-noticeAlpha);
-        text(g,L"Stop all: Ctrl + Shift + F10   ·   Playback pauses while you edit this window.",31,840,880,31,12,Muted);
+        text(g,L"Stop all: "+hotkeyName(document.emergency)+L"   ·   Playback pauses while you edit this window.",31,840,880,31,12,Muted);
         text(g,std::to_wstring(state.count)+(profile().mode==2 ? L" clicks   ·   " : L" presses   ·   ")+(saveFailed ? L"Save failed" : L"Auto-saved"),915,840,336,31,12,saveFailed ? Red : Muted,false,false);
     }
     uiOpacity=tweenValue(entrance);
@@ -492,7 +513,7 @@ void draw(Graphics& g) {
         uiOpacity=tweenValue(overlayFade);
         SolidBrush shade(alpha(Color(215,8,11,18))); g.FillRectangle(&shade,0,0,Width,Height);
         box(g,RectF(380,300,520,240),Surface,Border,18);
-        text(g,lastCaptureType==1 ? L"Press a keyboard key" : L"Press your new hotkey",402,327,476,48,25,Text,true,true);
+        text(g,lastCaptureType==1 ? L"Press a keyboard key" : (lastCaptureType==4 ? L"Set emergency stop shortcut" : L"Press your new hotkey"),402,327,476,48,25,Text,true,true);
         text(g,lastCaptureType==1 ? L"Include F13–F24, media keys, or keys not shown above." : L"Use a function key, or a key with Ctrl, Alt, Shift, or Win.",399,391,482,31,13,Muted,false,true);
         text(g,L"Release the key to finish. Press Esc to cancel.",399,438,482,34,13,Violet,false,true);
         text(g,L"Windows reserves F12 for debugging.",399,490,482,24,11,Muted,false,true);
@@ -593,7 +614,8 @@ void finishCapture() {
         if(!stashEditor()) return; selectedKey=key.vk; selectedStep=-1; loadEditor(); return;
     }
     if(!validHotkey(key)) { toast(L"Choose a key other than F12, with optional modifiers.",true); return; }
-    if(target==2) { Profile next=profile(); next.toggle=key; if(commitProfile(next)) toast(L"Global toggle changed to "+hotkeyName(key)+L"."); }
+    if(target==2) { Profile next=profile(); next.toggle=key; if(commitProfile(next)) toast(L"Toggle shortcut changed to "+hotkeyName(key)+L"."); }
+    else if(target==4) { if(commitEmergency(key)) toast(L"Emergency stop changed to "+hotkeyName(key)+L" for all profiles."); }
     else { editHotkey=key; editorDirty=true; toast(L"Hotkey selected. Save the key settings to apply it."); }
 }
 
@@ -662,6 +684,7 @@ void newProfile(bool duplicate=false) {
     std::string name;
     if(!askName(duplicate ? L"Duplicate profile" : L"New profile",duplicate ? wide(profile().name)+L" copy" : L"New profile",name)) return;
     Profile p=duplicate ? profile() : Profile{}; p.name=name;
+    if(!duplicate && p.toggle==document.emergency) p.toggle={0,VK_F7};
     document.profiles.push_back(p); document.active=static_cast<int>(document.profiles.size())-1;
     state=Snapshot{}; contentFade.restart(0,1,motionNow(),.2); updateControlVisibility(); selectedStep=-1; listScroll=0; refreshProfiles(); registerHotkeys(profile()); loadEditor(); layout(); save();
 }
@@ -669,7 +692,7 @@ void exportProfile() {
     if(!stashEditor()) return; stop();
     wchar_t path[MAX_PATH]=L"Keyflow-profile.kfp";
     OPENFILENAMEW ofn{sizeof(ofn)}; ofn.hwndOwner=window; ofn.lpstrFilter=L"Keyflow profile (*.kfp)\0*.kfp\0\0"; ofn.lpstrFile=path; ofn.nMaxFile=MAX_PATH; ofn.lpstrDefExt=L"kfp"; ofn.Flags=OFN_OVERWRITEPROMPT|OFN_PATHMUSTEXIST;
-    if(GetSaveFileNameW(&ofn)) { Document out; out.profiles={profile()}; bool ok=atomicWrite(path,serialize(out)); toast(ok ? L"Profile exported." : L"Could not export this profile.",!ok); }
+    if(GetSaveFileNameW(&ofn)) { Document out; out.profiles={profile()}; out.emergency=document.emergency; out.reactive=document.reactive; out.animations=document.animations; bool ok=atomicWrite(path,serialize(out)); toast(ok ? L"Profile exported." : L"Could not export this profile.",!ok); }
 }
 void importProfile() {
     if(!stashEditor()) return; stop();
@@ -678,6 +701,10 @@ void importProfile() {
     std::string data,error; Document imported;
     if(!readFile(path,data) || !parse(data,imported,error)) { toast(L"Import failed: "+wide(error.empty() ? "File could not be read." : error),true); return; }
     if(document.profiles.size()+imported.profiles.size()>100) { toast(L"Import would exceed the maximum of 100 profiles.",true); return; }
+    for(const auto& candidate:imported.profiles) {
+        auto reason=validate(candidate,document.emergency);
+        if(!reason.empty()) { toast(L"Import conflicts with your emergency stop: "+wide(reason)+L" Change that binding before importing.",true); return; }
+    }
     int index=static_cast<int>(document.profiles.size());
     document.profiles.insert(document.profiles.end(),imported.profiles.begin(),imported.profiles.end()); document.active=index+imported.active;
     state=Snapshot{}; contentFade.restart(0,1,motionNow(),.2); updateControlVisibility(); selectedStep=-1; listScroll=0; refreshProfiles(); registerHotkeys(profile()); loadEditor(); layout(); save(); toast(L"Profile imported. Playback is stopped.");
@@ -692,23 +719,28 @@ void showMenu() {
     auto separator=[&] { ProfileMenuRow row; row.separator=true; rows.push_back(std::move(row)); };
     add(1,L"Rename profile…"); add(2,L"Duplicate profile…"); add(3,L"Delete profile…",false,true);
     separator(); add(4,L"Import profile…"); add(5,L"Export profile…");
-    separator(); add(7,L"Smooth animations",document.animations); add(6,L"Help / About Keyflow");
+    separator(); add(8,L"Change toggle shortcut…"); add(9,L"Change emergency stop…");
+    separator(); add(10,L"Live input feedback",document.reactive); add(7,L"Smooth animations",document.animations); add(6,L"Help / About Keyflow");
     int choice=trackProfileMenu(rows,1252,82,true);
     if(choice==1) { if(!stashEditor()) return; std::string name; if(askName(L"Rename profile",wide(profile().name),name)) { profile().name=name; refreshProfiles(); save(); } }
     if(choice==2) newProfile(true);
     if(choice==3) {
         if(MessageBoxW(window,L"Delete the current profile and its saved rules?",L"Delete profile",MB_YESNO|MB_ICONQUESTION)!=IDYES) return;
-        document.profiles.erase(document.profiles.begin()+document.active); if(document.profiles.empty()) document.profiles.push_back(Profile{});
+        document.profiles.erase(document.profiles.begin()+document.active);
+        if(document.profiles.empty()) { Profile fresh; if(fresh.toggle==document.emergency) fresh.toggle={0,VK_F7}; document.profiles.push_back(fresh); }
         document.active=0; state=Snapshot{}; contentFade.restart(0,1,motionNow(),.2); updateControlVisibility(); selectedStep=-1; listScroll=0; refreshProfiles(); registerHotkeys(profile()); loadEditor(); layout(); save();
     }
     if(choice==4) importProfile(); if(choice==5) exportProfile();
+    if(choice==8) beginCapture(2); if(choice==9) beginCapture(4);
+    if(choice==10) { document.reactive=!document.reactive; refreshInputRegistration(); save(); redraw(); }
     if(choice==7) { document.animations=!document.animations; save(); redraw(); }
     if(choice==6) MessageBoxW(window,
-        L"KEYFLOW 1.0  •  Keyboard and mouse automation\nProfile UI build 2\n\n"
+        L"KEYFLOW 1.0  •  Keyboard and mouse automation\nReactive UI build 3\n\n"
         L"REPEAT KEYS\nClick a keyboard key, set its repeat interval and hold duration, then Add / Save. Each enabled key runs independently. Optional per-key hotkeys toggle individual rules.\n\n"
         L"SEQUENCE MACRO\nAdd keys in order. A step presses its key, holds it, releases it, then waits its delay. Cycle gap is added after the last step. Loops = 0 repeats forever. Arrows reorder steps.\n\n"
         L"MOUSE CLICKER\nChoose left, right, or middle; single or double clicks; interval, hold, pair gap, action limit, and start delay. Use the cursor or pick a fixed point. Zero actions repeats until stopped. A double pair counts as one action.\n\n"
-        L"CONTROLS\nF6 toggles playback by default. Click Toggle to remap it. Ctrl+Shift+F10 stops everything. F12 is reserved by Windows. Capture selects physical keys, including F13–F24 and media keys. The laptop Fn key is usually handled by hardware and cannot be captured.\n\n"
+        L"CONTROLS\nClick Toggle or Emergency stop to remap either shortcut. Defaults: F6 toggles playback; Ctrl+Shift+F10 stops everything. The emergency shortcut applies to every profile. F12 is reserved by Windows. Capture selects physical keys, including F13–F24 and media keys. The laptop Fn key is usually handled by hardware and cannot be captured.\n\n"
+        L"LIVE FEEDBACK\nPhysical keys and mouse buttons light up while Keyflow is visible. Turn Live input feedback off in the profile menu. Only current press states are held in memory; no text or input history is recorded.\n\n"
         L"Playback goes to the focused app and pauses while you edit Keyflow. Start, then switch to your target window. Minimize normally to keep playing. Closing exits and releases held keys.\n\n"
         L"Profiles save automatically to %LOCALAPPDATA%\\Keyflow\\profiles.kfp. Import / Export makes portable copies.\n\n"
         L"Timing is best effort under Windows scheduling. Some games ignore synthetic input. If the target runs as administrator, Keyflow needs the same privilege level. No network access or background installation.\n\n"
@@ -761,6 +793,7 @@ void action(int id,int value) {
         contentFade.restart(0,1,motionNow(),.2); updateControlVisibility(); loadEditor(); layout(); save(); break;
     }
     case ToggleGlobal: beginCapture(2); break;
+    case ToggleEmergency: beginCapture(4); break;
     case StartStop: start(); break;
     case CaptureKey: beginCapture(1); break;
     case CapturePerKey: beginCapture(3); break;
@@ -790,7 +823,11 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
         SetWindowSubclass(profileCombo,profileButtonProc,2,0);
         refreshProfiles(); loadEditor(); layout(); return 0;
     }
-    case WM_SIZE: cancelProfilePopup(); if(editInterval) { layout(); updateFrameDriver(); } return 0;
+    case WM_SIZE: cancelProfilePopup(); if(editInterval) { layout(); updateFrameDriver(); } refreshInputRegistration(); return 0;
+    case WM_SHOWWINDOW: PostMessageW(hwnd,RefreshFeedback,0,0); break;
+    case RefreshFeedback: refreshInputRegistration(); return 0;
+    case WM_INPUT: receiveFeedback(reinterpret_cast<HRAWINPUT>(l)); return DefWindowProcW(hwnd,msg,w,l);
+    case WM_INPUT_DEVICE_CHANGE: inputFeedback.clear(); redraw(); return 0;
     case WM_MOVE: cancelProfilePopup(); return 0;
     case WM_GETMINMAXINFO: { auto* m=reinterpret_cast<MINMAXINFO*>(l); m->ptMinTrackSize={960,700}; return 0; }
     case WM_DPICHANGED: { cancelProfilePopup(); auto* r=reinterpret_cast<RECT*>(l); SetWindowPos(hwnd,nullptr,r->left,r->top,r->right-r->left,r->bottom-r->top,SWP_NOZORDER|SWP_NOACTIVATE); return 0; }
@@ -858,7 +895,7 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
             if(state.mouseClicks>lastMouseCount) clickPulse.restart(1,0,motionNow(),.28);
             lastMouseCount=state.mouseClicks;
         }
-        redraw(); return 0;
+        InvalidateRect(profileCombo,nullptr,FALSE); redraw(); return 0;
     case WM_SETTINGCHANGE:
         { BOOL enabled=TRUE; SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION,0,&enabled,0); systemMotion=enabled!=FALSE; redraw(); return 0; }
     case WM_TIMER:
@@ -884,7 +921,7 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
         // Last saved rules are retained if an unfinished editor value is invalid.
         if(editorDirty) applyEditor(false);
         save(); unregisterHotkeys(); frameClock.reset(); engine.reset(); DestroyWindow(hwnd); return 0;
-    case WM_DESTROY: PostQuitMessage(0); return 0;
+    case WM_DESTROY: refreshInputRegistration(true); PostQuitMessage(0); return 0;
     }
     return DefWindowProcW(hwnd,msg,w,l);
 }
@@ -901,7 +938,7 @@ int WINAPI wWinMain(HINSTANCE inst,HINSTANCE,PWSTR,int show) {
         DWORD_PTR runningBuild=0;
         bool sameBuild=existing && SendMessageTimeoutW(existing,QueryBuild,0,0,SMTO_ABORTIFHUNG|SMTO_BLOCK,750,&runningBuild) && runningBuild==BuildId;
         if(!sameBuild) MessageBoxW(existing,
-            L"Another Keyflow build is already open.\n\nClose Keyflow completely, then open this downloaded file again to use the updated profile dropdown. Your saved profiles will stay in place.",
+            L"Another Keyflow build is already open.\n\nClose Keyflow completely, then open this downloaded file again to use the updated interface and shortcut settings. Your saved profiles will stay in place.",
             L"Keyflow 1.0 — Close the older build",MB_OK|MB_ICONINFORMATION);
         if(single) CloseHandle(single); return 0;
     }
@@ -923,7 +960,7 @@ int WINAPI wWinMain(HINSTANCE inst,HINSTANCE,PWSTR,int show) {
         if(!hwnd) throw std::runtime_error("Unable to create the application window.");
         BOOL dark=TRUE; DwmSetWindowAttribute(hwnd,20,&dark,sizeof(dark)); COLORREF caption=RGB(14,18,26); DwmSetWindowAttribute(hwnd,35,&caption,sizeof(caption));
         engine=std::make_unique<Engine>(hwnd); frameClock=std::make_unique<FrameClock>(hwnd); registerHotkeys(profile());
-        ShowWindow(hwnd,show); UpdateWindow(hwnd);
+        ShowWindow(hwnd,show); UpdateWindow(hwnd); refreshInputRegistration();
         if(!startupWarning.empty()) toast(startupWarning,true);
         MSG message; BOOL got;
         while((got=GetMessageW(&message,nullptr,0,0))>0) {

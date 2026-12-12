@@ -62,7 +62,7 @@ int main() {
     m=MouseSettings{}; m.button=3; assert(!validateMouse(m).empty());
     m=MouseSettings{}; m.delaySeconds=61; assert(!validateMouse(m).empty());
     Document doc; doc.animations=false; doc.profiles[0].mode=2; doc.profiles[0].mouse.fixed=true; doc.profiles[0].mouse.x=-1700;
-    auto saved=serialize(doc); assert(saved.rfind("KEYFLOW 2\n",0)==0);
+    auto saved=serialize(doc); assert(saved.rfind("KEYFLOW 3\n",0)==0);
     Document decoded; std::string error; assert(parse(saved,decoded,error) && serialize(decoded)==saved);
     assert(!decoded.animations && decoded.profiles[0].mouse.x==-1700);
     assert(!parse("KEYFLOW 2\nPROFILE \"bad\"\nMOUSE 0 0 100 10 50 0 2 0 0 2\nEND\n",decoded,error));

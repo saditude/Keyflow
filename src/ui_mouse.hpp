@@ -36,7 +36,8 @@ void drawMouseUI(Graphics& g) {
     box(g,RectF(28,208,874,328),Surface,Border,14);
     text(g,L"MOUSE AUTOCLICKER",48,222,500,24,11,Muted,true);
     // Static geometry is intentionally simple; only the timing ring and halo move.
-    float pulse=tweenValue(clickPulse);
+    float left=feedbackAmount(VK_LBUTTON),right=feedbackAmount(VK_RBUTTON),middle=feedbackAmount(VK_MBUTTON),wheel=feedbackAmount(FeedbackWheel);
+    float pulse=std::max(tweenValue(clickPulse),std::max({left,right,middle,wheel})*.65f);
     for(int i=2;i>=0;--i) {
         float radius=99+i*13+pulse*12;
         Color color=mix(Border,Violet,.15f+pulse*.45f);
@@ -46,13 +47,20 @@ void drawMouseUI(Graphics& g) {
     box(g,RectF(168,280,144,208),Bg,Border,66);
     auto path=std::unique_ptr<GraphicsPath>(rounded(RectF(168,280,144,208),66));
     GraphicsState saved=g.Save(); g.SetClip(path.get());
-    if(editMouse.button!=2) {
-        RectF selected(editMouse.button==0 ? 169.0f : 240.0f,281,71,87);
-        SolidBrush selectedFill(alpha(mix(VioletDark,Violet,pulse*.45f))); g.FillRectangle(&selectedFill,selected);
+    for(int i=0;i<2;++i) {
+        float physical=i==0 ? left : right;
+        if(editMouse.button==i || physical>.001f) {
+            RectF selected(i==0 ? 169.0f : 240.0f,281,71,87);
+            Color base=editMouse.button==i ? VioletDark : Bg;
+            SolidBrush fill(alpha(mix(base,Violet,std::max(physical*.65f,editMouse.button==i ? pulse*.45f : 0.0f)))); g.FillRectangle(&fill,selected);
+        }
     }
     g.Restore(saved);
     Pen divider(alpha(Border),1.5f); g.DrawLine(&divider,240,282,240,364); g.DrawLine(&divider,169,368,311,368);
-    box(g,RectF(231,310,18,39),editMouse.button==2 ? Violet : Field,editMouse.button==2 ? Violet : Border,8);
+    float wheelGlow=std::max(middle,wheel);
+    box(g,RectF(231,310,18,39),mix(editMouse.button==2 ? VioletDark : Field,Violet,wheelGlow),mix(editMouse.button==2 ? Violet : Border,Violet,wheelGlow),8);
+    box(g,RectF(157,362,5,27),mix(Field,Violet,feedbackAmount(VK_XBUTTON1)),Border,2);
+    box(g,RectF(157,397,5,27),mix(Field,Violet,feedbackAmount(VK_XBUTTON2)),Border,2);
     float progress=0;
     if(state.active && !state.paused) progress=1-std::clamp(state.mouseWait/static_cast<float>(std::max(10,profile().mouse.interval)),0.0f,1.0f);
     Pen arc(alpha(Violet),3.5f); arc.SetStartCap(LineCapRound); arc.SetEndCap(LineCapRound);
@@ -81,7 +89,7 @@ void drawMouseUI(Graphics& g) {
         text(g,captions[i],x+18,638,230,24,11,Muted,true);
         text(g,values[i],x+18,676,232,53,i==2 ? 26.0f : 36.0f,i==0 ? Violet : Text,true);
     }
-    text(g,L"Stop: Ctrl + Shift + F10   ·   Output pauses in Keyflow",49,780,823,28,12,Muted);
+    text(g,L"Stop: "+hotkeyName(document.emergency)+L"   ·   Output pauses in Keyflow",49,780,823,28,12,Muted);
 
     box(g,RectF(930,208,322,618),Surface,Border,14);
     text(g,L"MOUSE SETTINGS",953,221,250,24,11,Muted,true);

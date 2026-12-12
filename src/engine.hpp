@@ -46,7 +46,7 @@ class Engine {
             int vk = events[i].vk == 0x10D ? VK_RETURN : events[i].vk;
             auto scan = MapVirtualKeyExW(vk, MAPVK_VK_TO_VSC_EX, layout);
             auto& input = inputs[i]; input.type = INPUT_KEYBOARD;
-            input.ki.dwExtraInfo = 0x4B464C57; // Identifies Keyflow events for diagnostics.
+            input.ki.dwExtraInfo = GeneratedInputTag; // Identifies Keyflow events for diagnostics.
             // Pause's E1 prefix and multimedia keys use virtual-key events.
             if (scan && (scan >> 8) != 0xE1 && vk != VK_PAUSE) {
                 input.ki.wScan = static_cast<WORD>(scan & 0xFF);
@@ -69,7 +69,7 @@ class Engine {
         const DWORD down[]{MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_MIDDLEDOWN};
         const DWORD up[]{MOUSEEVENTF_LEFTUP, MOUSEEVENTF_RIGHTUP, MOUSEEVENTF_MIDDLEUP};
         for (const auto& event : events) {
-            INPUT input{}; input.type = INPUT_MOUSE; input.mi.dwExtraInfo = 0x4B464C57;
+            INPUT input{}; input.type = INPUT_MOUSE; input.mi.dwExtraInfo = GeneratedInputTag;
             if (event.kind == MouseEvent::Move) {
                 auto left = GetSystemMetrics(SM_XVIRTUALSCREEN), top = GetSystemMetrics(SM_YVIRTUALSCREEN);
                 auto width = std::max(2, GetSystemMetrics(SM_CXVIRTUALSCREEN)), height = std::max(2, GetSystemMetrics(SM_CYVIRTUALSCREEN));
@@ -83,7 +83,7 @@ class Engine {
         // Do not replay motion or downs after partial insertion; release only.
         for (int button = 0; button < 3; ++button) {
             if (std::any_of(events.begin(), events.end(), [button](const MouseEvent& e) { return e.kind != MouseEvent::Move && e.button == button; })) {
-                INPUT release{}; release.type = INPUT_MOUSE; release.mi.dwFlags = up[button]; release.mi.dwExtraInfo = 0x4B464C57;
+                INPUT release{}; release.type = INPUT_MOUSE; release.mi.dwFlags = up[button]; release.mi.dwExtraInfo = GeneratedInputTag;
                 SendInput(1, &release, sizeof(INPUT));
             }
         }

@@ -16,6 +16,8 @@ constexpr Time Never = std::numeric_limits<Time>::max();
 constexpr std::size_t MaxConfigBytes = 16 * 1024 * 1024;
 constexpr unsigned Alt = 1, Ctrl = 2, Shift = 4, Win = 8;
 struct Hotkey { unsigned mods = 0; int vk = 0; };
+constexpr Hotkey DefaultEmergency{Ctrl | Shift, 0x79}; // Ctrl+Shift+F10
+constexpr std::uintptr_t GeneratedInputTag = 0x4B464C57;
 inline bool operator==(Hotkey a, Hotkey b) { return a.mods == b.mods && a.vk == b.vk; }
 struct Repeat {
     int vk = 0; unsigned mods = 0; int interval = 100, hold = 20;
@@ -30,7 +32,12 @@ struct Profile {
     std::vector<Step> steps;
     MouseSettings mouse;
 };
-struct Document { int active = 0; std::vector<Profile> profiles{Profile{}}; bool animations = true; };
+struct Document {
+    int active = 0;
+    std::vector<Profile> profiles{Profile{}};
+    bool animations = true, reactive = true;
+    Hotkey emergency = DefaultEmergency;
+};
 struct KeyEvent { int vk; bool down; };
 inline bool validKey(int vk) { return (vk >= 8 && vk <= 254) || vk == 0x10D; } // Distinct numpad Enter
 inline bool isModifier(int vk) { return vk == 0x10 || vk == 0x11 || vk == 0x12 || (vk >= 0xA0 && vk <= 0xA5) || vk == 0x5B || vk == 0x5C; }
@@ -47,15 +54,15 @@ inline bool validHotkey(Hotkey h, bool optional = false) {
     return (optional && h.vk == 0 && h.mods == 0) ||
         (h.vk >= 8 && h.vk <= 254 && !isModifier(h.vk) && h.vk != 0x7B && h.mods <= 15);
 }
-inline std::string validate(const Profile& p) {
+inline std::string validate(const Profile& p, Hotkey emergency = DefaultEmergency) {
     if (p.name.empty() || p.name.size() > 120 || p.name.find_first_of("\r\n\0", 0, 3) != std::string::npos) return "Profile names must contain 1 to 120 bytes and no line breaks.";
     if (!validHotkey(p.toggle)) return "Choose a valid toggle hotkey. F12 is reserved by Windows; choose F1 to F11 or F13 to F24.";
     if (p.mode < 0 || p.mode > 2 || p.gap < 0 || p.gap > 3600000 || p.loops < 0 || p.loops > 1000000) return "Invalid playback settings.";
     auto mouseError = validateMouse(p.mouse); if (!mouseError.empty()) return mouseError;
     if (p.repeats.size() > 200 || p.steps.size() > 500) return "A profile supports up to 200 repeat keys and 500 sequence steps.";
-    const Hotkey emergency{Ctrl | Shift, 0x79}; // Ctrl+Shift+F10
+    if (!validHotkey(emergency)) return "Choose a valid emergency stop hotkey. F12 is reserved by Windows.";
     std::vector<Hotkey> hotkeys{p.toggle, emergency};
-    if (p.toggle == emergency) return "The toggle hotkey conflicts with Stop all (Ctrl+Shift+F10).";
+    if (p.toggle == emergency) return "The toggle hotkey conflicts with the emergency stop shortcut.";
     std::vector<int> used;
     for (const auto& r : p.repeats) {
         if (!validKey(r.vk) || r.mods > 15 || r.interval < 10 || r.interval > 3600000 || r.hold < 1 || r.hold >= r.interval) return "Repeat interval must be 10 to 3,600,000 ms, with a shorter hold of at least 1 ms.";
@@ -76,6 +83,14 @@ inline std::string validate(const Profile& p) {
     for (const auto& s : p.steps) {
         if (!validKey(s.vk) || s.mods > 15 || s.hold < 1 || s.hold > 3600000 || s.delay < 0 || s.delay > 3600000) return "Step hold must be 1 to 3,600,000 ms; delay must be 0 to 3,600,000 ms.";
         if (conflicts(s.vk, s.mods)) return "A sequence output key is also used as a control hotkey. Remap that hotkey first.";
+    }
+    return {};
+}
+inline std::string validateEmergency(const Document& doc, Hotkey emergency) {
+    if (!validHotkey(emergency)) return "Choose a valid emergency stop hotkey. F12 is reserved by Windows.";
+    for (const auto& p : doc.profiles) {
+        auto error = validate(p, emergency);
+        if (!error.empty()) return "Profile \"" + p.name + "\": " + error;
     }
     return {};
 }
@@ -190,7 +205,8 @@ public:
 };
 
 inline std::string serialize(const Document& doc) {
-    std::ostringstream s; s << "KEYFLOW 2\nACTIVE " << doc.active << "\nANIMATIONS " << doc.animations << '\n';
+    std::ostringstream s; s << "KEYFLOW 3\nACTIVE " << doc.active << "\nANIMATIONS " << doc.animations
+        << "\nFEEDBACK " << doc.reactive << "\nEMERGENCY " << doc.emergency.mods << ' ' << doc.emergency.vk << '\n';
     for (const auto& p : doc.profiles) {
         s << "PROFILE " << std::quoted(p.name) << "\nGLOBAL " << p.toggle.mods << ' ' << p.toggle.vk
           << "\nMODE " << p.mode << "\nGAP " << p.gap << "\nLOOPS " << p.loops << '\n';
@@ -204,17 +220,19 @@ inline std::string serialize(const Document& doc) {
 }
 inline bool parse(const std::string& text, Document& destination, std::string& error) {
     if (text.size() > MaxConfigBytes) { error = "Profile file exceeds 16 MB."; return false; }
-    Document doc; doc.profiles.clear(); Profile current; bool inside = false, sawHeader = false, sawActive = false, sawAnimations = false;
+    Document doc; doc.profiles.clear(); Profile current; bool inside = false, sawHeader = false, sawActive = false, sawAnimations = false, sawFeedback = false, sawEmergency = false;
+    int version = 0;
     std::istringstream input(text); std::string line; int lineNumber = 0;
     auto fail = [&](const std::string& reason) { error = "Line " + std::to_string(lineNumber) + ": " + reason; return false; };
     while (std::getline(input, line)) {
         ++lineNumber; std::istringstream s(line); std::string tag; if (!(s >> tag)) continue;
-        if (!sawHeader) { int version; if (tag != "KEYFLOW" || !(s >> version) || (version != 1 && version != 2)) return fail("Unsupported Keyflow profile format."); sawHeader = true; }
+        if (!sawHeader) { if (tag != "KEYFLOW" || !(s >> version) || version < 1 || version > 3) return fail("Unsupported Keyflow profile format."); sawHeader = true; }
         else if (tag == "ACTIVE" && !inside && !sawActive) { if (!(s >> doc.active)) return fail("Invalid active profile."); sawActive = true; }
         else if (tag == "ANIMATIONS" && !inside && !sawAnimations) { int enabled; if (!(s >> enabled) || enabled < 0 || enabled > 1) return fail("Invalid animation setting."); doc.animations = enabled == 1; sawAnimations = true; }
+        else if (version >= 3 && tag == "FEEDBACK" && !inside && !sawFeedback) { int enabled; if (!(s >> enabled) || enabled < 0 || enabled > 1) return fail("Invalid input feedback setting."); doc.reactive = enabled == 1; sawFeedback = true; }
+        else if (version >= 3 && tag == "EMERGENCY" && !inside && !sawEmergency) { if (!(s >> doc.emergency.mods >> doc.emergency.vk)) return fail("Invalid emergency stop shortcut."); sawEmergency = true; }
         else if (tag == "PROFILE" && !inside) { current = Profile{}; if (!(s >> std::quoted(current.name))) return fail("Missing profile name."); inside = true; }
         else if (tag == "END" && inside) {
-            auto reason = validate(current); if (!reason.empty()) return fail(reason);
             doc.profiles.push_back(current); inside = false;
             if (doc.profiles.size() > 100) return fail("At most 100 profiles are supported.");
         }
@@ -238,6 +256,7 @@ inline bool parse(const std::string& text, Document& destination, std::string& e
         s >> std::ws; if (!s.eof()) return fail("Unexpected trailing data.");
     }
     if (!sawHeader || inside || doc.profiles.empty() || doc.active < 0 || doc.active >= static_cast<int>(doc.profiles.size())) return fail("Incomplete profile file or invalid active profile.");
+    auto reason = validateEmergency(doc,doc.emergency); if (!reason.empty()) return fail(reason);
     destination = std::move(doc); error.clear(); return true;
 }
 } // namespace keyflow

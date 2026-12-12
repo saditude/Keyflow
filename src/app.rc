@@ -19,7 +19,7 @@ BEGIN
    VALUE "OriginalFilename", "Keyflow.exe"
    VALUE "ProductName", "Keyflow"
    VALUE "ProductVersion", "1.0.0"
-   VALUE "Comments", "Profile UI build 2"
+   VALUE "Comments", "Reactive UI build 3"
   END
  END
  BLOCK "VarFileInfo"

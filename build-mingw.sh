@@ -18,3 +18,5 @@ g++ -std=c++17 -O2 -Wall -Wextra -Werror tests/mouse_motion_tests.cpp -o build/m
 build/mouse_tests
 g++ -std=c++17 -O2 -Wall -Wextra -Werror tests/profile_menu_tests.cpp -o build/profile_menu_tests
 build/profile_menu_tests
+g++ -std=c++17 -O2 -Wall -Wextra -Werror tests/input_feedback_tests.cpp -o build/input_feedback_tests
+build/input_feedback_tests

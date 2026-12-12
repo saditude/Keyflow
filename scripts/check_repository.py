@@ -25,6 +25,7 @@ def main():
         "examples/mouse-clicker.kfp", "src/mouse.hpp", "src/motion.hpp", "src/frame_clock.hpp", "src/ui_mouse.hpp",
         "docs/MOUSE-AND-MOTION.md", "src/ui_profiles.hpp", "src/ui_profile_popup.hpp", "src/profile_menu_model.hpp",
         "tests/profile_menu_tests.cpp", "tests/windows_ui_tests.cpp", "branding/README.md", "branding/keyflow-banner.png",
+        "src/input_feedback.hpp", "src/input_events.hpp", "src/paint_buffer.hpp", "tests/input_feedback_tests.cpp",
         "branding/keyflow-hero.png", "branding/keyflow-mark.svg", "build-mingw.sh", "build-windows.cmd",
         "scripts/make_source_kit.py", "tests/mouse_motion_tests.cpp", "docs/assets/keyflow-keyboard-preview.png",
     )

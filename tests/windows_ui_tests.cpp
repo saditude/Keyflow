@@ -53,13 +53,102 @@ void CALLBACK drivePopup(HWND owner,UINT,UINT_PTR timer,DWORD) {
 }
 }
 
+namespace {
+std::vector<std::uint32_t> selectorPixels(int& width,int& height) {
+    RECT bounds; GetClientRect(profileCombo,&bounds); width=bounds.right; height=bounds.bottom;
+    HDC reference=GetDC(profileCombo),dc=CreateCompatibleDC(reference);
+    BITMAPINFO info{}; info.bmiHeader.biSize=sizeof(BITMAPINFOHEADER); info.bmiHeader.biWidth=width; info.bmiHeader.biHeight=-height;
+    info.bmiHeader.biPlanes=1; info.bmiHeader.biBitCount=32; info.bmiHeader.biCompression=BI_RGB;
+    void* pixels=nullptr; HBITMAP bitmap=CreateDIBSection(reference,&info,DIB_RGB_COLORS,&pixels,nullptr,0); assert(bitmap && pixels);
+    HGDIOBJ previous=SelectObject(dc,bitmap);
+    SendMessageW(profileCombo,WM_PRINTCLIENT,reinterpret_cast<WPARAM>(dc),PRF_CLIENT);
+    GdiFlush(); auto* data=static_cast<std::uint32_t*>(pixels);
+    std::vector<std::uint32_t> result(data,data+width*height);
+    SelectObject(dc,previous); DeleteObject(bitmap); DeleteDC(dc); ReleaseDC(profileCombo,reference);
+    return result;
+}
+void checkSelectorPainting(HWND owner) {
+    document.animations=false;
+    for(float zoom:{.75f,1.0f,1.25f,1.5f,2.0f}) {
+        RECT desired{0,0,static_cast<LONG>(Width*zoom),static_cast<LONG>(Height*zoom)};
+        AdjustWindowRectEx(&desired,WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN,FALSE,0);
+        SetWindowPos(owner,nullptr,0,0,desired.right-desired.left,desired.bottom-desired.top,SWP_NOMOVE|SWP_NOZORDER);
+        SetFocus(profileCombo);
+        SendMessageW(profileCombo,BM_SETSTYLE,BS_DEFPUSHBUTTON,TRUE);
+        assert((GetWindowLongPtrW(profileCombo,GWL_STYLE)&BS_TYPEMASK)==BS_OWNERDRAW);
+        for(bool pressed:{false,true,false}) {
+            SendMessageW(profileCombo,BM_SETSTATE,pressed,0);
+            int width,height; auto pixels=selectorPixels(width,height);
+            auto rgb=[&](int x,int y) { return pixels[y*width+x]&0xFFFFFF; };
+            assert(rgb(0,0)==0x0E121A && rgb(width-1,0)==0x0E121A && rgb(0,height-1)==0x0E121A && rgb(width-1,height-1)==0x0E121A);
+            // Theme borders are blue/lavender. A classic gray/white frame fails.
+            auto themed=[](std::uint32_t c) { return (c&255)>((c>>8)&255); };
+            for(int x=0;x<width;++x) assert(themed(rgb(x,0)) && themed(rgb(x,height-1)));
+            for(int y=0;y<height;++y) assert(themed(rgb(0,y)) && themed(rgb(width-1,y)));
+            RECT stripe{0,0,width,2}; InvalidateRect(profileCombo,&stripe,TRUE); UpdateWindow(profileCombo);
+            int w2,h2; auto repeated=selectorPixels(w2,h2); assert(width==w2 && height==h2 && pixels==repeated);
+        }
+    }
+    RECT desired{0,0,Width,Height}; AdjustWindowRectEx(&desired,WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN,FALSE,0);
+    SetWindowPos(owner,nullptr,0,0,desired.right-desired.left,desired.bottom-desired.top,SWP_NOMOVE|SWP_NOZORDER);
+}
+void checkRawFeedback(HWND owner) {
+    document.reactive=true; document.animations=false; inputFeedback.clear();
+    RAWINPUT packet{}; packet.header.dwType=RIM_TYPEKEYBOARD;
+    packet.data.keyboard.VKey=VK_CONTROL; packet.data.keyboard.MakeCode=0x1D; packet.data.keyboard.Flags=RI_KEY_E0;
+    assert(processFeedbackPacket(packet,1) && inputFeedback.held(VK_RCONTROL) && !inputFeedback.held(VK_LCONTROL));
+    packet.data.keyboard.Flags=RI_KEY_E0|RI_KEY_BREAK; assert(processFeedbackPacket(packet,1.01) && !inputFeedback.held(VK_RCONTROL));
+    packet.data.keyboard.VKey=VK_RETURN; packet.data.keyboard.MakeCode=0x1C; packet.data.keyboard.Flags=RI_KEY_E0;
+    assert(processFeedbackPacket(packet,2) && inputFeedback.held(0x10D));
+    packet.data.keyboard.VKey=VK_END; packet.data.keyboard.MakeCode=0x4F; packet.data.keyboard.Flags=0;
+    assert(processFeedbackPacket(packet,3) && inputFeedback.held(VK_NUMPAD1));
+    packet.data.keyboard.VKey='A'; packet.data.keyboard.MakeCode=0x1E; packet.data.keyboard.ExtraInformation=static_cast<ULONG>(GeneratedInputTag);
+    assert(!processFeedbackPacket(packet,4) && !inputFeedback.held('A'));
+    packet={}; packet.header.dwType=RIM_TYPEMOUSE;
+    packet.data.mouse.usButtonFlags=RI_MOUSE_LEFT_BUTTON_DOWN|RI_MOUSE_RIGHT_BUTTON_DOWN|RI_MOUSE_MIDDLE_BUTTON_DOWN|RI_MOUSE_BUTTON_4_DOWN;
+    assert(processFeedbackPacket(packet,5) && inputFeedback.held(VK_LBUTTON) && inputFeedback.held(VK_RBUTTON) && inputFeedback.held(VK_MBUTTON) && inputFeedback.held(VK_XBUTTON1));
+    packet.data.mouse.usButtonFlags=RI_MOUSE_LEFT_BUTTON_UP;
+    assert(processFeedbackPacket(packet,5.01) && !inputFeedback.held(VK_LBUTTON) && inputFeedback.held(VK_RBUTTON));
+    document.animations=true; packet.data.mouse.usButtonFlags=RI_MOUSE_WHEEL;
+    assert(processFeedbackPacket(packet,6) && inputFeedback.value(FeedbackWheel,6.01,true)>.5f);
+    document.reactive=false; refreshInputRegistration(); assert(!inputFeedback.held(VK_RBUTTON) && !inputFeedback.active(6.02));
+    packet.data.mouse.usButtonFlags=RI_MOUSE_LEFT_BUTTON_DOWN; assert(!processFeedbackPacket(packet,7));
+    document.reactive=true; refreshInputRegistration(); assert(rawInputReady);
+    inputFeedback.set('B',true,8,false); ShowWindow(owner,SW_MINIMIZE);
+    assert(!rawInputReady && !inputFeedback.held('B'));
+    ShowWindow(owner,SW_RESTORE); refreshInputRegistration(); assert(rawInputReady);
+    refreshInputRegistration(true); document.reactive=false; document.animations=false;
+}
+void checkShortcutBindings(HWND owner) {
+    wchar_t temporary[MAX_PATH]{}; assert(GetTempPathW(MAX_PATH,temporary));
+    configPath=std::wstring(temporary)+L"Keyflow-ui-"+std::to_wstring(GetCurrentProcessId())+L".kfp";
+    document.emergency={Ctrl|Alt|Shift,VK_F24}; profile().toggle={Ctrl|Alt|Shift,VK_F23}; document.reactive=true;
+    Profile other; other.name="Other"; other.toggle={Ctrl|Alt|Shift,VK_F21}; other.repeats={{'A',0,100,20,true,{}}}; document.profiles.push_back(other);
+    assert(registerHotkeys(profile()) && emergencyReady);
+    Hotkey replacement{Ctrl|Alt|Shift,VK_F22}; assert(commitEmergency(replacement) && document.emergency==replacement);
+    assert(!commitEmergency({Ctrl|Alt|Shift,VK_F21}) && document.emergency==replacement);
+    assert(!commitEmergency({Ctrl|Alt,'A'}) && document.emergency==replacement);
+    HWND blocker=CreateWindowW(L"STATIC",L"Shortcut reservation test",WS_POPUP,0,0,1,1,owner,nullptr,instance,nullptr); assert(blocker);
+    assert(RegisterHotKey(blocker,990,MOD_CONTROL|MOD_ALT|MOD_SHIFT|MOD_NOREPEAT,VK_F20));
+    assert(!commitEmergency({Ctrl|Alt|Shift,VK_F20}) && document.emergency==replacement && emergencyReady);
+    assert(!RegisterHotKey(blocker,991,MOD_CONTROL|MOD_ALT|MOD_SHIFT|MOD_NOREPEAT,VK_F22));
+    UnregisterHotKey(blocker,990); DestroyWindow(blocker);
+    capture.target=2; capture.key={Ctrl|Alt|Shift,VK_F19}; finishCapture();
+    assert((profile().toggle==Hotkey{Ctrl|Alt|Shift,VK_F19}));
+    std::string saved,error; Document decoded;
+    assert(readFile(configPath,saved) && parse(saved,decoded,error) && decoded.emergency==replacement && decoded.profiles[0].toggle==profile().toggle && decoded.reactive);
+    unregisterHotkeys(); refreshInputRegistration(true); document.reactive=false;
+    assert(DeleteFileW(configPath.c_str()));
+}
+}
+
 int main() {
     instance=GetModuleHandleW(nullptr); SetProcessDPIAware();
     ULONG_PTR gdip=0; GdiplusStartupInput startup;
     assert(GdiplusStartup(&gdip,&startup,nullptr)==Ok);
     INITCOMMONCONTROLSEX common{sizeof(common),ICC_STANDARD_CLASSES}; InitCommonControlsEx(&common);
     fieldBrush=CreateSolidBrush(RGB(31,39,53)); surfaceBrush=CreateSolidBrush(RGB(22,28,39));
-    document=Document{}; document.animations=false;
+    document=Document{}; document.animations=false; document.reactive=false;
     entrance.snap(1); contentFade.snap(1); overlayFade.snap(0); frameNow=motionNow(); buildKeyboard();
     WNDCLASSEXW wc{sizeof(wc)}; wc.lpfnWndProc=wndProc; wc.hInstance=instance;
     wc.lpszClassName=L"Keyflow.UiTest"; wc.hCursor=LoadCursorW(nullptr,IDC_ARROW); assert(RegisterClassExW(&wc));
@@ -82,8 +171,9 @@ int main() {
         int expected=scenario==0 ? 2 : scenario==1 ? 1 : scenario==4 ? 199 : scenario==7 ? 3 : 0;
         assert(choice==expected);
     }
+    checkSelectorPainting(owner); checkRawFeedback(owner); checkShortcutBindings(owner);
     DestroyWindow(owner); fontCache.clear(); fontFamily.reset();
     if(backDC) { SelectObject(backDC,backOriginal); if(backBitmap) DeleteObject(backBitmap); DeleteDC(backDC); }
     if(editFont) DeleteObject(editFont); DeleteObject(fieldBrush); DeleteObject(surfaceBrush); GdiplusShutdown(gdip);
-    std::cout<<"PASS native profile controls: themed frames, accessible labels, mouse/keyboard selection, 100-profile scrolling, focus/outside/Esc dismissal, fade, build identity\n";
+    std::cout<<"PASS native controls: popup interactions, selector pixel borders at 75/100/125/150/200 percent, partial repaint, raw feedback, minimized cleanup, shortcut persistence and registration rollback\n";
 }
