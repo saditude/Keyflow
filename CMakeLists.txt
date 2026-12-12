@@ -1,4 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
+# C++17 application and portable tests; Windows also builds the native UI suite.
 project(Keyflow VERSION 1.0.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
