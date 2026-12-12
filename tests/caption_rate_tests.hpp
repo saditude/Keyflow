@@ -32,7 +32,9 @@ void checkCaptionRateAndPause(HWND owner) {
     action(MouseTimingCps,0);assert(fieldText(editClickRate)==L"12.5");assert(applyMouseEditor(false));
     assert(profile().mouse.interval==80 && profile().mouse.timingUnit==ClickCPS && mouseTimingQuantity(profile().mouse)==12.5);
     action(MouseTimingInterval,0);setNumber(editClickHours,0);setNumber(editClickMinutes,1);setNumber(editClickSeconds,30);setNumber(editClickMilliseconds,0);
-    assert(applyMouseEditor(false));assert(profile().mouse.interval==90000);
+    MSG enter{};enter.hwnd=editClickMinutes;enter.message=WM_KEYDOWN;enter.wParam=VK_RETURN;
+    assert(dispatchEditorReturn(enter) && profile().mouse.interval==90000);
+    enter.hwnd=windowControls[0];assert(!dispatchEditorReturn(enter));
     setNumber(editClickHours,1);setNumber(editClickMinutes,30);setNumber(editClickSeconds,0);assert(applyMouseEditor(false));assert(profile().mouse.interval==5400000);
     assert(!IsWindowEnabled(editClickOffset));action(MouseRandomOffset,0);setNumber(editClickOffset,40);assert(applyMouseEditor(false));
     assert(profile().mouse.randomOffset && profile().mouse.randomOffsetMs==40 && IsWindowEnabled(editClickOffset));

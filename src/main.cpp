@@ -722,6 +722,11 @@ LRESULT CALLBACK editProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l,UINT_PTR,DWORD_PT
     }
     return DefSubclassProc(hwnd,msg,w,l);
 }
+bool dispatchEditorReturn(const MSG& message) {
+    if(message.message!=WM_KEYDOWN || message.wParam!=VK_RETURN)return false;
+    DWORD_PTR data=0;if(!GetWindowSubclass(message.hwnd,editProc,1,&data))return false;
+    SendMessageW(message.hwnd,message.message,message.wParam,message.lParam);return true;
+}
 LRESULT CALLBACK captureHook(int code,WPARAM w,LPARAM l) {
     if(code<0 || !capture.target) return CallNextHookEx(capture.hook,code,w,l);
     const auto* k=reinterpret_cast<KBDLLHOOKSTRUCT*>(l);
@@ -1243,9 +1248,7 @@ int WINAPI wWinMain(HINSTANCE inst,HINSTANCE,PWSTR,int show) {
                 if(message.wParam=='P') showProfileSwitcher(); else if(message.wParam=='S') showSettings(); else showMenu(); continue;
             }
             if(message.message==WM_KEYDOWN && message.wParam==VK_ESCAPE) { if(capture.target) cancelCapture(); else stop(); continue; }
-            if(message.message==WM_KEYDOWN && message.wParam==VK_RETURN && (message.hwnd==editInterval || message.hwnd==editHold || message.hwnd==editGap || message.hwnd==editLoops || message.hwnd==editMouseGap || message.hwnd==editMouseLimit || message.hwnd==editMouseDelay || message.hwnd==editPointX || message.hwnd==editPointY || message.hwnd==editMoveTime || message.hwnd==editClickRate)) {
-                SendMessageW(message.hwnd,message.message,message.wParam,message.lParam); continue;
-            }
+            if(dispatchEditorReturn(message))continue;
             if(!IsDialogMessageW(hwnd,&message)) { TranslateMessage(&message); DispatchMessageW(&message); }
         }
         result=got==-1 ? 1 : static_cast<int>(message.wParam);
