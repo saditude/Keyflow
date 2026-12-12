@@ -10,7 +10,7 @@ Use a disposable example instead of private profile files, typed text or screens
 
 ## Submit a change
 
-1. Create a branch for one focused change. Private repository access follows the owner's invitations; public repositories support forks and pull requests.
+1. Fork the repository or create a feature branch for one focused change, then open a pull request to `main`. Protected-branch rules require passing Windows/Linux checks and resolved conversations before merging.
 2. Follow [BUILDING.md](../docs/BUILDING.md) and run the applicable existing suites. Add meaningful coverage when changing scheduling, parsing, shortcut registration or control behavior.
 3. Complete the relevant manual checks in [TESTING.md](../docs/TESTING.md) for Windows input or visual changes.
 4. Update the user guide/changelog when behavior changes and [FILES.md](../docs/FILES.md) when files are added or moved.

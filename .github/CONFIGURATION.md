@@ -15,4 +15,4 @@
 
 Checkout does not persist credentials. CI permissions are read-only; the release job alone receives contents-write permission for its draft. External actions are pinned to full commit SHAs.
 
-Human review of version 1.0 is complete. Public distribution follows the maintainer's explicit decision and the steps in [MAINTAINER.md](../docs/MAINTAINER.md). Repeated text in GitHub's file list is commit history; [FILES.md](../docs/FILES.md) provides actual per-file explanations.
+Human review of version 1.0 is complete and the repository is public. The protected `main` branch requires pull requests, passing Windows/Linux checks, an up-to-date branch and resolved review conversations; force pushes and deletion are blocked. See [MAINTAINER.md](../docs/MAINTAINER.md#protected-main) for the single-maintainer review policy and release steps. Repeated text in GitHub's file list is commit history; [FILES.md](../docs/FILES.md) provides actual per-file explanations.
