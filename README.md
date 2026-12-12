@@ -1,0 +1,216 @@
+# Keyflow
+
+> [!IMPORTANT]
+> ## MADE WITH AI · TESTED BY A HUMAN
+> **Keyflow is built with AI assistance and manually tested by its human maintainer.**
+> Human testing is separate from the automated checks listed in [VALIDATION.md](VALIDATION.md).
+> **Version 1.0 is still in development. The repository stays private until the maintainer is ready to release it.**
+
+**A smooth native keyboard and mouse autoclicker for Windows.**
+
+Click a key, choose its timing, and toggle playback with a shortcut. Run several keys at different speeds, build an ordered sequence, or automate mouse clicks with live feedback. Eased transitions keep the existing dark lavender theme.
+
+**Windows 10 / 11 · x64 · Version 1.0 (development) · C++17 · MIT licensed**
+
+![Keyflow branding](branding/keyflow-banner.png)
+
+![Keyflow interface preview](docs/assets/keyflow-preview.png)
+
+*Source-based interface preview with example rules. Windows fonts and native controls may look slightly different.*
+
+[Getting started](#getting-started) · [Repeat keys](#repeat-keys) · [Mouse clicker](#mouse-clicker) · [Sequences](#sequence-macros) · [Hotkeys](#hotkeys) · [Profiles](#profiles) · [Build](#build-from-source) · [Contribute](#contributing)
+
+## Features
+
+- **Clickable keyboard:** choose letters, function keys, modifiers, arrows, navigation keys, and number-pad keys.
+- **Mouse autoclicker:** left/right/middle, single/double, rate presets, start delay, finite actions, and cursor/fixed-point targeting.
+- **Smooth motion:** eased hover/press/focus effects, a sliding tab selector, fades, and live mouse timing feedback, with a reduced-motion option.
+- **Independent timing:** give each repeat key its own interval and hold duration.
+- **Sequence macros:** arrange keys in order, add modifiers, and control delays and loop counts.
+- **Custom shortcuts:** remap the global toggle and optionally assign a separate toggle to each repeat rule.
+- **Saved profiles:** create, rename, duplicate, import, and export configurations.
+- **Native Windows interface:** dark theme, scalable layout, one executable, and no installer.
+- **Event-driven scheduler:** one worker thread, waitable timers, and no busy-wait loop.
+
+## Project status
+
+The current development version is **1.0**. It includes keyboard repeats, sequence macros, the mouse clicker, smooth motion, and matching dark profile menus. The executable cross-compiles and the portable test suites pass. Human testing is performed by the maintainer; the latest menu changes still need their next Windows review. See [validation](VALIDATION.md) and [the testing checklist](docs/TESTING.md). No public release has been published.
+
+## Getting started
+
+1. During private development, use the supplied `Keyflow.exe`, download the build artifact from a successful [Actions → Build and test](https://github.com/saditude/Keyflow/actions/workflows/ci.yml) run, or [build from source](#build-from-source). A public Releases download will be added when the maintainer is ready.
+2. If you downloaded the ZIP, extract it first, then run `Keyflow.exe`.
+3. Select **Repeat keys**, click **A** on the keyboard, and enter `1000` for **Repeat every** and `20` for **Hold key for**.
+4. Click **Add repeat key**.
+5. Open a blank Notepad window, then press **F6**. An A should appear about once per second.
+6. Press **F6** again to stop. **Ctrl + Shift + F10** is the separate Stop all shortcut when available.
+
+The app targets **Windows 10 or 11, 64-bit**. The supplied MinGW build requires no extra runtime download. Locally compiled builds follow the toolchain configuration in this repository. Release binaries are unsigned unless their release notes explicitly say otherwise; Windows may show an unknown-publisher or SmartScreen prompt.
+
+> Playback sends keys to the **focused app**. It pauses while you edit a Keyflow window. Start playback, then switch to the window that should receive the keys.
+
+## Repeat keys
+
+Each enabled repeat rule runs on its own schedule.
+
+1. Click a key on the on-screen keyboard. Use **Capture** for a physical key that is not shown, such as F13–F24 or a media key.
+2. Set **Repeat every**: the time between the starts of successive presses, in milliseconds.
+3. Set **Hold key for**: how long the key stays down before it is released.
+4. Optionally enable **Ctrl**, **Alt**, **Shift**, or **Win** to send a chord.
+5. Click **Add repeat key** or **Save key changes**.
+6. Add more rules, then press the global toggle or click **Start repeat keys** and focus the target app.
+
+Example configuration:
+
+| Key | Repeat every | Hold key for | Approximate rate |
+| --- | ---: | ---: | --- |
+| A | 100 ms | 20 ms | 10 presses per second |
+| B | 1,000 ms | 30 ms | Once per second |
+| Space | 500 ms | 20 ms | Twice per second |
+
+Click a saved rule to edit it. Its checkmark enables or disables it; the × removes it. A key can have one repeat rule per profile. Optional **Toggle this key** shortcuts start or stop individual enabled rules independently of the other repeat keys. Capture a shortcut, then save the rule to apply it.
+
+| Setting | Allowed values |
+| --- | --- |
+| Repeat interval | 10–3,600,000 ms |
+| Repeat hold | At least 1 ms and shorter than its interval |
+| Modifier keys | Any combination of Ctrl, Alt, Shift, and Win |
+
+Windows timing is best effort. The scheduler skips missed repetitions after a system stall instead of sending a catch-up burst. Target applications may process generated input differently.
+
+## Mouse clicker
+
+1. Select **Mouse clicker**. Choose a mouse **Button** and **Single** or **Double** click type.
+2. Set **Interval** and **Hold** in milliseconds. For Double, set a **Pair gap**; the interval must exceed two holds plus that gap.
+3. Set **Actions** to a finite count, or `0` to repeat until stopped. Set a **Start delay** from 0 to 60 seconds.
+4. Choose **Cursor** or use **Pick location** for a fixed point. The picker minimizes Keyflow and records the pointer location after three seconds; you do not click to select it.
+5. Click **Save clicker settings**, focus your target, and press **F6** or your remapped toggle.
+
+The rate presets choose 1, 5, 10, or 25 actions per second and can shorten Hold/Pair gap to fit. A double-click pair is one action and two physical clicks. Session cards show both counts. The target decides whether a pair is recognized as a double click. Keyboard and mouse modes run separately; switching modes stops the previous mode.
+
+The start delay runs after a target outside Keyflow gains focus and activation keys are released. Output and the countdown pause in Keyflow. Fixed points on a Keyflow window pause output too. Read [mouse timing, fixed points, and animations](docs/MOUSE-AND-MOTION.md) for ranges and pause behavior.
+
+## Animations
+
+The interface now eases hover colors, button presses, key selection, and input focus rings. The tab selector slides, pages and capture panels fade, and the mouse view adds timing rings and click feedback. Frames are requested at roughly 60 Hz while needed, with a reusable drawing buffer and cached fonts. Animation work sleeps after transitions settle, while minimized, or when motion is disabled.
+
+Use **Profile ··· → Smooth animations** to switch motion off. Windows' client-area animation setting takes precedence. Playback uses its own worker and high-resolution clock; animation does not set the press/click rate. Actual Windows frame rate and perceived smoothness remain unmeasured here.
+
+## Sequence macros
+
+A sequence presses keys in a chosen order. Each step follows this order: **press → hold → release → wait its delay → next step**.
+
+1. Select **Sequence macro** and click a keyboard key.
+2. Set **Hold key for** and **Delay after step**. Add modifiers if needed.
+3. Click **Add sequence step**.
+4. Click **Add another step**, choose the next key, and repeat. A key can appear several times.
+5. Use the arrows beside saved steps to reorder them. Click a row to edit it, then save your changes.
+6. Set **Cycle gap** and **Loops**, then start playback and focus the target app.
+
+| Setting | Meaning | Allowed values |
+| --- | --- | --- |
+| Hold key for | Time the step's key stays down | 1–3,600,000 ms |
+| Delay after step | Wait after releasing that key | 0–3,600,000 ms |
+| Cycle gap | Extra wait after the last step's delay | 0–3,600,000 ms |
+| Loops | Number of complete runs; `0` means forever | 0–1,000,000 |
+
+For example, use A with a 30 ms hold and a 100 ms delay, followed by B with a 50 ms hold and a 200 ms delay. A 500 ms cycle gap makes Keyflow wait **700 ms after releasing B** before the next cycle. Set Loops to `1` to run once or `3` to run three times.
+
+## Hotkeys
+
+| Control | Default behavior |
+| --- | --- |
+| **F6** | Toggle the current playback mode on or off |
+| **Ctrl + Shift + F10** | Stop all active repeat rules and the sequence |
+| **Esc**, while Keyflow has focus | Stop playback; cancel a capture |
+| **Start / Stop all** button | Start the current mode or stop everything |
+| Optional per-key hotkey | Toggle that enabled rule in Repeat keys mode |
+| Close the app | Stop playback, release generated holds, and exit |
+
+To remap the global shortcut, click **Toggle: F6**, press the desired function key or modifier combination, then release it. The change is saved immediately when accepted. Per-key shortcuts are saved with their rule.
+
+- Windows reserves **F12** for debugging, so choose another key.
+- Duplicate shortcuts are rejected. A control shortcut's main key cannot also be an output key anywhere in the profile, even with different modifiers.
+- Registered shortcuts are reserved while Keyflow is open, including while playback is stopped.
+- If a shortcut is already in use by another app, Keyflow reports the conflict. Choose a different one.
+- If Stop all cannot be registered, Keyflow warns you; the global toggle and Stop button remain available.
+- Laptop **Fn** keys usually operate in hardware and cannot be captured directly. Keys or media events they generate can be captured when Windows receives them.
+
+## Profiles
+
+Use **+ New** for a fresh profile and the profile selector to switch profiles. Both the selector and **Profile ···** menu use the same navy surfaces, lavender selection, spacing, and typography as the app. The action menu offers rename, duplicate, delete, import, export, motion settings, and help. New/rename dialogs follow the same theme.
+
+![Themed profile menu preview](docs/assets/keyflow-profile-menu-preview.png)
+
+*Source-based preview of the new menu; native Windows fonts and menu borders can differ. [Editable preview artwork](docs/assets/keyflow-profile-menu-preview.svg).*
+
+Press **Alt+P** to open the profile selector or **Alt+M** for profile actions. Tab can focus the selector; Enter, Space, Down, or F4 opens it. Arrow keys navigate, a name's first letter jumps through matches, Enter selects, and Esc or an outside click dismisses it. Windows handles scrolling for long profile lists. The current profile and animation setting have checkmarks; deleting a profile keeps its separate confirmation.
+
+Settings are saved in:
+
+```text
+%LOCALAPPDATA%\Keyflow\profiles.kfp
+```
+
+- Click **Add / Save** to commit key settings, or **Save clicker settings** for the mouse mode. Valid pending key edits are also saved when changing the selection or closing.
+- Invalid unfinished key values on close leave the last saved rule intact.
+- Imported profiles open with playback stopped.
+- Export `.kfp` files to back up or share profiles. Three working samples are in [examples](examples/README.md).
+- A profile supports up to **200 repeat rules** and **500 sequence steps**; up to **100 profiles** can be stored.
+- If a settings file cannot be loaded, the app preserves a recovery copy before opening defaults.
+
+Switching profiles or playback modes stops active playback. Minimizing keeps playback available. Returning to a Keyflow window pauses output and releases generated holds. Repeat intervals restart on resume; a sequence interrupted during a hold advances to the next step. If that was the last step, its completed loop is counted. No additional loops run while paused.
+
+The current development build reads profile formats 1 and 2 and writes format 2. It preserves a one-time version-1 settings backup before upgrading an existing file. Close an older Keyflow process before launching the new executable. See [upgrade details](docs/MOUSE-AND-MOTION.md#upgrading-profiles) before downgrading.
+
+## Troubleshooting
+
+| Problem | What to check |
+| --- | --- |
+| Nothing happens after Start | Focus the target app. Output pauses in Keyflow's own windows. |
+| Hotkey cannot be assigned | Another app may own it, or it conflicts with another rule. Choose a different shortcut. |
+| A game ignores the keys | Some games and protected input paths reject synthetic input. Test in Notepad first. |
+| An administrator-run app ignores input | Keyflow needs the same privilege level as that target. Run normally for normal apps. |
+| Number-pad output is unexpected | Check Num Lock. Numpad Enter is separate from the main Enter key. |
+| Timing varies | Check system load and the target app. Scheduling is not a hard real-time guarantee. |
+| Windows shows an unknown publisher | The initial build is unsigned. Check where you obtained it and compare its published SHA-256 checksum. |
+
+See [compatibility and limitations](docs/COMPATIBILITY.md) for more detail.
+
+## Build from source
+
+**Windows:** install Visual Studio 2022 or its Build Tools with **Desktop development with C++**, a Windows SDK, and CMake 3.20 or newer. Run:
+
+```bat
+build-windows.cmd
+```
+
+The script builds the app, runs the core tests, and places the executable at `dist\Keyflow.exe`.
+
+**Linux:** install MinGW-w64's x64 C++ toolchain and a native `g++`, then run:
+
+```sh
+bash build-mingw.sh
+```
+
+Linux can build the Windows executable and run the portable tests; it is not a supported desktop target. See [building](docs/BUILDING.md) for exact commands, dependencies, CMake options, and release packaging.
+
+## Privacy and implementation
+
+Keyflow has no network features, telemetry, startup registration, service, or background installation. Its only persistent application data is the saved profile file and recovery copies. Profile import/export also reads or writes the locations you choose.
+
+A temporary keyboard hook is installed only during explicit key or hotkey capture. It is removed on completion, cancellation, focus loss, or timeout. Playback uses Windows `SendInput`, a waitable timer, and one worker thread. A separate on-demand frame thread services animation and sleeps when no frames are needed. The app tracks shared modifiers across overlapping chords and attempts to release generated key and mouse holds when stopping. It cannot automate Windows secure desktop screens.
+
+## Contributing
+
+Bug reports, documentation fixes, and focused pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md), [the testing guide](docs/TESTING.md), and [the code of conduct](CODE_OF_CONDUCT.md). For security issues, follow [SECURITY.md](SECURITY.md).
+
+GitHub workflows build the Windows app and test the portable engine. Version tags create a **draft** release with a Windows ZIP, standalone executable, and checksums; a maintainer reviews and publishes it. The workflows have been prepared but have not yet run in a hosted repository. See [the maintainer guide](docs/MAINTAINER.md) to publish the project.
+
+## Branding
+
+The [branding folder](branding/README.md) includes the banner, hero illustration, transparent PNG/SVG logo and wordmark variants, Windows icon, palette, and artwork prompts. These are project branding assets; the promotional illustrations are not runtime screenshots.
+
+## License
+
+Keyflow's application source and original project assets are available under the [MIT License](LICENSE). Keep the license notice when redistributing the project. Compiler/runtime notices are included separately in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) and [third_party](third_party/README.md).
