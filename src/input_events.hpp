@@ -2,15 +2,16 @@
 
 bool rawInputReady = false, rawInputWarning = false;
 void refreshInputRegistration(bool forceOff=false) {
-    bool wanted=!forceOff && document.reactive && IsWindowVisible(window) && !IsIconic(window);
-    if(!wanted) inputFeedback.clear();
+    bool visual=document.reactive && IsWindowVisible(window) && !IsIconic(window);
+    bool wanted=!forceOff && (recorder.active() || visual);
+    if(!visual || forceOff) inputFeedback.clear();
     if(wanted==rawInputReady) return;
     DWORD flags=wanted ? RIDEV_INPUTSINK|RIDEV_DEVNOTIFY : RIDEV_REMOVE;
     HWND target=wanted ? window : nullptr;
     RAWINPUTDEVICE devices[]={{1,6,flags,target},{1,2,flags,target}};
     if(RegisterRawInputDevices(devices,2,sizeof(RAWINPUTDEVICE))) {
         rawInputReady=wanted;
-        if(!wanted) inputFeedback.clear();
+        if(!visual) inputFeedback.clear();
     } else if(!rawInputWarning && wanted) {
         rawInputWarning=true; toast(L"Live input feedback is unavailable. Playback and shortcut capture still work.",true);
     }
@@ -55,10 +56,26 @@ bool processFeedbackPacket(const RAWINPUT& input,double now) {
     }
     return changed;
 }
+bool processRecordingPacket(const RAWINPUT& input,Time now) {
+    if(!recorder.active() || input.header.dwType!=RIM_TYPEKEYBOARD || input.data.keyboard.ExtraInformation==GeneratedInputTag) return false;
+    int key=feedbackKey(input.data.keyboard);
+    bool control=key==profile().toggle.vk || key==document.emergency.vk;
+    for(const auto& repeat:profile().repeats) control=control || (repeat.hotkey.vk && key==repeat.hotkey.vk);
+    if(control) return false;
+    bool down=(input.data.keyboard.Flags&RI_KEY_BREAK)==0;
+    bool changed=recorder.record(key,down,now);
+    if(key==VK_PAUSE && down) recorder.record(key,false,now+1);
+    if(recorder.needsStop() && !recordingLimitPosted) { recordingLimitPosted=true; PostMessageW(window,RecordingFull,static_cast<WPARAM>(recordingGeneration),0); }
+    return changed;
+}
 void receiveFeedback(HRAWINPUT handle) {
-    if(!rawInputReady || IsIconic(window) || !IsWindowVisible(window)) return;
+    if(!rawInputReady) return;
     RAWINPUT input{}; UINT size=sizeof(input);
     UINT count=GetRawInputData(handle,RID_INPUT,&input,&size,sizeof(RAWINPUTHEADER));
     if(count==static_cast<UINT>(-1) || count<sizeof(RAWINPUTHEADER)) return;
-    if(processFeedbackPacket(input,motionNow())) { redraw(); updateFrameDriver(); }
+    Time now=static_cast<Time>(GetTickCount64());
+    Time eventTime=now-static_cast<DWORD>(static_cast<DWORD>(now)-static_cast<DWORD>(GetMessageTime()));
+    bool recorded=processRecordingPacket(input,eventTime);
+    if(IsIconic(window) || !IsWindowVisible(window)) return;
+    if(processFeedbackPacket(input,motionNow()) || recorded) { redraw(); updateFrameDriver(); }
 }

@@ -20,3 +20,5 @@ g++ -std=c++17 -O2 -Wall -Wextra -Werror tests/profile_menu_tests.cpp -o build/p
 build/profile_menu_tests
 g++ -std=c++17 -O2 -Wall -Wextra -Werror tests/input_feedback_tests.cpp -o build/input_feedback_tests
 build/input_feedback_tests
+g++ -std=c++17 -O2 -Wall -Wextra -Werror tests/sequence_macro_tests.cpp -o build/sequence_macro_tests
+build/sequence_macro_tests

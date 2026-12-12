@@ -20,7 +20,8 @@ int main(int argc, char** argv) {
             assert(p.mode == 0 && p.repeats.size() == 3);
             assert(p.repeats[0].interval == 100 && p.repeats[1].interval == 1000 && p.repeats[2].interval == 500);
         } else if (i == 2) {
-            assert(p.mode == 1 && p.steps.size() == 2 && p.loops == 3 && p.gap == 500);
+            const auto* macro=keyflow::selectedMacro(p);
+            assert(p.mode==1 && macro && macro->steps.size()==2 && macro->loops==3 && macro->gap==700 && macro->steps[1].delay==130);
             keyflow::Scheduler scheduler;
             scheduler.startSequence(p, 0);
             for (keyflow::Time t = 0; t < 5000 && scheduler.active(); ++t) {

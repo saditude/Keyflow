@@ -26,7 +26,7 @@ int main() {
     s.tick(40); e = s.drain(); assert(e.size() == 2 && e[1].vk == 0xA2 && !e[1].down);
     s.stop(); s.drain();
     // A finite sequence respects step holds, after-delays, and cycle gaps.
-    Profile p; p.mode = 1; p.loops = 2; p.gap = 100; p.steps = {{65, 0, 10, 20}, {66, Shift, 10, 30}};
+    Profile p; p.mode=1; p.activeMacro=0; p.macros={legacyMacro("Test",{{65,0,10,20},{66,Shift,10,30}},100,2)};
     s.startSequence(p, 0); s.tick(0); assert(s.drain().size() == 1);
     s.tick(10); assert(s.drain().size() == 1 && s.nextDue() == 30);
     s.tick(30); assert(s.drain().size() == 2); s.tick(40); assert(s.drain().size() == 2 && s.nextDue() == 170);
@@ -61,6 +61,7 @@ int main() {
     // Exercise ownership invariants across mixed starts, toggles, stops, pauses,
     // delayed ticks, and simultaneous chords. Every emitted down gets one up.
     std::mt19937 rng(123456); std::set<int> held; Time clock=0;
+    p.macros[0].steps={{65,Ctrl,200,0},{66,Ctrl,100,5},{67,Shift,300,7}}; p.macros[0].loops=0;
     auto checkEvents=[&] {
         for(auto ev:s.drain()) {
             if(ev.down) assert(held.insert(ev.vk).second);

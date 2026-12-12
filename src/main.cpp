@@ -24,6 +24,7 @@
 #include "profile_menu_model.hpp"
 #include "input_feedback.hpp"
 #include "paint_buffer.hpp"
+#include "sequence_recorder.hpp"
 #include <cmath>
 #include <chrono>
 
@@ -34,7 +35,8 @@ constexpr int Width = 1280, Height = 900;
 constexpr UINT CaptureDone = WM_APP + 11;
 constexpr UINT QueryBuild = WM_APP + 24;
 constexpr UINT RefreshFeedback = WM_APP + 25;
-constexpr LRESULT BuildId = 10003; // Internal revision; product version stays 1.0.
+constexpr UINT RecordingFull = WM_APP + 26;
+constexpr LRESULT BuildId = 10004; // Internal revision; product version stays 1.0.
 const Color Bg(255, 14, 18, 26), Surface(255, 22, 28, 39), Field(255, 31, 39, 53),
     Border(255, 46, 57, 75), Text(255, 236, 240, 249), Muted(255, 145, 158, 181),
     Violet(255, 164, 143, 255), VioletDark(255, 60, 49, 98), Green(255, 129, 230, 180), Red(255, 255, 139, 153);
@@ -61,6 +63,11 @@ std::uint64_t lastMouseCount = 0;
 
 Document document;
 InputFeedback inputFeedback;
+SequenceRecorder recorder;
+bool macroEditorOpen=false;
+std::uint64_t recordingGeneration=0;
+bool recordingLimitPosted=false;
+int macroListScroll=0;
 Snapshot state;
 float scale = 1, offsetX = 0, offsetY = 0;
 int selectedKey = 'A', selectedStep = -1, listScroll = 0, hoverId = 0, pressedId = 0;
@@ -75,13 +82,17 @@ enum Action { TabRepeat = 1, TabSequence, ToggleGlobal, StartStop, CaptureKey, A
     ModCtrl, ModAlt, ModShift, ModWin, CapturePerKey, ClearPerKey, NewProfile, MoreMenu,
     ListUp, ListDown, AddAnother, StopAll, ResetHotkey,
     TabMouse, MouseLeft, MouseRight, MouseMiddle, MouseSingle, MouseDouble,
-    MouseCurrent, MouseFixed, PickMousePoint, MousePreset1, MousePreset5, MousePreset10, MousePreset25, ToggleEmergency };
+    MouseCurrent, MouseFixed, PickMousePoint, MousePreset1, MousePreset5, MousePreset10, MousePreset25, ToggleEmergency, RecordMacro, NewManualMacro, BackToMacros, RenameMacro, CancelRecording };
 struct Hit { RectF rect; int id; int value; };
 std::vector<Hit> hits;
 struct KeyCap { int vk; std::wstring label; RectF rect; };
 std::vector<KeyCap> keyboard;
 struct Capture { int target = 0; Hotkey key; bool found = false; HHOOK hook = nullptr; std::vector<int> swallowed; } capture;
 Profile& profile() { return document.profiles[document.active]; }
+bool hasSequence() { return selectedMacro(profile())!=nullptr; }
+SequenceMacro& sequence() { return *selectedMacro(profile()); }
+void finishRecording(Hotkey trigger={});
+void cancelRecording();
 std::wstring wide(const std::string& s) {
     if (s.empty()) return {};
     int n = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, s.data(), static_cast<int>(s.size()), nullptr, 0);
@@ -191,8 +202,8 @@ void load() {
     if (GetFileAttributesW(configPath.c_str()) != INVALID_FILE_ATTRIBUTES) {
         std::string data, error;
         bool loaded = readFile(configPath, data) && parse(data, document, error);
-        if (loaded && data.rfind("KEYFLOW 3",0)!=0) {
-            auto backup = configPath + L".pre-v3-backup.kfp";
+        if (loaded && data.rfind("KEYFLOW 4",0)!=0) {
+            auto backup = configPath + L".pre-v4-backup.kfp";
             if (GetFileAttributesW(backup.c_str())==INVALID_FILE_ATTRIBUTES && !CopyFileW(configPath.c_str(),backup.c_str(),TRUE))
                 throw std::runtime_error("Could not back up earlier settings before upgrading.");
         }
@@ -212,7 +223,7 @@ bool registerHotkeys(const Profile& p) {
     unregisterHotkeys(); bool ok = true;
     emergencyReady = RegisterHotKey(window, 2, document.emergency.mods | MOD_NOREPEAT, document.emergency.vk) != FALSE;
     if (!RegisterHotKey(window, 1, p.toggle.mods | MOD_NOREPEAT, p.toggle.vk)) ok = false;
-    for (size_t i = 0; i < p.repeats.size(); ++i) {
+    for (size_t i = 0; !recorder.active() && i < p.repeats.size(); ++i) {
         auto h = p.repeats[i].hotkey;
         if (h.vk && !RegisterHotKey(window, 100 + static_cast<int>(i), h.mods | MOD_NOREPEAT, h.vk)) ok = false;
     }
@@ -222,7 +233,8 @@ bool registerHotkeys(const Profile& p) {
     return ok;
 }
 bool commitProfile(const Profile& next) {
-    auto error = validate(next,document.emergency);
+    Document candidate=document; candidate.profiles[candidate.active]=next;
+    auto error = validateEmergency(candidate,document.emergency);
     if (!error.empty()) { toast(wide(error), true); return false; }
     Profile old = profile();
     if (!registerHotkeys(next)) { registerHotkeys(old); toast(L"That hotkey is unavailable. Your previous shortcut was kept.", true); return false; }
@@ -256,33 +268,36 @@ void setNumber(HWND edit, int n) { SetWindowTextW(edit, std::to_wstring(n).c_str
 void loadEditor() {
     if(profile().mode == 2) { loadMouseEditor(); return; }
     loadingEditor = true; editMods = 0; editHotkey = {};
-    int first = 100, hold = 20;
+    int first = profile().mode ? 0 : 100, hold = 20;
     if (!profile().mode) {
         int i = repeatIndex(selectedKey);
         if (i >= 0) { auto r = profile().repeats[i]; first = r.interval; hold = r.hold; editMods = r.mods; editHotkey = r.hotkey; }
-    } else if (selectedStep >= 0 && selectedStep < static_cast<int>(profile().steps.size())) {
-        auto s = profile().steps[selectedStep]; selectedKey = s.vk; first = s.delay; hold = s.hold; editMods = s.mods;
+    } else if (hasSequence() && selectedStep >= 0 && selectedStep < static_cast<int>(sequence().steps.size())) {
+        auto s = sequence().steps[selectedStep]; selectedKey = s.vk; first = s.delay; hold = s.hold; editMods = s.mods;
     } else hold = 30;
     setNumber(editInterval, first); setNumber(editHold, hold);
-    setNumber(editGap, profile().gap); setNumber(editLoops, profile().loops);
+    setNumber(editGap, hasSequence() ? sequence().gap : 500); setNumber(editLoops, hasSequence() ? sequence().loops : 1);
     loadingEditor = false; editorDirty = false; redraw();
 }
 void refreshProfiles() {
+    macroEditorOpen=false;
     SetWindowTextW(profileCombo,wide(profile().name).c_str());
     InvalidateRect(profileCombo,nullptr,FALSE);
 }
 bool saveSequenceOptions() {
-    bool ok = true; int gap = number(editGap, ok, 0, 3600000), loops = number(editLoops, ok, 0, 1000000);
-    if (!ok) { toast(L"Cycle gap: 0–3,600,000 ms. Loops: 0–1,000,000 (0 means forever).", true); return false; }
-    profile().gap = gap; profile().loops = loops; save(); return true;
+    if(!hasSequence() || !macroEditorOpen) return true;
+    bool ok = true; int gap = number(editGap, ok, 0, 7200000), loops = number(editLoops, ok, 0, 1000000);
+    if (!ok) { toast(L"Cycle gap: 0–7,200,000 ms. Loops: 0–1,000,000 (0 means forever).", true); return false; }
+    sequence().gap = gap; sequence().loops = loops; save(); return true;
 }
 bool applyEditor(bool announce = true) {
+    if(profile().mode==1 && !hasSequence()) { toast(L"Record a macro or create one manually first.",true); return false; }
     if (profile().mode == 2) return applyMouseEditor(announce);
     if (state.active) stop();
-    bool ok = true; int first = number(editInterval, ok, profile().mode ? 0 : 10, 3600000);
+    bool ok = true; int first = number(editInterval, ok, profile().mode ? 0 : 10, profile().mode ? 7200000 : 3600000);
     int hold = number(editHold, ok, 1, 3600000);
-    if (!ok || (!profile().mode && hold >= first)) { toast(L"Use a repeat interval of at least 10 ms and a shorter hold. Step delays may be zero.", true); return false; }
-    Profile next = profile();
+    if (!ok || (!profile().mode && hold >= first)) { toast(L"Use a repeat interval of at least 10 ms and a shorter hold. Time before a press may be zero.", true); return false; }
+    Profile next = profile(); int nextSelected=selectedStep;
     if (!next.mode) {
         int i = repeatIndex(selectedKey);
         Repeat rule{selectedKey, editMods, first, hold, true, editHotkey};
@@ -290,17 +305,18 @@ bool applyEditor(bool announce = true) {
         else next.repeats.push_back(rule);
     } else {
         Step step{selectedKey, editMods, hold, first};
-        if (selectedStep >= 0 && selectedStep < static_cast<int>(next.steps.size())) next.steps[selectedStep] = step;
-        else { next.steps.push_back(step); selectedStep = static_cast<int>(next.steps.size()) - 1; }
+        if (selectedStep >= 0 && selectedStep < static_cast<int>(selectedMacro(next)->steps.size())) selectedMacro(next)->steps[selectedStep] = step;
+        else { selectedMacro(next)->steps.push_back(step); nextSelected = static_cast<int>(selectedMacro(next)->steps.size()) - 1; }
     }
     if (!commitProfile(next)) return false;
-    editorDirty = false;
+    selectedStep=nextSelected; editorDirty = false;
     if (profile().mode) listScroll = std::max(0, selectedStep - 3);
     else listScroll = std::max(0, repeatIndex(selectedKey) - 3);
     if (announce && !saveFailed) toast(profile().mode ? L"Sequence step saved." : L"Repeat rule saved.");
     redraw(); return true;
 }
 void start(Hotkey trigger = {}) {
+    if(recorder.active()) { finishRecording(trigger); return; }
     if(engine) state=engine->snapshot();
     if (state.active) { stop(); return; }
     if (editorDirty && !applyEditor(false)) return;
@@ -310,8 +326,8 @@ void start(Hotkey trigger = {}) {
         if (!MonitorFromPoint(point,MONITOR_DEFAULTTONULL)) { toast(L"The fixed point is outside your current displays. Pick a new location.",true); return; }
     }
     if (!registerHotkeys(profile())) return;
-    if ((!profile().mode && std::none_of(profile().repeats.begin(), profile().repeats.end(), [](const Repeat& r) { return r.enabled; })) || (profile().mode == 1 && profile().steps.empty())) {
-        toast(L"Choose a keyboard key and add a repeat rule or a sequence step first.", true); return;
+    if ((!profile().mode && std::none_of(profile().repeats.begin(), profile().repeats.end(), [](const Repeat& r) { return r.enabled; })) || (profile().mode == 1 && (!hasSequence() || sequence().steps.empty()))) {
+        toast(L"Add a repeat rule, or choose a non-empty saved macro first.", true); return;
     }
     engine->start(profile(), trigger); syncTimer();
 }
@@ -350,6 +366,7 @@ void inputBox(Graphics& g, RectF rect, HWND edit, int id) {
 }
 #include "ui_mouse.hpp"
 #include "ui_profiles.hpp"
+#include "ui_macros.hpp"
 
 void buildKeyboard() {
     constexpr float pitch = 36, x = 44;
@@ -393,23 +410,29 @@ void drawKeyboardUI(Graphics& g) {
     text(g,L"CHOOSE A KEY",45,219,200,22,11,Muted,true);
     text(g,L"Click a key, then save its settings on the right.",300,218,580,23,12,Muted,false,false);
     for (const auto& k : keyboard) {
-        bool configured = !profile().mode ? repeatIndex(k.vk)>=0 : std::any_of(profile().steps.begin(),profile().steps.end(),[&](const Step& s){return s.vk==k.vk;});
+        bool configured = !profile().mode ? repeatIndex(k.vk)>=0 : std::any_of(profile().macros.begin(),profile().macros.end(),[&](const SequenceMacro& macro) {
+            if(macroEditorOpen && hasSequence() && &macro!=selectedMacro(profile())) return false;
+            return std::any_of(macro.steps.begin(),macro.steps.end(),[&](const Step& step) { auto keys=chord(step.vk,step.mods); return std::find(keys.begin(),keys.end(),k.vk)!=keys.end(); });
+        });
         bool active = std::find(state.keys.begin(),state.keys.end(),k.vk)!=state.keys.end();
-        bool selected = k.vk==selectedKey;
+        bool selected = k.vk==selectedKey && (!profile().mode || macroEditorOpen);
         Color fill = mix(Field,VioletDark,animated(11000+k.vk,configured ? 1.0f : 0.0f,.2));
         fill = mix(fill,Color(255,60,67,91),animated(1000+k.vk,hoverId==1000+k.vk ? 1.0f : 0.0f));
         float physical=feedbackAmount(k.vk);
         fill=mix(fill,Color(255,103,83,167),physical*.8f);
         Color stroke=mix(active ? Green : Border,Violet,animated(10000+k.vk,selected ? 1.0f : 0.0f));
         box(g,k.rect,fill,mix(stroke,Violet,physical),5);
+        drawAssignedOverlay(g,k.rect,animated(52000+k.vk,configured && !selected ? 1.0f : 0.0f,.18)*(1-physical*.85f));
         text(g,k.label,k.rect.X+1,k.rect.Y,k.rect.Width-2,k.rect.Height,k.label.size()>4 ? 9.0f : 11.0f,mix(configured ? Text : Muted,Text,physical),selected,true);
         if (configured) { SolidBrush b(alpha(active ? Green : Violet)); g.FillEllipse(&b,k.rect.GetRight()-7,k.rect.Y+3,3.0f,3.0f); }
         hit(k.rect,1000+k.vk,k.vk);
     }
+    if(profile().mode==1 && (!macroEditorOpen || !hasSequence() || recorder.active())) { drawMacroLibrary(g); return; }
     box(g,RectF(28,552,874,274),Surface,Border,14);
-    text(g,profile().mode ? L"Sequence steps" : L"Repeat rules",48,568,240,32,19,Text,true);
-    int count=profile().mode ? static_cast<int>(profile().steps.size()) : static_cast<int>(profile().repeats.size());
+    text(g,profile().mode ? wide(sequence().name) : L"Repeat rules",profile().mode ? 146.0f : 48.0f,568,profile().mode ? 308.0f : 240.0f,32,19,Text,true);
+    int count=profile().mode ? static_cast<int>(sequence().steps.size()) : static_cast<int>(profile().repeats.size());
     if (profile().mode) {
+        button(g,RectF(48,568,84,30),L"‹  Macros",BackToMacros); hit(RectF(142,568,310,30),RenameMacro);
         text(g,L"Cycle gap",473,568,90,30,11,Muted); text(g,L"ms",638,568,28,30,11,Muted);
         text(g,L"Loops",684,568,46,30,11,Muted); text(g,L"0 = ∞",821,568,60,30,11,Muted);
     } else text(g,L"Each enabled key repeats on its own clock.",370,568,505,30,12,Muted);
@@ -421,7 +444,7 @@ void drawKeyboardUI(Graphics& g) {
         listScroll=std::clamp(listScroll,0,std::max(0,count-4));
         for (int row=0;row<4 && listScroll+row<count;++row) {
             int i=listScroll+row; float y=625+row*43.0f; bool selected=false; std::wstring title,detail;
-            if (profile().mode) { const auto& s=profile().steps[i]; selected=i==selectedStep; title=std::to_wstring(i+1)+L".   "+chordName(s.vk,s.mods); detail=L"Hold "+std::to_wstring(s.hold)+L" ms    →    Wait "+std::to_wstring(s.delay)+L" ms"; }
+            if (profile().mode) { const auto& s=sequence().steps[i]; selected=i==selectedStep; title=std::to_wstring(i+1)+L".   "+chordName(s.vk,s.mods); detail=L"Wait "+std::to_wstring(s.delay)+L" ms  →  press  ·  hold "+std::to_wstring(s.hold)+L" ms"; }
             else { const auto& r=profile().repeats[i]; selected=r.vk==selectedKey; title=chordName(r.vk,r.mods); detail=L"Every "+std::to_wstring(r.interval)+L" ms   ·   Hold "+std::to_wstring(r.hold)+L" ms"; if(r.hotkey.vk) detail+=L"   ·   "+hotkeyName(r.hotkey); }
             RectF r(44,y,840,37); if(selected) box(g,r,Color(255,37,37,61),Color(0,0,0,0),7);
             hit(r,2000+i,i);
@@ -448,7 +471,7 @@ void drawKeyboardUI(Graphics& g) {
     text(g,keyName(selectedKey),953,257,175,44,27,Text,true);
     button(g,RectF(1140,263,89,33),L"Capture",CaptureKey);
     text(g,profile().mode ? (selectedStep>=0 ? L"Editing step "+std::to_wstring(selectedStep+1) : L"Add this key to your sequence.") : (repeatIndex(selectedKey)>=0 ? L"This key has a saved repeat rule." : L"Set up a new repeat rule."),954,304,275,26,12,Muted);
-    text(g,profile().mode ? L"Delay after step" : L"Repeat every",954,347,265,24,13,Text,true);
+    text(g,profile().mode ? L"Time before this press" : L"Repeat every",954,347,265,24,13,Text,true);
     inputBox(g,RectF(952,379,278,46),editInterval,20); text(g,L"ms",1182,381,35,42,13,Muted);
     text(g,L"Hold key for",954,447,265,24,13,Text,true);
     inputBox(g,RectF(952,479,278,46),editHold,21); text(g,L"ms",1182,481,35,42,13,Muted);
@@ -464,8 +487,8 @@ void drawKeyboardUI(Graphics& g) {
         button(g,RectF(953,668,236,36),hotkeyName(editHotkey),CapturePerKey);
         button(g,RectF(1195,668,34,36),L"×",ClearPerKey);
     } else {
-        text(g,L"Delay runs after this key is released.",954,638,275,24,12,Muted);
-        text(g,L"The cycle gap is added after the last step.",954,665,275,24,11,Muted);
+        text(g,L"Time is measured between press starts.",954,638,275,24,12,Muted);
+        text(g,L"Overlapping holds stay independent.",954,665,275,24,11,Muted);
     }
     button(g,RectF(953,731,276,42),profile().mode ? (selectedStep>=0 ? L"Save step changes" : L"+   Add sequence step") : (repeatIndex(selectedKey)>=0 ? L"Save key changes" : L"+   Add repeat key"),Apply,true);
     button(g,RectF(953,785,276,27),profile().mode ? (selectedStep>=0 ? L"+  Add another step" : L"Ready to add a step") : (repeatIndex(selectedKey)>=0 ? L"Remove this key" : L"Interval minimum: 10 ms"),profile().mode ? AddAnother : Remove,false,0,profile().mode ? selectedStep>=0 : repeatIndex(selectedKey)>=0);
@@ -478,21 +501,21 @@ void draw(Graphics& g) {
     g.TranslateTransform(offsetX, offsetY); g.ScaleTransform(scale,scale);
     box(g,RectF(30,32,44,44),Violet,Color(0,0,0,0),12); text(g,L"K",30,30,44,46,28,Bg,true,true);
     text(g,L"Keyflow",90,26,260,41,29,Text,true); text(g,L"Your keys. Your timing.",92,68,340,23,13,Muted);
-    Color status = state.active ? (state.paused ? Violet : Green) : Muted;
+    Color status = recorder.active() ? Red : state.active ? (state.paused ? Violet : Green) : Muted;
     box(g,RectF(615,42,188,34),Surface,Border,17);
     SolidBrush dot(status); g.FillEllipse(&dot,630,55,8,8);
-    text(g,state.active ? (state.paused ? L"Paused in editor" : L"Running") : L"Ready when you are",647,42,145,34,12,status,true);
-    button(g,RectF(1071,40,77,36),L"+ New",NewProfile);
-    button(g,RectF(1158,40,94,36),L"Profile  ···",MoreMenu);
+    text(g,recorder.active() ? L"Recording" : state.active ? (state.paused ? L"Paused in editor" : L"Running") : L"Ready when you are",647,42,145,34,12,status,true);
+    button(g,RectF(1071,40,77,36),L"+ New",NewProfile,false,0,!recorder.active());
+    button(g,RectF(1158,40,94,36),L"Profile  ···",MoreMenu,false,0,!recorder.active());
     box(g,RectF(28,116,514,50),Surface,Border,12);
     tabPosition.to(32+profile().mode*168.0f,frameNow,.24);
     box(g,RectF(tweenValue(tabPosition),120,170,42),VioletDark,Color(0,0,0,0),9);
     text(g,L"Repeat keys",34,120,166,42,13,profile().mode==0 ? Text : Muted,true,true); hit(RectF(32,120,168,42),TabRepeat);
     text(g,L"Sequence macro",202,120,166,42,13,profile().mode==1 ? Text : Muted,true,true); hit(RectF(200,120,168,42),TabSequence);
     text(g,L"Mouse clicker",370,120,166,42,13,profile().mode==2 ? Text : Muted,true,true); hit(RectF(368,120,170,42),TabMouse);
-    button(g,RectF(627,116,275,50),L"Toggle:  " + hotkeyName(profile().toggle),ToggleGlobal);
-    button(g,RectF(930,116,322,50),state.active ? L"■   Stop all" : L"▶   Start " + std::wstring(profile().mode==2 ? L"clicking" : (profile().mode==1 ? L"sequence" : L"repeat keys")),StartStop,!state.active);
-    button(g,RectF(930,174,322,26),L"Emergency stop:  "+hotkeyName(document.emergency),ToggleEmergency);
+    button(g,RectF(627,116,275,50),L"Toggle:  " + hotkeyName(profile().toggle),ToggleGlobal,false,0,!recorder.active());
+    button(g,RectF(930,116,322,50),recorder.active() ? L"■   Stop & save recording" : state.active ? L"■   Stop all" : L"▶   Start " + std::wstring(profile().mode==2 ? L"clicking" : (profile().mode==1 ? L"sequence" : L"repeat keys")),StartStop,!state.active);
+    button(g,RectF(930,174,322,26),L"Emergency stop:  "+hotkeyName(document.emergency),ToggleEmergency,false,0,!recorder.active());
     text(g,L"Global shortcut works while another app is focused.",408,172,500,22,11,Muted);
     uiOpacity = tweenValue(entrance)*tweenValue(contentFade);
     if(profile().mode==2) drawMouseUI(g); else drawKeyboardUI(g);
@@ -532,8 +555,9 @@ void updateControlVisibility() {
         if(h && styledVisible!=visible) ShowWindow(h,visible ? SW_SHOW : SW_HIDE);
     };
     show(profileCombo,headerReady);
-    show(editInterval,bodyReady); show(editHold,bodyReady);
-    show(editGap,bodyReady && profile().mode==1); show(editLoops,bodyReady && profile().mode==1);
+    bool editing=profile().mode!=1 || (macroEditorOpen && hasSequence() && !recorder.active());
+    show(editInterval,bodyReady && editing); show(editHold,bodyReady && editing);
+    show(editGap,bodyReady && profile().mode==1 && macroEditorOpen && hasSequence() && !recorder.active()); show(editLoops,bodyReady && profile().mode==1 && macroEditorOpen && hasSequence() && !recorder.active());
     for(auto h:{editMouseGap,editMouseLimit,editMouseDelay}) show(h,bodyReady && profile().mode==2);
 }
 void layout() {
@@ -601,6 +625,7 @@ void cancelCapture() {
     KillTimer(window,3); registerHotkeys(profile()); layout();
 }
 void beginCapture(int target) {
+    if(recorder.active()) return;
     stop(); unregisterHotkeys(); capture=Capture{}; capture.target=target;
     capture.hook=SetWindowsHookExW(WH_KEYBOARD_LL,captureHook,instance,0);
     if(!capture.hook) { capture=Capture{}; registerHotkeys(profile()); toast(L"Could not capture keyboard input. Try choosing a key on the keyboard above.",true); return; }
@@ -611,6 +636,7 @@ void finishCapture() {
     int target=capture.target; auto key=capture.key; cancelCapture();
     if(key.vk==VK_ESCAPE) { toast(L"Key capture cancelled."); return; }
     if(target==1) {
+        if(profile().mode==1 && macroEditorOpen && hasSequence()) { selectedKey=key.vk; editorDirty=true; redraw(); return; }
         if(!stashEditor()) return; selectedKey=key.vk; selectedStep=-1; loadEditor(); return;
     }
     if(!validHotkey(key)) { toast(L"Choose a key other than F12, with optional modifiers.",true); return; }
@@ -624,9 +650,9 @@ LRESULT CALLBACK nameProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
     auto* d=reinterpret_cast<NameDialog*>(GetWindowLongPtrW(hwnd,GWLP_USERDATA));
     if(msg==WM_CREATE) {
         d=static_cast<NameDialog*>(reinterpret_cast<CREATESTRUCTW*>(l)->lpCreateParams); d->hwnd=hwnd; SetWindowLongPtrW(hwnd,GWLP_USERDATA,reinterpret_cast<LONG_PTR>(d));
-        CreateWindowW(L"STATIC",L"Profile name",WS_CHILD|WS_VISIBLE,22,19,330,24,hwnd,nullptr,instance,nullptr);
+        CreateWindowW(L"STATIC",L"Name",WS_CHILD|WS_VISIBLE,22,19,330,24,hwnd,nullptr,instance,nullptr);
         d->edit=CreateWindowExW(0,L"EDIT",d->initial.c_str(),WS_CHILD|WS_VISIBLE|WS_TABSTOP|ES_AUTOHSCROLL,28,56,338,25,hwnd,reinterpret_cast<HMENU>(10),instance,nullptr);
-        CreateWindowW(L"BUTTON",L"Save profile",WS_CHILD|WS_VISIBLE|WS_TABSTOP|BS_OWNERDRAW,210,108,162,35,hwnd,reinterpret_cast<HMENU>(IDOK),instance,nullptr);
+        CreateWindowW(L"BUTTON",L"Save",WS_CHILD|WS_VISIBLE|WS_TABSTOP|BS_OWNERDRAW,210,108,162,35,hwnd,reinterpret_cast<HMENU>(IDOK),instance,nullptr);
         CreateWindowW(L"BUTTON",L"Cancel",WS_CHILD|WS_VISIBLE|WS_TABSTOP|BS_OWNERDRAW,104,108,96,35,hwnd,reinterpret_cast<HMENU>(IDCANCEL),instance,nullptr);
         d->font=CreateFontW(-15,0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,CLEARTYPE_QUALITY,DEFAULT_PITCH,L"Segoe UI");
         for(HWND child=GetWindow(hwnd,GW_CHILD);child;child=GetWindow(child,GW_HWNDNEXT)) SendMessageW(child,WM_SETFONT,reinterpret_cast<WPARAM>(d->font),TRUE);
@@ -646,7 +672,7 @@ LRESULT CALLBACK nameProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
             g.Clear(Surface); bool primary=item->CtlID==IDOK,down=(item->itemState&ODS_SELECTED)!=0;
             Color fill=primary ? (down ? Color(255,145,124,235) : Violet) : (down ? Color(255,42,52,70) : Field);
             box(g,RectF(.5f,.5f,r.Width-1,r.Height-1),fill,(item->itemState&ODS_FOCUS) ? Violet : (primary ? Violet : Border),7);
-            text(g,primary ? L"Save profile" : L"Cancel",0,0,r.Width,r.Height,13,primary ? Bg : Text,true,true); return TRUE;
+            text(g,primary ? L"Save" : L"Cancel",0,0,r.Width,r.Height,13,primary ? Bg : Text,true,true); return TRUE;
         }
     }
     if(msg==WM_DESTROY && d && d->font) { DeleteObject(d->font); d->font=nullptr; }
@@ -678,6 +704,8 @@ bool askName(const std::wstring& title,const std::wstring& initial,std::string& 
     }
     EnableWindow(window,TRUE); SetForegroundWindow(window); if(d.accepted) name=utf8(d.result); return d.accepted;
 }
+#include "macro_actions.hpp"
+
 void newProfile(bool duplicate=false) {
     if(!stashEditor()) return;
     if(document.profiles.size()>=100) { toast(L"Maximum of 100 profiles reached.",true); return; }
@@ -710,6 +738,7 @@ void importProfile() {
     state=Snapshot{}; contentFade.restart(0,1,motionNow(),.2); updateControlVisibility(); selectedStep=-1; listScroll=0; refreshProfiles(); registerHotkeys(profile()); loadEditor(); layout(); save(); toast(L"Profile imported. Playback is stopped.");
 }
 void showMenu() {
+    if(recorder.active()) return;
     if(capture.target || pickingPoint || profilePopupOpen) return;
     stop();
     std::vector<ProfileMenuRow> rows;
@@ -735,9 +764,9 @@ void showMenu() {
     if(choice==10) { document.reactive=!document.reactive; refreshInputRegistration(); save(); redraw(); }
     if(choice==7) { document.animations=!document.animations; save(); redraw(); }
     if(choice==6) MessageBoxW(window,
-        L"KEYFLOW 1.0  •  Keyboard and mouse automation\nReactive UI build 3\n\n"
+        L"KEYFLOW 1.0  •  Keyboard and mouse automation\nMacro recorder build 4\n\n"
         L"REPEAT KEYS\nClick a keyboard key, set its repeat interval and hold duration, then Add / Save. Each enabled key runs independently. Optional per-key hotkeys toggle individual rules.\n\n"
-        L"SEQUENCE MACRO\nAdd keys in order. A step presses its key, holds it, releases it, then waits its delay. Cycle gap is added after the last step. Loops = 0 repeats forever. Arrows reorder steps.\n\n"
+        L"SEQUENCE MACROS\nRecord a new macro, type the keys you want, then Stop & save (or use the toggle shortcut). Each recording is saved separately. Create manually opens the same editor. Click a saved macro to edit its keys, holds, modifiers and milliseconds before each press. Time is measured between press starts, so overlapping holds are preserved. Cycle gap follows the final key release; Loops = 0 repeats forever. Back to Macros returns to your saved list.\n\n"
         L"MOUSE CLICKER\nChoose left, right, or middle; single or double clicks; interval, hold, pair gap, action limit, and start delay. Use the cursor or pick a fixed point. Zero actions repeats until stopped. A double pair counts as one action.\n\n"
         L"CONTROLS\nClick Toggle or Emergency stop to remap either shortcut. Defaults: F6 toggles playback; Ctrl+Shift+F10 stops everything. The emergency shortcut applies to every profile. F12 is reserved by Windows. Capture selects physical keys, including F13–F24 and media keys. The laptop Fn key is usually handled by hardware and cannot be captured.\n\n"
         L"LIVE FEEDBACK\nPhysical keys and mouse buttons light up while Keyflow is visible. Turn Live input feedback off in the profile menu. Only current press states are held in memory; no text or input history is recorded.\n\n"
@@ -748,6 +777,7 @@ void showMenu() {
 }
 
 void showProfileSwitcher() {
+    if(recorder.active()) return;
     if(capture.target || pickingPoint || profilePopupOpen) return;
     std::vector<ProfileMenuRow> rows; rows.reserve(document.profiles.size());
     for(size_t i=0;i<document.profiles.size();++i) {
@@ -762,10 +792,20 @@ void showProfileSwitcher() {
 }
 
 void action(int id,int value) {
+    if(recorder.active()) {
+        if(id==RecordMacro || id==StartStop || id==StopAll) finishRecording();
+        if(id==CancelRecording) cancelRecording();
+        return;
+    }
+    if(id>=8000 && id<8100) { openMacro(value); return; }
+    if(id>=8200 && id<8300) { openMacro(value); start(); return; }
+    if(id>=8400 && id<8500) { deleteMacro(value); return; }
     if(capture.target) return;
     if(pickingPoint) { cancelPointPick(); toast(L"Point selection cancelled."); return; }
     if(id>=MouseLeft && id<=MousePreset25) { mouseAction(id); return; }
     if(id>=1000 && id<2000) {
+        if(profile().mode==1 && !macroEditorOpen) { toast(L"Open a saved macro or create one first."); return; }
+        if(profile().mode==1) { stop(); selectedKey=value; editorDirty=true; redraw(); return; }
         if(!stashEditor()) return; stop(); selectedKey=value; selectedStep=-1; loadEditor(); return;
     }
     if(id>=2000 && id<2500) {
@@ -776,11 +816,12 @@ void action(int id,int value) {
     if(id>=3000 && id<3500) { stop(); profile().repeats[value].enabled=!profile().repeats[value].enabled; save(); redraw(); return; }
     if(id>=4000 && id<5500) {
         if(!stashEditor()) return; stop(); int dest=value+(id>=5000 ? 1 : -1);
-        std::swap(profile().steps[value],profile().steps[dest]); selectedStep=dest; listScroll=std::clamp(dest-2,0,std::max(0,static_cast<int>(profile().steps.size())-4));
+        Profile next=profile(); auto& steps=selectedMacro(next)->steps; std::swap(steps[value],steps[dest]);
+        if(!commitProfile(next)) return; selectedStep=dest; listScroll=std::clamp(dest-2,0,std::max(0,static_cast<int>(sequence().steps.size())-4));
         save(); loadEditor(); return;
     }
     if(id>=6000 && id<6500) {
-        stop(); if(profile().mode) { profile().steps.erase(profile().steps.begin()+value); selectedStep=-1; }
+        stop(); if(profile().mode) { Profile next=profile(); auto& steps=selectedMacro(next)->steps; steps.erase(steps.begin()+value); if(!commitProfile(next)) return; selectedStep=-1; }
         else profile().repeats.erase(profile().repeats.begin()+value);
         registerHotkeys(profile()); save(); loadEditor(); return;
     }
@@ -789,9 +830,15 @@ void action(int id,int value) {
         int mode=id==TabMouse ? 2 : (id==TabSequence ? 1 : 0);
         if(profile().mode==mode) return;
         if(!stashEditor()) return; if(profile().mode==1 && !saveSequenceOptions()) return; stop();
-        profile().mode=mode; state=Snapshot{}; selectedStep=-1; listScroll=0;
+        macroEditorOpen=false; profile().mode=mode; state=Snapshot{}; selectedStep=-1; listScroll=0;
         contentFade.restart(0,1,motionNow(),.2); updateControlVisibility(); loadEditor(); layout(); save(); break;
     }
+    case RecordMacro: beginRecording(); break;
+    case NewManualMacro: createManualMacro(); break;
+    case BackToMacros:
+        if(!stashEditor() || !saveSequenceOptions()) return;
+        macroEditorOpen=false; selectedStep=-1; listScroll=0; loadEditor(); layout(); break;
+    case RenameMacro: renameMacro(); break;
     case ToggleGlobal: beginCapture(2); break;
     case ToggleEmergency: beginCapture(4); break;
     case StartStop: start(); break;
@@ -864,9 +911,11 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
     case WM_LBUTTONUP: pressedId=0; if(GetCapture()==hwnd) ReleaseCapture(); redraw(); return 0;
     case WM_CAPTURECHANGED: pressedId=0; redraw(); return 0;
     case WM_MOUSEWHEEL: {
+        if(profile().mode==2) return 0;
         POINT p{GET_X_LPARAM(l),GET_Y_LPARAM(l)}; ScreenToClient(hwnd,&p);
         float x=(p.x-offsetX)/scale,y=(p.y-offsetY)/scale;
-        if(RectF(28,552,874,274).Contains(x,y)) { int count=profile().mode ? static_cast<int>(profile().steps.size()) : static_cast<int>(profile().repeats.size()); listScroll=std::clamp(listScroll-(GET_WHEEL_DELTA_WPARAM(w)>0 ? 1 : -1),0,std::max(0,count-4)); redraw(); } return 0;
+        if(profile().mode==1 && !macroEditorOpen && RectF(28,552,874,274).Contains(x,y)) { macroListScroll=std::clamp(macroListScroll-(GET_WHEEL_DELTA_WPARAM(w)>0 ? 1 : -1),0,std::max(0,static_cast<int>(profile().macros.size())-4)); redraw(); return 0; }
+        if(RectF(28,552,874,274).Contains(x,y)) { int count=profile().mode ? static_cast<int>(sequence().steps.size()) : static_cast<int>(profile().repeats.size()); listScroll=std::clamp(listScroll-(GET_WHEEL_DELTA_WPARAM(w)>0 ? 1 : -1),0,std::max(0,count-4)); redraw(); } return 0;
     }
     case WM_COMMAND: {
         int id=LOWORD(w),event=HIWORD(w);
@@ -876,9 +925,10 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
         return 0;
     }
     case WM_HOTKEY:
+        if(recorder.active()) { if(w==1) finishRecording(profile().toggle); else if(w==2) finishRecording(document.emergency); return 0; }
         if(!engine || capture.target) return 0;
         if(w==3 && pickingPoint) { cancelPointPick(); toast(L"Point selection cancelled."); }
-        else if(w==2) { if(pickingPoint) cancelPointPick(); stop(); toast(L"All input stopped."); }
+        else if(w==2) { if(recorder.active()) finishRecording(document.emergency); if(pickingPoint) cancelPointPick(); stop(); toast(L"All input stopped."); }
         else if(w==1) { if(pickingPoint) cancelPointPick(); else start(profile().toggle); }
         else if(w>=100 && w<100+profile().repeats.size()) {
             if(!stashEditor()) return 0;
@@ -902,6 +952,10 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
         if(w==1 && engine) syncTimer();
         if(w==6) { KillTimer(hwnd,6); toastFade.to(0,motionNow(),.22); redraw(); }
         if(w==7) tickPointPick();
+        if(w==8 && recorder.active()) {
+            if(static_cast<Time>(GetTickCount64())-recorder.started()>=3600000 || recorder.needsStop()) finishRecording();
+            else if(!IsIconic(hwnd)) redraw();
+        }
         if(w==3) { cancelCapture(); toast(L"Capture timed out. Click Capture to try again."); }
         return 0;
     case WM_ACTIVATEAPP: if(engine) engine->wake(); return 0;
@@ -911,12 +965,14 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
         if(engine) engine->wake(); return 0;
     case WM_KEYDOWN: if(w==VK_ESCAPE) { if(capture.target) cancelCapture(); else if(engine) stop(); } return 0;
     case CaptureDone: if(capture.target) finishCapture(); return 0;
+    case RecordingFull: if(recorder.active() && w==recordingGeneration) finishRecording(); return 0;
     case EngineError:
         syncTimer(); toast(L"Windows blocked generated input. Check the target app's privilege level or input restrictions.",true); return 0;
-    case WM_QUERYENDSESSION: if(engine) stop(); save(); return TRUE;
+    case WM_QUERYENDSESSION: if(recorder.active()) finishRecording(); if(engine) stop(); save(); return TRUE;
     case WM_CLOSE:
         if(closing) return 0; closing=true;
         cancelProfilePopup();
+        if(recorder.active()) finishRecording();
         if(capture.target) cancelCapture(); if(pickingPoint) cancelPointPick(false); stop();
         // Last saved rules are retained if an unfinished editor value is invalid.
         if(editorDirty) applyEditor(false);

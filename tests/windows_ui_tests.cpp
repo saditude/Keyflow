@@ -142,6 +142,48 @@ void checkShortcutBindings(HWND owner) {
 }
 }
 
+namespace {
+void checkMacroWorkflow(HWND owner) {
+    wchar_t temporary[MAX_PATH]{}; assert(GetTempPathW(MAX_PATH,temporary));
+    configPath=std::wstring(temporary)+L"Keyflow-macros-ui-"+std::to_wstring(GetCurrentProcessId())+L".kfp";
+    document.animations=false; document.reactive=false; profile().mode=1; profile().macros.clear(); profile().activeMacro=-1;
+    macroEditorOpen=false; editorDirty=false; selectedStep=-1; loadEditor(); layout();
+    assert(!IsWindowVisible(editInterval));
+    action(RecordMacro,0); assert(recorder.active() && rawInputReady && !IsWindowEnabled(profileCombo));
+    ShowWindow(owner,SW_MINIMIZE); assert(recorder.active() && rawInputReady);
+    auto press=[&](int key,bool down,Time time) {
+        RAWINPUT packet{}; packet.header.dwType=RIM_TYPEKEYBOARD; packet.data.keyboard.VKey=static_cast<USHORT>(key);
+        packet.data.keyboard.Flags=down ? 0 : RI_KEY_BREAK;
+        return processRecordingPacket(packet,time);
+    };
+    Time start=recorder.started();
+    assert(press('A',true,start+10)); assert(press('B',true,start+25));
+    assert(press('A',false,start+55)); assert(press('B',false,start+100));
+    assert(!press(profile().toggle.vk,true,start+110));
+    SendMessageW(owner,WM_HOTKEY,1,0);
+    ShowWindow(owner,SW_RESTORE); layout();
+    assert(!recorder.active() && profile().macros.size()==1 && macroEditorOpen && IsWindowEnabled(profileCombo));
+    assert(sequence().steps.size()==2 && sequence().steps[0].hold==45 && sequence().steps[1].delay==15 && sequence().steps[1].hold==75);
+    assert(IsWindowVisible(editInterval)); action(BackToMacros,0); assert(!macroEditorOpen && !IsWindowVisible(editInterval));
+    action(NewManualMacro,0); assert(macroEditorOpen && profile().macros.size()==2 && profile().activeMacro==1);
+    action(1000+'C','C'); setNumber(editInterval,40); setNumber(editHold,25); editMods=Shift; editorDirty=true; action(Apply,0);
+    assert(sequence().steps.size()==1 && sequence().steps[0].vk=='C' && sequence().steps[0].delay==40 && sequence().steps[0].mods==Shift);
+    assert(profile().macros[0].steps[1].delay==15);
+    action(BackToMacros,0); action(RecordMacro,0); start=recorder.started();
+    assert(press('X',true,start+1)); assert(press('X',false,start+31)); action(RecordMacro,0);
+    assert(profile().macros.size()==3 && profile().macros[2].steps.size()==1 && profile().macros[2].steps[0].hold==30);
+    action(BackToMacros,0); action(RecordMacro,0); start=recorder.started(); assert(press('Z',true,start+1)); action(CancelRecording,0);
+    assert(!recorder.active() && profile().macros.size()==3);
+    openMacro(0); selectedStep=1; loadEditor(); action(1000+'Q','Q'); setNumber(editInterval,77); setNumber(editHold,88); editorDirty=true; action(Apply,0);
+    setNumber(editGap,1234); setNumber(editLoops,2); assert(saveSequenceOptions());
+    assert(profile().macros[0].steps.size()==2 && profile().macros[0].steps[1].vk=='Q' && profile().macros[0].steps[1].delay==77 && profile().macros[0].steps[1].hold==88 && profile().macros[0].gap==1234 && profile().macros[0].loops==2);
+    assert(profile().macros[1].steps[0].delay==40 && profile().macros[1].steps[0].mods==Shift);
+    std::string saved,error; Document decoded; assert(readFile(configPath,saved) && parse(saved,decoded,error));
+    assert(decoded.profiles[0].macros.size()==3 && decoded.profiles[0].macros[0].steps[1].delay==77 && decoded.profiles[0].macros[1].steps[0].delay==40);
+    assert(saved.rfind("KEYFLOW 4\n",0)==0); unregisterHotkeys(); refreshInputRegistration(true); assert(DeleteFileW(configPath.c_str()));
+}
+}
+
 int main() {
     instance=GetModuleHandleW(nullptr); SetProcessDPIAware();
     ULONG_PTR gdip=0; GdiplusStartupInput startup;
@@ -171,7 +213,7 @@ int main() {
         int expected=scenario==0 ? 2 : scenario==1 ? 1 : scenario==4 ? 199 : scenario==7 ? 3 : 0;
         assert(choice==expected);
     }
-    checkSelectorPainting(owner); checkRawFeedback(owner); checkShortcutBindings(owner);
+    checkSelectorPainting(owner); checkRawFeedback(owner); checkShortcutBindings(owner); checkMacroWorkflow(owner);
     DestroyWindow(owner); fontCache.clear(); fontFamily.reset();
     if(backDC) { SelectObject(backDC,backOriginal); if(backBitmap) DeleteObject(backBitmap); DeleteDC(backDC); }
     if(editFont) DeleteObject(editFont); DeleteObject(fieldBrush); DeleteObject(surfaceBrush); GdiplusShutdown(gdip);

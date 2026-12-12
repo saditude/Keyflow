@@ -23,15 +23,39 @@ struct Repeat {
     int vk = 0; unsigned mods = 0; int interval = 100, hold = 20;
     bool enabled = true; Hotkey hotkey;
 };
-struct Step { int vk = 0; unsigned mods = 0; int hold = 30, delay = 100; };
+// delay is the wait before this press, measured from the previous press start.
+struct Step { int vk = 0; unsigned mods = 0; int hold = 30, delay = 0; };
+struct SequenceMacro {
+    std::string name = "Macro 1";
+    int gap = 500, loops = 1;
+    std::vector<Step> steps;
+};
+inline Time macroDuration(const SequenceMacro& macro) {
+    Time onset = 0, end = 0;
+    for (const auto& step : macro.steps) { onset += step.delay; end = std::max(end,onset+step.hold); }
+    return end;
+}
+inline SequenceMacro legacyMacro(std::string name,const std::vector<Step>& steps,int gap,int loops) {
+    SequenceMacro result; result.name=std::move(name); result.gap=gap; result.loops=loops;
+    Time before=0;
+    for (auto step:steps) { int after=step.delay; step.delay=static_cast<int>(std::clamp<Time>(before,-1,7200001)); result.steps.push_back(step); before=static_cast<Time>(step.hold)+after; }
+    if (!steps.empty()) result.gap+=steps.back().delay;
+    return result;
+}
 struct Profile {
     std::string name = "Default";
     Hotkey toggle{0, 0x75}; // F6
-    int mode = 0, gap = 500, loops = 0;
+    int mode = 0, activeMacro = -1;
     std::vector<Repeat> repeats;
-    std::vector<Step> steps;
+    std::vector<SequenceMacro> macros;
     MouseSettings mouse;
 };
+inline SequenceMacro* selectedMacro(Profile& p) {
+    return p.activeMacro>=0 && p.activeMacro<static_cast<int>(p.macros.size()) ? &p.macros[p.activeMacro] : nullptr;
+}
+inline const SequenceMacro* selectedMacro(const Profile& p) {
+    return p.activeMacro>=0 && p.activeMacro<static_cast<int>(p.macros.size()) ? &p.macros[p.activeMacro] : nullptr;
+}
 struct Document {
     int active = 0;
     std::vector<Profile> profiles{Profile{}};
@@ -57,9 +81,9 @@ inline bool validHotkey(Hotkey h, bool optional = false) {
 inline std::string validate(const Profile& p, Hotkey emergency = DefaultEmergency) {
     if (p.name.empty() || p.name.size() > 120 || p.name.find_first_of("\r\n\0", 0, 3) != std::string::npos) return "Profile names must contain 1 to 120 bytes and no line breaks.";
     if (!validHotkey(p.toggle)) return "Choose a valid toggle hotkey. F12 is reserved by Windows; choose F1 to F11 or F13 to F24.";
-    if (p.mode < 0 || p.mode > 2 || p.gap < 0 || p.gap > 3600000 || p.loops < 0 || p.loops > 1000000) return "Invalid playback settings.";
+    if (p.mode < 0 || p.mode > 2 || p.macros.size()>100 || (p.macros.empty() ? p.activeMacro!=-1 : (p.activeMacro<0 || p.activeMacro>=static_cast<int>(p.macros.size())))) return "Invalid playback settings.";
     auto mouseError = validateMouse(p.mouse); if (!mouseError.empty()) return mouseError;
-    if (p.repeats.size() > 200 || p.steps.size() > 500) return "A profile supports up to 200 repeat keys and 500 sequence steps.";
+    if (p.repeats.size() > 200) return "A profile supports up to 200 repeat keys.";
     if (!validHotkey(emergency)) return "Choose a valid emergency stop hotkey. F12 is reserved by Windows.";
     std::vector<Hotkey> hotkeys{p.toggle, emergency};
     if (p.toggle == emergency) return "The toggle hotkey conflicts with the emergency stop shortcut.";
@@ -80,15 +104,26 @@ inline std::string validate(const Profile& p, Hotkey emergency = DefaultEmergenc
         return false;
     };
     for (const auto& r : p.repeats) if (conflicts(r.vk, r.mods)) return "An output key is also used as a control hotkey. Remap that hotkey first.";
-    for (const auto& s : p.steps) {
-        if (!validKey(s.vk) || s.mods > 15 || s.hold < 1 || s.hold > 3600000 || s.delay < 0 || s.delay > 3600000) return "Step hold must be 1 to 3,600,000 ms; delay must be 0 to 3,600,000 ms.";
-        if (conflicts(s.vk, s.mods)) return "A sequence output key is also used as a control hotkey. Remap that hotkey first.";
+    for (const auto& macro : p.macros) {
+        if (macro.name.empty() || macro.name.size()>120 || macro.name.find_first_of("\r\n\0",0,3)!=std::string::npos) return "Macro names must contain 1 to 120 bytes and no line breaks.";
+        if (macro.steps.size()>500 || macro.gap<0 || macro.gap>7200000 || macro.loops<0 || macro.loops>1000000) return "A macro supports 500 presses, a 0–7,200,000 ms cycle gap and 0–1,000,000 loops.";
+        Time onset=0; std::map<int,Time> heldUntil;
+        for (const auto& step : macro.steps) {
+            if (!validKey(step.vk) || step.mods>15 || step.hold<1 || step.hold>3600000 || step.delay<0 || step.delay>7200000) return "Hold: 1–3,600,000 ms. Time before a press: 0–7,200,000 ms.";
+            if (conflicts(step.vk,step.mods)) return "A macro output key is used by a control shortcut. Remap the shortcut or edit that press.";
+            onset+=step.delay;
+            if (heldUntil[step.vk]>onset) return "The same key is pressed again before its previous hold ends. Shorten the hold or increase the time before the next press.";
+            heldUntil[step.vk]=onset+step.hold;
+        }
     }
     return {};
 }
 inline std::string validateEmergency(const Document& doc, Hotkey emergency) {
     if (!validHotkey(emergency)) return "Choose a valid emergency stop hotkey. F12 is reserved by Windows.";
+    std::size_t presses=0;
     for (const auto& p : doc.profiles) {
+        for (const auto& macro:p.macros) presses+=macro.steps.size();
+        if (presses>50000) return "At most 50,000 macro presses can be saved across profiles.";
         auto error = validate(p, emergency);
         if (!error.empty()) return "Profile \"" + p.name + "\": " + error;
     }
@@ -99,12 +134,14 @@ inline std::string validateEmergency(const Document& doc, Hotkey emergency) {
 // The owner supplies a monotonic millisecond clock and delivers returned events.
 class Scheduler {
     struct Running { Repeat rule; bool holding = false; Time due = 0; Time nextPress = 0; };
+    struct HeldStep { Step step; Time due; };
     std::map<int, Running> running_;
     std::map<int, int> references_;
     std::vector<Step> sequence_;
-    bool sequenceActive_ = false, sequenceHolding_ = false, paused_ = false;
+    std::vector<HeldStep> heldSteps_;
+    bool sequenceActive_ = false, paused_ = false;
     int position_ = 0, completed_ = 0, loopLimit_ = 0, gap_ = 0;
-    Time sequenceDue_ = Never;
+    Time sequenceDue_ = Never, remaining_ = 0;
     std::uint64_t count_ = 0;
     std::vector<KeyEvent> output_;
     void acquire(int vk, unsigned mods) {
@@ -118,15 +155,11 @@ class Scheduler {
             if (ref != references_.end() && --ref->second == 0) { output_.push_back({*it, false}); references_.erase(ref); }
         }
     }
-    void advanceSequence(Time now) {
-        int delay = sequence_[position_].delay;
-        sequenceHolding_ = false;
-        if (++position_ == static_cast<int>(sequence_.size())) {
-            position_ = 0; ++completed_;
-            if (loopLimit_ && completed_ >= loopLimit_) { sequenceActive_ = false; sequenceDue_ = Never; return; }
-            delay += gap_;
-        }
-        sequenceDue_ = now + delay;
+    void completeLoop(Time now) {
+        if (!sequenceActive_ || position_!=static_cast<int>(sequence_.size()) || !heldSteps_.empty()) return;
+        ++completed_;
+        if (loopLimit_ && completed_>=loopLimit_) { sequenceActive_=false; sequenceDue_=Never; return; }
+        position_=0; sequenceDue_=now+gap_+sequence_[0].delay;
     }
 public:
     bool active() const { return sequenceActive_ || !running_.empty(); }
@@ -137,126 +170,152 @@ public:
     std::uint64_t count() const { return count_; }
     std::vector<KeyEvent> drain() { std::vector<KeyEvent> out; out.swap(output_); return out; }
     void stop() {
-        // Release non-modifiers before modifiers, including shared modifiers.
         for (const auto& item : references_) if (!isModifier(item.first)) output_.push_back({item.first, false});
         for (const auto& item : references_) if (isModifier(item.first)) output_.push_back({item.first, false});
-        references_.clear(); running_.clear(); sequence_.clear();
-        sequenceActive_ = sequenceHolding_ = paused_ = false; sequenceDue_ = Never;
+        references_.clear(); running_.clear(); sequence_.clear(); heldSteps_.clear();
+        sequenceActive_=paused_=false; sequenceDue_=Never; remaining_=0;
     }
     void startRepeats(const std::vector<Repeat>& rules, Time now) {
-        stop(); count_ = 0; completed_ = 0;
-        for (const auto& r : rules) if (r.enabled) running_[r.vk] = {r, false, now, now};
+        stop(); count_=0; completed_=0;
+        for (const auto& r : rules) if (r.enabled) running_[r.vk]={r,false,now,now};
     }
     void toggleRepeat(const Repeat& r, Time now) {
         if (sequenceActive_) stop();
-        auto it = running_.find(r.vk);
-        if (it != running_.end()) {
-            if (it->second.holding) release(r.vk, r.mods);
-            running_.erase(it);
-        } else {
-            if (!active()) { count_ = 0; paused_ = false; }
-            running_[r.vk] = {r, false, now, now};
-        }
+        auto it=running_.find(r.vk);
+        if (it!=running_.end()) { if(it->second.holding) release(r.vk,r.mods); running_.erase(it); }
+        else { if(!active()) { count_=0; paused_=false; } running_[r.vk]={r,false,now,now}; }
     }
     void startSequence(const Profile& p, Time now) {
-        stop(); count_ = 0; completed_ = 0; position_ = 0;
-        sequence_ = p.steps; gap_ = p.gap; loopLimit_ = p.loops;
-        sequenceActive_ = !sequence_.empty(); sequenceDue_ = sequenceActive_ ? now : Never;
+        stop(); count_=0; completed_=0; position_=0;
+        const auto* macro=selectedMacro(p); if(!macro || macro->steps.empty()) return;
+        sequence_=macro->steps; gap_=macro->gap; loopLimit_=macro->loops;
+        sequenceActive_=true; sequenceDue_=now+sequence_[0].delay;
     }
     void pause(Time now) {
-        if (paused_) return;
-        for (auto& item : running_) if (item.second.holding) { release(item.first, item.second.rule.mods); item.second.holding = false; }
-        if (sequenceActive_ && sequenceHolding_) { release(sequence_[position_].vk, sequence_[position_].mods); advanceSequence(now); }
-        paused_ = true;
+        if(paused_) return;
+        for(auto& item:running_) if(item.second.holding) { release(item.first,item.second.rule.mods); item.second.holding=false; }
+        for(const auto& held:heldSteps_) release(held.step.vk,held.step.mods);
+        heldSteps_.clear(); completeLoop(now);
+        remaining_=sequenceDue_==Never ? 0 : std::max<Time>(0,sequenceDue_-now);
+        paused_=true;
     }
     void resume(Time now) {
-        if (!paused_) return;
-        for (auto& item : running_) item.second.due = item.second.nextPress = now;
-        if (sequenceActive_) sequenceDue_ = now;
-        paused_ = false;
+        if(!paused_) return;
+        for(auto& item:running_) item.second.due=item.second.nextPress=now;
+        if(sequenceActive_) sequenceDue_=now+remaining_;
+        paused_=false;
     }
     void tick(Time now) {
-        if (paused_) return;
-        for (auto& item : running_) {
-            auto& r = item.second;
-            if (r.due > now) continue;
-            if (r.holding) {
-                release(r.rule.vk, r.rule.mods); r.holding = false;
-                // Skip missed repetitions instead of issuing a catch-up burst.
-                if (r.nextPress <= now) r.nextPress += ((now - r.nextPress) / r.rule.interval + 1) * r.rule.interval;
-                r.due = r.nextPress;
-            } else {
-                acquire(r.rule.vk, r.rule.mods); r.holding = true;
-                r.nextPress = now + r.rule.interval; r.due = now + r.rule.hold;
-            }
+        if(paused_) return;
+        for(auto& item:running_) {
+            auto& r=item.second; if(r.due>now) continue;
+            if(r.holding) {
+                release(r.rule.vk,r.rule.mods); r.holding=false;
+                if(r.nextPress<=now) r.nextPress+=((now-r.nextPress)/r.rule.interval+1)*r.rule.interval;
+                r.due=r.nextPress;
+            } else { acquire(r.rule.vk,r.rule.mods); r.holding=true; r.nextPress=now+r.rule.interval; r.due=now+r.rule.hold; }
         }
-        if (sequenceActive_ && sequenceDue_ <= now) {
-            auto s = sequence_[position_];
-            if (sequenceHolding_) { release(s.vk, s.mods); advanceSequence(now); }
-            else { acquire(s.vk, s.mods); sequenceHolding_ = true; sequenceDue_ = now + s.hold; }
+        for(auto it=heldSteps_.begin();it!=heldSteps_.end();) {
+            if(it->due<=now) { release(it->step.vk,it->step.mods); it=heldSteps_.erase(it); } else ++it;
+        }
+        completeLoop(now);
+        // Only simultaneous (zero-wait) presses share a tick. A late positive
+        // interval shifts forward, avoiding a burst of overdue key presses.
+        while(sequenceActive_ && position_<static_cast<int>(sequence_.size()) && sequenceDue_<=now) {
+            auto step=sequence_[position_++]; acquire(step.vk,step.mods); heldSteps_.push_back({step,now+step.hold});
+            sequenceDue_=position_<static_cast<int>(sequence_.size()) ? now+sequence_[position_].delay : Never;
         }
     }
     Time nextDue() const {
-        if (paused_) return Never;
-        Time due = sequenceActive_ ? sequenceDue_ : Never;
-        for (const auto& item : running_) due = std::min(due, item.second.due);
+        if(paused_) return Never;
+        Time due=sequenceActive_ ? sequenceDue_ : Never;
+        for(const auto& held:heldSteps_) due=std::min(due,held.due);
+        for(const auto& item:running_) due=std::min(due,item.second.due);
         return due;
     }
 };
 
 inline std::string serialize(const Document& doc) {
-    std::ostringstream s; s << "KEYFLOW 3\nACTIVE " << doc.active << "\nANIMATIONS " << doc.animations
-        << "\nFEEDBACK " << doc.reactive << "\nEMERGENCY " << doc.emergency.mods << ' ' << doc.emergency.vk << '\n';
-    for (const auto& p : doc.profiles) {
-        s << "PROFILE " << std::quoted(p.name) << "\nGLOBAL " << p.toggle.mods << ' ' << p.toggle.vk
-          << "\nMODE " << p.mode << "\nGAP " << p.gap << "\nLOOPS " << p.loops << '\n';
-        const auto& m = p.mouse;
-        s << "MOUSE " << m.button << ' ' << m.type << ' ' << m.interval << ' ' << m.hold << ' ' << m.pairGap << ' ' << m.limit << ' ' << m.fixed << ' ' << m.x << ' ' << m.y << ' ' << m.delaySeconds << '\n';
-        for (const auto& r : p.repeats) s << "REPEAT " << r.vk << ' ' << r.mods << ' ' << r.interval << ' ' << r.hold << ' ' << r.enabled << ' ' << r.hotkey.mods << ' ' << r.hotkey.vk << '\n';
-        for (const auto& a : p.steps) s << "STEP " << a.vk << ' ' << a.mods << ' ' << a.hold << ' ' << a.delay << '\n';
-        s << "END\n";
+    std::ostringstream s; s<<"KEYFLOW 4\nACTIVE "<<doc.active<<"\nANIMATIONS "<<doc.animations
+        <<"\nFEEDBACK "<<doc.reactive<<"\nEMERGENCY "<<doc.emergency.mods<<' '<<doc.emergency.vk<<'\n';
+    for(const auto& p:doc.profiles) {
+        s<<"PROFILE "<<std::quoted(p.name)<<"\nGLOBAL "<<p.toggle.mods<<' '<<p.toggle.vk<<"\nMODE "<<p.mode<<"\nACTIVE_MACRO "<<p.activeMacro<<'\n';
+        const auto& m=p.mouse;
+        s<<"MOUSE "<<m.button<<' '<<m.type<<' '<<m.interval<<' '<<m.hold<<' '<<m.pairGap<<' '<<m.limit<<' '<<m.fixed<<' '<<m.x<<' '<<m.y<<' '<<m.delaySeconds<<'\n';
+        for(const auto& r:p.repeats) s<<"REPEAT "<<r.vk<<' '<<r.mods<<' '<<r.interval<<' '<<r.hold<<' '<<r.enabled<<' '<<r.hotkey.mods<<' '<<r.hotkey.vk<<'\n';
+        for(const auto& macro:p.macros) {
+            s<<"MACRO "<<std::quoted(macro.name)<<' '<<macro.gap<<' '<<macro.loops<<'\n';
+            for(const auto& step:macro.steps) s<<"PRESS "<<step.vk<<' '<<step.mods<<' '<<step.hold<<' '<<step.delay<<'\n';
+            s<<"END_MACRO\n";
+        }
+        s<<"END\n";
     }
     return s.str();
 }
-inline bool parse(const std::string& text, Document& destination, std::string& error) {
-    if (text.size() > MaxConfigBytes) { error = "Profile file exceeds 16 MB."; return false; }
-    Document doc; doc.profiles.clear(); Profile current; bool inside = false, sawHeader = false, sawActive = false, sawAnimations = false, sawFeedback = false, sawEmergency = false;
-    int version = 0;
-    std::istringstream input(text); std::string line; int lineNumber = 0;
-    auto fail = [&](const std::string& reason) { error = "Line " + std::to_string(lineNumber) + ": " + reason; return false; };
-    while (std::getline(input, line)) {
-        ++lineNumber; std::istringstream s(line); std::string tag; if (!(s >> tag)) continue;
-        if (!sawHeader) { if (tag != "KEYFLOW" || !(s >> version) || version < 1 || version > 3) return fail("Unsupported Keyflow profile format."); sawHeader = true; }
-        else if (tag == "ACTIVE" && !inside && !sawActive) { if (!(s >> doc.active)) return fail("Invalid active profile."); sawActive = true; }
-        else if (tag == "ANIMATIONS" && !inside && !sawAnimations) { int enabled; if (!(s >> enabled) || enabled < 0 || enabled > 1) return fail("Invalid animation setting."); doc.animations = enabled == 1; sawAnimations = true; }
-        else if (version >= 3 && tag == "FEEDBACK" && !inside && !sawFeedback) { int enabled; if (!(s >> enabled) || enabled < 0 || enabled > 1) return fail("Invalid input feedback setting."); doc.reactive = enabled == 1; sawFeedback = true; }
-        else if (version >= 3 && tag == "EMERGENCY" && !inside && !sawEmergency) { if (!(s >> doc.emergency.mods >> doc.emergency.vk)) return fail("Invalid emergency stop shortcut."); sawEmergency = true; }
-        else if (tag == "PROFILE" && !inside) { current = Profile{}; if (!(s >> std::quoted(current.name))) return fail("Missing profile name."); inside = true; }
-        else if (tag == "END" && inside) {
-            doc.profiles.push_back(current); inside = false;
-            if (doc.profiles.size() > 100) return fail("At most 100 profiles are supported.");
+inline bool parse(const std::string& text,Document& destination,std::string& error) {
+    if(text.size()>MaxConfigBytes) { error="Profile file exceeds 16 MB."; return false; }
+    Document doc; doc.profiles.clear(); Profile current; SequenceMacro currentMacro;
+    std::vector<Step> legacySteps; int legacyGap=500,legacyLoops=0;
+    bool inside=false,inMacro=false,header=false,sawActive=false,sawAnimations=false,sawFeedback=false,sawEmergency=false,sawMacroActive=false;
+    std::size_t presses=0;
+    int version=0,lineNumber=0; std::istringstream input(text); std::string line;
+    auto fail=[&](const std::string& reason) { error="Line "+std::to_string(lineNumber)+": "+reason; return false; };
+    while(std::getline(input,line)) {
+        ++lineNumber; std::istringstream s(line); std::string tag; if(!(s>>tag)) continue;
+        if(!header) { if(tag!="KEYFLOW" || !(s>>version) || version<1 || version>4) return fail("Unsupported Keyflow profile format."); header=true; }
+        else if(tag=="ACTIVE" && !inside && !sawActive) { if(!(s>>doc.active)) return fail("Invalid active profile."); sawActive=true; }
+        else if(tag=="ANIMATIONS" && !inside && !sawAnimations) { int n; if(!(s>>n) || n<0 || n>1) return fail("Invalid animation setting."); doc.animations=n!=0; sawAnimations=true; }
+        else if(version>=3 && tag=="FEEDBACK" && !inside && !sawFeedback) { int n; if(!(s>>n) || n<0 || n>1) return fail("Invalid input feedback setting."); doc.reactive=n!=0; sawFeedback=true; }
+        else if(version>=3 && tag=="EMERGENCY" && !inside && !sawEmergency) { if(!(s>>doc.emergency.mods>>doc.emergency.vk)) return fail("Invalid emergency shortcut."); sawEmergency=true; }
+        else if(tag=="PROFILE" && !inside) {
+            current=Profile{}; legacySteps.clear(); legacyGap=500; legacyLoops=0; sawMacroActive=false;
+            if(!(s>>std::quoted(current.name))) return fail("Missing profile name.");
+            inside=true;
         }
-        else if (inside && tag == "GLOBAL") { if (!(s >> current.toggle.mods >> current.toggle.vk)) return fail("Invalid toggle hotkey."); }
-        else if (inside && tag == "MODE") { if (!(s >> current.mode)) return fail("Invalid mode."); }
-        else if (inside && tag == "GAP") { if (!(s >> current.gap)) return fail("Invalid cycle gap."); }
-        else if (inside && tag == "LOOPS") { if (!(s >> current.loops)) return fail("Invalid loop count."); }
-        else if (inside && tag == "MOUSE") {
-            auto& m = current.mouse; int fixed;
-            if (!(s >> m.button >> m.type >> m.interval >> m.hold >> m.pairGap >> m.limit >> fixed >> m.x >> m.y >> m.delaySeconds) || fixed < 0 || fixed > 1) return fail("Invalid mouse settings.");
-            m.fixed = fixed == 1;
+        else if(tag=="END" && inside && !inMacro) {
+            if(version<4 && (!legacySteps.empty() || current.mode==1)) {
+                current.macros.push_back(legacyMacro("Imported sequence",legacySteps,legacyGap,legacyLoops)); current.activeMacro=0;
+            }
+            doc.profiles.push_back(current); inside=false;
+            if(doc.profiles.size()>100) return fail("At most 100 profiles are supported.");
         }
-        else if (inside && tag == "REPEAT") {
+        else if(inside && !inMacro && tag=="GLOBAL") { if(!(s>>current.toggle.mods>>current.toggle.vk)) return fail("Invalid toggle shortcut."); }
+        else if(inside && !inMacro && tag=="MODE") { if(!(s>>current.mode)) return fail("Invalid mode."); }
+        else if(inside && !inMacro && version<4 && tag=="GAP") { if(!(s>>legacyGap) || legacyGap<0 || legacyGap>3600000) return fail("Invalid cycle gap."); }
+        else if(inside && !inMacro && version<4 && tag=="LOOPS") { if(!(s>>legacyLoops) || legacyLoops<0 || legacyLoops>1000000) return fail("Invalid loop count."); }
+        else if(inside && !inMacro && version>=4 && tag=="ACTIVE_MACRO") { if(!(s>>current.activeMacro)) return fail("Invalid active macro."); sawMacroActive=true; }
+        else if(inside && !inMacro && version>=4 && tag=="MACRO") {
+            currentMacro=SequenceMacro{}; if(!(s>>std::quoted(currentMacro.name)>>currentMacro.gap>>currentMacro.loops)) return fail("Invalid macro."); inMacro=true;
+        }
+        else if(inside && inMacro && tag=="END_MACRO") {
+            current.macros.push_back(currentMacro); if(!sawMacroActive && current.activeMacro==-1) current.activeMacro=0; inMacro=false;
+            if(current.macros.size()>100) return fail("At most 100 macros per profile are supported.");
+        }
+        else if(inside && inMacro && tag=="PRESS") {
+            Step step; if(!(s>>step.vk>>step.mods>>step.hold>>step.delay)) return fail("Invalid macro press.");
+            if(++presses>50000) return fail("At most 50,000 macro presses are supported across profiles.");
+            currentMacro.steps.push_back(step); if(currentMacro.steps.size()>500) return fail("A macro supports at most 500 presses.");
+        }
+        else if(inside && !inMacro && tag=="MOUSE") {
+            auto& m=current.mouse; int fixed;
+            if(!(s>>m.button>>m.type>>m.interval>>m.hold>>m.pairGap>>m.limit>>fixed>>m.x>>m.y>>m.delaySeconds) || fixed<0 || fixed>1) return fail("Invalid mouse settings.");
+            m.fixed=fixed!=0;
+        }
+        else if(inside && !inMacro && tag=="REPEAT") {
             Repeat r; int enabled;
-            if (!(s >> r.vk >> r.mods >> r.interval >> r.hold >> enabled >> r.hotkey.mods >> r.hotkey.vk) || enabled < 0 || enabled > 1) return fail("Invalid repeat rule.");
-            r.enabled = enabled == 1; current.repeats.push_back(r);
-            if (current.repeats.size() > 200) return fail("Too many repeat keys.");
+            if(!(s>>r.vk>>r.mods>>r.interval>>r.hold>>enabled>>r.hotkey.mods>>r.hotkey.vk) || enabled<0 || enabled>1) return fail("Invalid repeat rule.");
+            r.enabled=enabled!=0; current.repeats.push_back(r); if(current.repeats.size()>200) return fail("Too many repeat keys.");
         }
-        else if (inside && tag == "STEP") { Step a; if (!(s >> a.vk >> a.mods >> a.hold >> a.delay)) return fail("Invalid step."); current.steps.push_back(a); if (current.steps.size() > 500) return fail("Too many steps."); }
+        else if(inside && !inMacro && version<4 && tag=="STEP") {
+            Step step; if(!(s>>step.vk>>step.mods>>step.hold>>step.delay) || step.hold<1 || step.hold>3600000 || step.delay<0 || step.delay>3600000) return fail("Invalid legacy step.");
+            if(++presses>50000) return fail("At most 50,000 macro presses are supported across profiles.");
+            legacySteps.push_back(step); if(legacySteps.size()>500) return fail("Too many steps.");
+        }
         else return fail("Unknown or misplaced setting.");
-        s >> std::ws; if (!s.eof()) return fail("Unexpected trailing data.");
+        s>>std::ws; if(!s.eof()) return fail("Unexpected trailing data.");
     }
-    if (!sawHeader || inside || doc.profiles.empty() || doc.active < 0 || doc.active >= static_cast<int>(doc.profiles.size())) return fail("Incomplete profile file or invalid active profile.");
-    auto reason = validateEmergency(doc,doc.emergency); if (!reason.empty()) return fail(reason);
-    destination = std::move(doc); error.clear(); return true;
+    if(!header || inside || inMacro || doc.profiles.empty() || doc.active<0 || doc.active>=static_cast<int>(doc.profiles.size())) return fail("Incomplete profile file or invalid active profile.");
+    auto reason=validateEmergency(doc,doc.emergency); if(!reason.empty()) return fail(reason);
+    destination=std::move(doc); error.clear(); return true;
 }
 } // namespace keyflow
