@@ -54,6 +54,8 @@ Compact view keeps Start/Stop, status and four exclusive section switches availa
 
 Use the gear to change either shortcut. Tray mode is **off by default**. Keyboard playback and full-size mouse editing pause in Keyflow; compact mouse playback pauses when its actual target is inside Keyflow. The [user guide](docs/USER-GUIDE.md) explains recording, editing, timing and all focus rules.
 
+Profiles save locally to `%LOCALAPPDATA%\Keyflow\profiles.kfp`. Use **Profile ··· → Export profile** to make a portable backup or share a setup.
+
 ## Build and contribute
 
 With Visual Studio 2022, a Windows SDK and CMake installed, run `scripts\build-windows.cmd` from the repository root. On Linux with MinGW-w64 and a native C++ compiler, run `bash scripts/build-mingw.sh`. Both helpers build the Windows executable and run the relevant tests.
