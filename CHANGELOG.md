@@ -4,7 +4,7 @@ User-facing changes are listed here. Detailed development history is available i
 
 ## 1.0.0 — 2026-12-12
 
-Initial release prepared with the maintainer's human review complete. Public distribution remains a separate decision.
+Initial release published with the maintainer's human review complete. The repository and release remain private; public visibility is a separate decision.
 
 ### Keyboard
 
