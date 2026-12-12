@@ -10,6 +10,7 @@ Updated December 11, 2026. Development version: 1.0 (numeric build metadata 1.0.
 
 - **Profile UI build 2 (product version 1.0):** both dropdowns use a borderless rounded frame around a native accessible list box, with an on-demand 120 ms fade. An updated executable detects an older running build and explains why it must be closed. The previous supplied executable was checked byte-for-byte against the built output and contained the earlier owner-drawn menu changes; an older running process could still be brought forward by its single-instance handling.
 - Added portable navigation checks and a Windows-only control integration suite. The latter checks real Win32 control messages and styles without generating input in other apps; it does not establish perceived visual smoothness or manual accessibility results.
+- [CI run 48927850057](https://github.com/saditude/Keyflow/actions/runs/48927850057) passed: all five Windows tests, including the actual profile-control integration test, and all four Linux tests. The integration test covers accessible text labels, frame styles, mouse/keyboard selection, 100-profile scrolling, fade completion, dismissal and the build-identity query.
 - Cross-compiled the updated Windows x64 app, including owner-drawn profile controls, accessible menu names, keyboard navigation, themed name dialogs and version 1.0 resources.
 - Ran all four portable test suites: keyboard scheduler/profiles, mouse/motion, profile-menu navigation and sample profiles.
 - Checked the development version, local Markdown links, pinned Actions references and workflow syntax.
@@ -36,9 +37,9 @@ Release packaging validates a PE32+ x64 header, ZIP integrity, executable byte e
 
 ## Windows runtime limits
 
-**Native Windows UI/input behavior, fixed-point picking, accessibility-setting integration, presented frame rate, and CPU use have not been measured on Windows here.** The animation timer targets roughly 60 frame requests per second while needed; this is an implementation target, not a measured frame-rate guarantee. Compilation and portable easing/scheduler tests do not establish how the app feels on a particular Windows machine.
+**Interactive playback in target apps, visual appearance, screen-reader behavior, fixed-point picking, accessibility-setting integration, presented frame rate, and CPU use still need manual Windows review.** The native control integration test verifies the popup's programmatic behavior and styles. The animation timer targets roughly 60 frame requests per second while needed; this is an implementation target, not a measured frame-rate guarantee. Automated tests do not establish how the app feels on a particular Windows machine.
 
-A prior Wine/virtual-display smoke-test attempt was blocked by the execution sandbox's local-socket restrictions, and its permission policy rejected running that test outside the sandbox. That limitation remains; no workaround or successful Windows smoke test is claimed.
+An earlier Wine/virtual-display check could not run under the execution sandbox. The native Windows control tests now run successfully in GitHub Actions; end-to-end manual input testing remains separate.
 
 Hosted Windows and Linux CI now run in the private repository. Their current results are available on the [Actions page](https://github.com/saditude/Keyflow/actions/workflows/ci.yml). Windows CI exposed a duplicate embedded manifest in the original build configuration; MSVC now uses the manifest already embedded by app.rc instead of generating a second resource. Repository visibility remains private until the maintainer changes it. Hosted workflows and any release status must be checked in GitHub; no public release is created by the local packaging scripts. The executable is unsigned.
 
