@@ -17,13 +17,13 @@
 
 ## Download and run
 
-**Keyflow 1.0 is prepared for release and the maintainer's review is complete.** Distribution remains private until publication is authorized. Use the supplied download or the Windows artifact from a successful [Build and test](https://github.com/saditude/Keyflow/actions/workflows/ci.yml) run.
+**Keyflow 1.0 is available as a [GitHub release](https://github.com/saditude/Keyflow/releases/tag/v1.0.0).** The maintainer's human review is complete. This repository remains private; downloads require repository access.
 
 | File | Purpose |
 | --- | --- |
-| `Keyflow-v1.0.0-Windows-x64.zip` | Recommended: the app, quick start, full user guide, examples and license notices. Extract it, then open `Keyflow.exe`. |
-| `Keyflow.exe` | Standalone Windows x64 application. No installer or separate runtime download. |
-| `SHA256SUMS.txt` | SHA-256 checksums for the executable and ZIP. |
+| [Keyflow-v1.0.0-Windows-x64.zip](https://github.com/saditude/Keyflow/releases/download/v1.0.0/Keyflow-v1.0.0-Windows-x64.zip) | Recommended: the app, quick start, full user guide, examples and license notices. Extract it, then open `Keyflow.exe`. |
+| [Keyflow.exe](https://github.com/saditude/Keyflow/releases/download/v1.0.0/Keyflow.exe) | Standalone Windows x64 application. No installer or separate runtime download. |
+| [SHA256SUMS.txt](https://github.com/saditude/Keyflow/releases/download/v1.0.0/SHA256SUMS.txt) | SHA-256 checksums for the executable and ZIP. |
 
 The app displays **1.0**; Windows and package metadata use **1.0.0**. Fully exit an older copy, including its tray icon if enabled, before starting an updated download. Existing supported profiles are retained.
 
