@@ -56,14 +56,18 @@ Click the **Toggle** shortcut to remap playback for the current profile. Click t
 
 ## Upgrading profiles
 
-Version 1.0 reads profile formats **1, 2 and 3** and writes **format 3**. Format 2 added mouse settings and the animation preference; format 3 adds the shared emergency-stop binding and live-feedback preference. The `KEYFLOW 3` header is a file-format version, independent of the app's `1.0.0` release number.
+Version 1.0 reads profile formats **1–4** and writes **format 4**. Format 2 added mouse settings and animation preferences; format 3 added the shared emergency binding and live-feedback preference; format 4 adds separate named macros and press-start timing. The `KEYFLOW 4` header is a data-format version, independent of the app's `1.0.0` release number.
 
-Loading a format-1 or format-2 settings file preserves a one-time copy at:
+Loading a format-1/2/3 settings file preserves a one-time copy at:
 
 ```text
-%LOCALAPPDATA%\Keyflow\profiles.kfp.pre-v3-backup.kfp
+%LOCALAPPDATA%\Keyflow\profiles.kfp.pre-v4-backup.kfp
 ```
 
-Close older Keyflow processes before launching an updated build. Older executables may not read format 3, even if they also display version 1.0. Export a backup before downgrading; with Keyflow closed, you can restore the preserved pre-upgrade file. The app never deletes an existing backup.
+Earlier backups remain untouched. Close older Keyflow processes before launching this build. Older executables may not read format 4, even if they display version 1.0. Export a backup before downgrading; with Keyflow closed, the preserved older file can be restored.
 
-Exports include the source emergency binding so the file remains valid. Importing profiles into an existing collection keeps that collection's emergency binding and feedback preference; a conflict with the local stop shortcut is reported before adding profiles.
+An older sequence becomes a named **Imported sequence** macro. Its after-release waits are converted to intervals before the next press; the last after-release wait is included in its cycle gap. For example, old A (hold 30 ms, wait 100 ms), B (hold 50 ms, wait 200 ms), gap 500 ms becomes A (wait 0, hold 30), B (wait 130, hold 50), gap 700 ms. Its normal playback timing is preserved.
+
+Exports include all macros in the selected profile and the source emergency binding so the file remains valid. Importing into an existing collection keeps that collection's emergency binding and feedback preference; conflicts with its stop shortcut are reported before adding profiles.
+
+Macro recording is explicit and continues while minimized or another app has focus. Stopping saves a separate macro; Cancel discards the current recording. Live visual feedback still clears when hidden/minimized or disabled. See [recording and the shared editor](../README.md#sequence-macros) for the complete workflow.

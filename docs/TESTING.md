@@ -64,7 +64,7 @@ Update [VALIDATION.md](../VALIDATION.md) with exactly what ran. Include failures
 - [ ] Inspect hover/press/focus transitions, key selection, sliding tabs, page/capture/notice fades, and click feedback.
 - [ ] Check Windows reduced motion and the app toggle; playback timing should remain unchanged.
 - [ ] Measure frame time and CPU use while hovering, playing visibly, idle, paused, and minimized. A configured ~60 Hz frame request rate is not a measured presentation rate.
-- [ ] Open format-1 and format-2 settings, verify the pre-v3 backup, save format 3, and import/export each example.
+- [ ] Open format-1 and format-2 settings, verify the pre-v4 backup, save format 4, and import/export each example.
 
 The portable `mouse_and_motion` test checks mouse timing and balanced holds over 50,000 randomized operations, plus bounded/continuous easing and v1/v2 parsing. It does not test native frame presentation or pointer injection.
 
@@ -80,7 +80,7 @@ The portable `mouse_and_motion` test checks mouse timing and balanced holds over
 - [ ] Use a screen reader to verify accessible menu item names and the selector's current-profile label.
 - [ ] Check the menus and name dialog at the Windows scaling levels used for the release.
 - [ ] Record the exact build/hash, Windows version and results before calling this newest build human-verified.
-- [ ] Open an updated executable while an older Keyflow build is still running; verify the close-the-old-build notice. Close the old window, launch the new file, and check **Help / About Keyflow → Reactive UI build 3**.
+- [ ] Open an updated executable while an older Keyflow build is still running; verify the close-the-old-build notice. Close the old window, launch the new file, and check **Help / About Keyflow → Macro recorder build 4**.
 
 ## Repainting, shortcuts and reactive input (build 3)
 
@@ -94,3 +94,16 @@ The portable `mouse_and_motion` test checks mouse timing and balanced holds over
 - [ ] Load format-1/2 settings; verify the pre-v3 backup, existing profiles and default emergency binding. Check format-3 export/import and local emergency-conflict reporting.
 
 Windows automation checks selector edge pixels and partial repaint consistency, native raw-input decoding, minimize cleanup and shortcut persistence/rollback. It does not replace the physical-device and visual checks above or measure the delivered frame rate.
+
+## Separate recordings and manual macros (build 4)
+
+- [ ] Record two different sequences, stopping with the button and global toggle. Verify separate names/rows and no changes to earlier recordings.
+- [ ] Record while another app is focused and while Keyflow is minimized. Verify Stop/Emergency stop still saves and restores the editor.
+- [ ] Record overlapping key holds, left/right modifiers and number-pad Enter. Compare measured press starts and releases with playback in the input probe.
+- [ ] Cancel a recording, stop an empty recording, and reach the capture limit. Check that no unwanted empty macro is saved and controls are restored.
+- [ ] Open each macro's submenu. Replace an existing key, edit milliseconds/hold, add/remove/reorder presses, change loops/gap and rename it. Restart and verify each macro stays independent.
+- [ ] Create a macro manually and confirm every editor/playback feature is also available to recordings.
+- [ ] Check assigned-key diagonal overlays on Repeat keys, the macro library and an open editor. They should be muted, clipped to each key, clickable, and responsive to physical press feedback.
+- [ ] Import old format-1/2/3 settings and verify the pre-v4 backup and converted timing. Check a last-step after-release wait plus cycle gap, finite loops, and overlapping holds after a pause/stop.
+
+The portable macro suite checks exact synthetic recording intervals, holds, simultaneous/overlapping presses, manual parity, independent persistence, stop controls, pause/release ownership, late scheduling and legacy timing conversion. Windows integration exercises recording, minimized-state capture, save/cancel, manual creation and editing an existing press's key/timing using only test-owned messages/data. Physical input timing and perceived visual smoothness still need manual review.

@@ -4,18 +4,19 @@ Updated December 11, 2026. Development version: 1.0 (numeric build metadata 1.0.
 
 ## AI and human-testing disclosure
 
-**Made with AI. Tested by a human.** This is the maintainer's description of the project: AI assisted development and a human maintainer performed manual testing. It is not a claim that the AI performed a human test. The latest interface, shortcut and physical-input feedback changes need the maintainer's next Windows review before public release.
+**Made with AI. Tested by a human.** This is the maintainer's description of the project: AI assisted development and a human maintainer performed manual testing. It is not a claim that the AI performed a human test. The latest macro recording, editor and assigned-key styling changes need the maintainer's next Windows review before public release.
 
-## Current revision: Reactive UI build 3
+## Current revision: Macro recorder build 4
 
-- Product version remains **1.0** (numeric metadata 1.0.0); the repository stays private and no public release is created.
-- Profile selector painting uses a reusable full-surface buffer and blocks classic default-button/non-client repainting. Popup frames and list rows are buffered as well.
-- Toggle and emergency-stop bindings can both be captured. The toggle stays per profile; emergency stop applies across all profiles, rejects output/control conflicts, and restores its previous registration when a requested key is unavailable.
-- Physical keyboard, mouse buttons and wheel feedback use current raw-input states, respect reduced motion, and stop listening when minimized, hidden or disabled. Generated Keyflow events are tagged and excluded. No text or input history is stored.
-- Cross-compiled the Windows x64 app and native-control test executable. All five portable Linux suites passed: scheduler/profiles, mouse/motion, navigation, feedback/shortcuts and sample profiles.
-- [Hosted CI run 48929820360](https://github.com/saditude/Keyflow/actions/runs/48929820360) passed all six Windows tests and all five Linux tests. Windows integration checks passed for selector pixels at 75/100/125/150/200% canvas scale, partial repaints, raw decoding, minimized-state cleanup, shortcut persistence and failed-registration rollback.
-- Profile format 3 persists the emergency binding and feedback setting; formats 1 and 2 remain readable, with a one-time pre-upgrade backup.
-- Source-based previews are layout renders, not screenshots or measurements of Windows runtime smoothness.
+- Product version remains **1.0**, with the repository private and no public release/tag created.
+- Separate named macros are saved per profile. Recorded and manually created macros use the same editor, key replacement, hold/interval fields, modifiers, ordering, loops and cycle gap.
+- Recording captures keyboard press/release timing only after Record is clicked. It continues while minimized, saves with Stop/toggle/emergency, cancels explicitly, and excludes control keys. Capture is bounded to 500 presses/one hour. The live-feedback preference remains separate.
+- Macro playback supports overlapping holds and press-start intervals, balanced release ownership, pause/resume and no positive-interval catch-up bursts after a delayed wake.
+- Assigned unselected keys have a theme-matched muted diagonal overlay, with clipped drawing, retained click targets and physical feedback.
+- Cross-compiled the Windows x64 app and native UI test. All six portable suites pass, including recording/manual parity, independent serialization and legacy timing conversion. The existing randomized scheduler test now exercises overlapping sequence holds too.
+- [Hosted CI run 48933910352](https://github.com/saditude/Keyflow/actions/runs/48933910352) passed Windows and Linux jobs, including native recording/editor workflow checks. These checks use synthetic data and owned windows; they do not claim human or hardware timing tests.
+- Format 4 persists independent macros. Formats 1–3 are backed up and converted with their normal press timing preserved. Existing backups are retained.
+- Source-based previews are illustrative layout renders, not Windows runtime screenshots or measured frame-rate results.
 
 ## Previously completed checks
 

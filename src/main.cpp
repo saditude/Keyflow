@@ -433,6 +433,8 @@ void drawKeyboardUI(Graphics& g) {
     int count=profile().mode ? static_cast<int>(sequence().steps.size()) : static_cast<int>(profile().repeats.size());
     if (profile().mode) {
         button(g,RectF(48,568,84,30),L"‹  Macros",BackToMacros); hit(RectF(142,568,310,30),RenameMacro);
+        inputBox(g,RectF(553,568,115,32),editGap,22); inputBox(g,RectF(731,568,84,32),editLoops,23);
+        fieldPreview(g,editGap,559,573,72); fieldPreview(g,editLoops,737,573,72);
         text(g,L"Cycle gap",473,568,90,30,11,Muted); text(g,L"ms",638,568,28,30,11,Muted);
         text(g,L"Loops",684,568,46,30,11,Muted); text(g,L"0 = ∞",821,568,60,30,11,Muted);
     } else text(g,L"Each enabled key repeats on its own clock.",370,568,505,30,12,Muted);

@@ -27,7 +27,7 @@ Click a key, choose its timing, and toggle playback with a shortcut. Run several
 - **Smooth motion:** eased hover/press/focus effects, a sliding tab selector, fades, and live mouse timing feedback, with a reduced-motion option.
 - **Live input feedback:** physical keys, mouse buttons and the wheel respond visually, with eased releases and an off switch.
 - **Independent timing:** give each repeat key its own interval and hold duration.
-- **Sequence macros:** arrange keys in order, add modifiers, and control delays and loop counts.
+- **Sequence macros:** record separate macros with press timing/holds, or build them manually; edit each in the same submenu.
 - **Custom shortcuts:** remap the toggle and emergency stop; optionally assign a separate toggle to each repeat rule.
 - **Saved profiles:** create, rename, duplicate, import, and export configurations.
 - **Native Windows interface:** dark theme, scalable layout, one executable, and no installer.
@@ -35,7 +35,7 @@ Click a key, choose its timing, and toggle playback with a shortcut. Run several
 
 ## Project status
 
-The current development version is **1.0**. It includes keyboard repeats, sequence macros, the mouse clicker, smooth motion, and matching dark profile menus. The executable cross-compiles and the portable test suites pass. Human testing is performed by the maintainer; the latest repainting, shortcut and reactive-input changes still need their next Windows review. See [validation](VALIDATION.md) and [the testing checklist](docs/TESTING.md). No public release has been published.
+The current development version is **1.0**. It includes keyboard repeats, sequence macros, the mouse clicker, smooth motion, and matching dark profile menus. The executable cross-compiles and the portable test suites pass. Human testing is performed by the maintainer; the latest macro recording, editor and assigned-key styling changes still need their next Windows review. See [validation](VALIDATION.md) and [the testing checklist](docs/TESTING.md). No public release has been published.
 
 ## Getting started
 
@@ -105,23 +105,58 @@ Held keys stay lit; release fades settle and then stop requesting frames. Very b
 
 ## Sequence macros
 
-A sequence presses keys in a chosen order. Each step follows this order: **press → hold → release → wait its delay → next step**.
+Each recording is a **separate saved macro**. Open **Sequence macro** to see the macros in the current profile. Click a row or **Edit** to open its editor; **‹ Macros** returns to the list. **Play** or the global toggle runs the selected macro.
 
-1. Select **Sequence macro** and click a keyboard key.
-2. Set **Hold key for** and **Delay after step**. Add modifiers if needed.
-3. Click **Add sequence step**.
-4. Click **Add another step**, choose the next key, and repeat. A key can appear several times.
-5. Use the arrows beside saved steps to reorder them. Click a row to edit it, then save your changes.
-6. Set **Cycle gap** and **Loops**, then start playback and focus the target app.
+![Saved macro library](docs/assets/keyflow-macro-library-preview.png)
 
-| Setting | Meaning | Allowed values |
-| --- | --- | --- |
-| Hold key for | Time the step's key stays down | 1–3,600,000 ms |
-| Delay after step | Wait after releasing that key | 0–3,600,000 ms |
-| Cycle gap | Extra wait after the last step's delay | 0–3,600,000 ms |
-| Loops | Number of complete runs; `0` means forever | 0–1,000,000 |
+*Source-based layout preview with example macros; not a Windows runtime screenshot.*
 
-For example, use A with a 30 ms hold and a 100 ms delay, followed by B with a 50 ms hold and a 200 ms delay. A 500 ms cycle gap makes Keyflow wait **700 ms after releasing B** before the next cycle. Set Loops to `1` to run once or `3` to run three times.
+### Record a macro
+
+1. Click **Record a new macro**. Playback stops and the recording indicator appears.
+2. Press your keys in order. You can type in another application or minimize Keyflow while recording.
+3. Click **Stop & save recording**, or press your toggle shortcut. Emergency stop also ends and saves the recording.
+4. The recording is saved as a new **Recording N** macro and opens in the editor. Your other macros stay separate.
+
+Recording stores physical key presses, their hold durations and the milliseconds between press starts. Left/right modifiers and number-pad Enter stay distinct. Overlapping holds are preserved, including holding Ctrl while pressing other keys. Hardware auto-repeat does not add duplicate rows. Leading silence before the first key and trailing silence after the final release are trimmed. Control-shortcut keys are excluded, and modifiers used solely for the Stop shortcut are omitted.
+
+**Cancel recording** discards the current capture. Stopping an empty recording creates no macro. A recording supports up to 500 presses and one hour; reaching the limit ends capture. A held key is released at the end of the recorded macro.
+
+### Edit or build manually
+
+Choose **Create manually** for a blank macro. It uses the **same editor and playback features** as a recording.
+
+![Macro press and timing editor](docs/assets/keyflow-macro-editor-preview.png)
+
+*Source-based layout preview with illustrative keys and timings. [Editable library artwork](docs/assets/keyflow-macro-library-preview.svg) · [Editable editor artwork](docs/assets/keyflow-macro-editor-preview.svg).*
+
+1. Click a saved press to edit it, or **Add another step** to create one.
+2. Click a keyboard key, or use **Capture**, to choose/change its key. Changing an existing row's key replaces that press.
+3. Set **Time before this press** and **Hold key for** in milliseconds. Optional Ctrl/Alt/Shift/Win buttons create a chord.
+4. Click **Save step changes** or **Add sequence step**. Arrow buttons reorder presses; × removes a press.
+5. Set the macro's **Cycle gap** and **Loops**. Click its name to rename it, or rename it from the library.
+
+**Time before this press is measured from the previous press start**, not from its release. The first row's time is an initial delay. Zero allows simultaneous presses; different keys can have overlapping holds. Pressing the same key again before its earlier hold ends is rejected until you shorten that hold or increase the interval.
+
+| Example press | Time before press | Hold | Press starts at |
+| --- | --- | --- | --- |
+| Left Ctrl | 0 ms | 300 ms | 0 ms |
+| A | 20 ms | 35 ms | 20 ms |
+| B | 80 ms | 40 ms | 100 ms |
+
+Here Ctrl stays held across both letter presses. The cycle finishes after every held key is released, then waits its **Cycle gap** before the next cycle. New recordings/manual macros default to **one loop**; `0` loops repeats until stopped. The first press's initial delay applies on each cycle.
+
+| Setting | Range |
+| --- | --- |
+| Time before a press | 0–7,200,000 ms |
+| Hold key for | 1–3,600,000 ms |
+| Cycle gap | 0–7,200,000 ms |
+| Loops | 0–1,000,000; 0 means forever |
+| Saved macros | 100 per profile; 500 presses per macro; 50,000 saved presses across profiles |
+
+### Assigned keys
+
+Keys that already have assignments and are not selected show a muted gray/lavender wash with diagonal stripes. They remain clickable and still react to physical presses. The macro library shows assignments across its saved macros; an open macro editor shows that macro's keys. The selected key stays clear and highlighted.
 
 ## Hotkeys
 
@@ -155,7 +190,7 @@ Use **+ New** for a fresh profile and the profile selector to switch profiles. B
 
 Press **Alt+P** to open the profile selector or **Alt+M** for profile actions. Tab can focus the selector; Enter, Space, Down, or F4 opens it. Arrow keys navigate, a name's first letter jumps through matches, Enter selects, and Esc or an outside click dismisses it. Use the mouse wheel, Home/End or Page Up/Down for long profile lists. The current profile and animation setting have checkmarks; deleting a profile keeps its separate confirmation.
 
-If a download appears unchanged, close Keyflow fully before opening it again. The updated build warns when another build is still open; **Help / About Keyflow** identifies this revision as **Reactive UI build 3**. The product version remains **1.0**.
+If a download appears unchanged, close Keyflow fully before opening it again. The updated build warns when another build is still open; **Help / About Keyflow** identifies this revision as **Macro recorder build 4**. The product version remains **1.0**.
 
 Settings are saved in:
 
@@ -167,12 +202,12 @@ Settings are saved in:
 - Invalid unfinished key values on close leave the last saved rule intact.
 - Imported profiles open with playback stopped.
 - Export `.kfp` files to back up or share profiles. Three working samples are in [examples](examples/README.md).
-- A profile supports up to **200 repeat rules** and **500 sequence steps**; up to **100 profiles** can be stored.
+- A profile supports **200 repeat rules** and **100 macros**, with **500 presses per macro**. Up to **100 profiles** and **50,000 saved macro presses** can be stored.
 - If a settings file cannot be loaded, the app preserves a recovery copy before opening defaults.
 
-Switching profiles or playback modes stops active playback. Minimizing keeps playback available. Returning to a Keyflow window pauses output and releases generated holds. Repeat intervals restart on resume; a sequence interrupted during a hold advances to the next step. If that was the last step, its completed loop is counted. No additional loops run while paused.
+Switching profiles or playback modes stops active playback. Minimizing keeps playback available. Returning to a Keyflow window pauses output and releases generated holds. Repeat intervals restart on resume; a macro pause releases generated holds and preserves the remaining wait before its next unplayed press. If all presses in the loop have started, releasing its remaining holds completes that loop. No additional loops run while paused.
 
-The current development build reads profile formats 1, 2 and 3 and writes format 3, which stores the emergency binding and live-feedback preference. It preserves a one-time pre-upgrade backup when loading older settings. Close an older Keyflow process before launching the new executable. See [upgrade details](docs/MOUSE-AND-MOTION.md#upgrading-profiles) before downgrading.
+The current development build reads profile formats 1, 2, 3 and 4 and writes format 4, which stores separate named macros and press-start intervals. Earlier sequences are migrated into an Imported sequence macro with their playback timing preserved. It preserves a one-time pre-upgrade backup when loading older settings. Close an older Keyflow process before launching the new executable. See [upgrade details](docs/MOUSE-AND-MOTION.md#upgrading-profiles) before downgrading.
 
 ## Troubleshooting
 
@@ -210,9 +245,11 @@ Linux can build the Windows executable and run the portable tests; it is not a s
 
 Keyflow has no network features, telemetry, startup registration, service, or background installation. Its only persistent application data is the saved profile file and recovery copies. Profile import/export also reads or writes the locations you choose.
 
-Live feedback registers keyboard/mouse raw input while Keyflow is visible, including when another app is focused. It keeps only current button/key states and animation values in memory; it does not translate, save or transmit typed text or an input history. Disable it in the profile menu. Registration is removed and feedback cleared when minimized, hidden or disabled; device changes clear stale states. Keyflow marks its own generated input so it is excluded from physical feedback.
+Live feedback registers keyboard/mouse raw input while Keyflow is visible, including when another app is focused. It keeps only current button/key states and animation values in memory; it does not translate, save or transmit typed text or an input history. Disable it in the profile menu. Outside an explicit recording, registration is removed and feedback cleared when minimized, hidden or disabled; device changes clear stale states. Keyflow marks its own generated input so it is excluded from physical feedback.
 
-A temporary keyboard hook is installed only during explicit key or hotkey capture. It is removed on completion, cancellation, focus loss, or timeout. Playback uses Windows `SendInput`, a waitable timer, and one worker thread. A separate on-demand frame thread services animation and sleeps when no frames are needed. The app tracks shared modifiers across overlapping chords and attempts to release generated key and mouse holds when stopping. It cannot automate Windows secure desktop screens.
+An explicit macro recording keeps keyboard input active until Stop/Cancel, including while minimized. It saves virtual-key codes and timings to that macro; it does not translate them into typed text or transmit them. Recording is visibly indicated and is never started automatically.
+
+A temporary keyboard hook is installed only during explicit single-key or hotkey capture. It is removed on completion, cancellation, focus loss, or timeout. Playback uses Windows `SendInput`, a waitable timer, and one worker thread. A separate on-demand frame thread services animation and sleeps when no frames are needed. The app tracks shared modifiers across overlapping chords and attempts to release generated key and mouse holds when stopping. It cannot automate Windows secure desktop screens.
 
 ## Contributing
 
