@@ -1,6 +1,6 @@
 # Keyflow user guide
 
-Complete controls and behavior for Keyflow 1.0 on Windows 10/11 x64. For a first run, follow [START-HERE.md](../START-HERE.md).
+Complete controls and behavior for Keyflow 1.0 on Windows 10/11 x64. For a first run, follow [Getting started](GETTING-STARTED.md).
 
 [Repeat keys](#repeat-keys) · [Autoclicker](#autoclicker) · [Compact view](#compact-view-and-continuous-holds) · [Mouse macros](#mouse-macros) · [Options and tray](#options-and-system-tray) · [Sequences](#sequence-macros) · [Hotkeys](#hotkeys) · [Profiles](#profiles) · [Troubleshooting](#troubleshooting)
 
@@ -65,7 +65,7 @@ Switch thumbs glide and their colors ease over 200 ms. Reduced motion makes the 
 
 To continuously hold a key, open **Repeat keys → Key settings**, check **Hold key until stopped**, then save the rule. It sends one key-down when playback starts and leaves the key and selected modifiers down. The repeat interval and timed-hold fields are unused in this mode; uncheck the option to use timed repeats again. Other repeat rules can still run independently. Held modifiers are accounted for by the emergency shortcut; if Windows reserves a required combination, remap that shortcut before starting. The toggle, emergency stop, per-key toggle, changing section, pausing in Keyflow, or exiting releases held output. A paused continuous hold starts holding again only when playback resumes in the target app.
 
-During interactive sizing, Keyflow renders its controls together on one buffered canvas, keeps the last complete frame available, reserves the drawing surface, and defers native control/font layout until the drag ends. Corner resizing projects the proposed dimensions onto the fixed aspect ratio without switching between width and height on successive events. The original native caption/frame is removed. Automated checks cover window geometry and composed pixels; actual display presentation still needs the manual resize review.
+Drag an edge or corner to resize the full interface in fixed proportions. The app uses one themed title bar and a composed drawing surface to keep resizing steady. Window geometry and drawing are covered by automated checks; the completed human review is recorded in [validation record](https://github.com/saditude/Keyflow/blob/main/docs/VALIDATION.md).
 
 ## Mouse macros
 
@@ -192,7 +192,7 @@ Keys that already have assignments and are not selected show a muted gray/lavend
 | Close the app | Exit normally; hide to tray if tray mode is enabled |
 | Alt+S | Open gear options |
 
-Open **⚙ → Change toggle** or **Change emergency stop**. The shortcut labels beside Start/Stop also open these options. Press the desired function key or modifier combination, then release it. **Esc cancels capture.** Accepted changes save immediately. These controls have moved out of the profile actions menu.
+Open **⚙ → Change toggle** or **Change emergency stop**. The shortcut labels beside Start/Stop also open these options. Press the desired function key or modifier combination, then release it. **Esc cancels capture.** Accepted changes save immediately. Profile actions contain profile management only.
 
 The toggle belongs to the current profile. Emergency stop is shared across every profile and stops repeat keys, sequences and mouse playback, releasing generated holds. Its new binding is checked against all profiles. If another app owns a requested shortcut, the change is rejected and the previous binding is restored. Per-key shortcuts are saved with their rule.
 
@@ -205,15 +205,15 @@ The toggle belongs to the current profile. Emergency stop is shared across every
 
 ## Profiles
 
-Use **+ New** for a fresh profile and the profile selector to switch profiles. Both the selector and **Profile ···** menu use the same navy surfaces, lavender selection, spacing, and typography as the app. Both dropdowns have fully themed rounded frames and a short fade that respects reduced motion. The action menu offers rename, duplicate, delete, import and export. The selector and action button are flat custom surfaces with stable geometry. Hover, capture and press state reset on mouse leave, focus loss, popup closure and application deactivation; native button outlines are not used. New/rename dialogs follow the same theme.
+Use **+ New** for a fresh profile and the profile selector to switch profiles. Both the selector and **Profile ···** menu use the same navy surfaces, lavender selection, spacing, and typography as the app. Both dropdowns use rounded frames and a short fade that respects reduced motion. The action menu offers rename, duplicate, delete, import and export. New/rename dialogs follow the same theme.
 
 ![Themed profile menu preview](assets/keyflow-profile-menu-preview.png)
 
-*Source-based preview of the new menu; native Windows font rendering can differ. [Editable preview artwork](assets/keyflow-profile-menu-preview.svg).*
+*Source-based menu preview; native Windows font rendering can differ. [Editable preview artwork](assets/keyflow-profile-menu-preview.svg).*
 
 Press **Alt+P** to open the profile selector or **Alt+M** for profile actions. Tab can focus the selector; Enter, Space, Down, or F4 opens it. Arrow keys navigate, a name's first letter jumps through matches, Enter selects, and Esc or an outside click dismisses it. Use the mouse wheel, Home/End or Page Up/Down for long profile lists. The current profile has a checkmark; deleting a profile keeps its separate confirmation.
 
-If a download appears unchanged, close Keyflow fully before opening it again. The updated build warns when another build is still open; **⚙ → Help / About Keyflow** identifies this revision as **Release prep build 11**. The product version remains **1.0**.
+Fully exit an older copy before opening an update, including its tray icon when enabled. Keyflow warns if a different build is still running. **⚙ → Help / About Keyflow** shows **Version 1.0.0**; the interface title displays **1.0**.
 
 Settings are saved in:
 

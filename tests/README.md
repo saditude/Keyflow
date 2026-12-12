@@ -17,4 +17,4 @@ The Windows executable includes [compact_resize_tests.hpp](compact_resize_tests.
 
 [input_probe.cpp](input_probe.cpp) is an optional manual Windows keyboard-event receiver. It is not a test that CI runs and is not bundled in the end-user ZIP. Build/use instructions and the human smoke pass are in [TESTING.md](../docs/TESTING.md).
 
-Assertions remain enabled for CMake Release test builds. Automated pixel/geometry checks do not establish presented frame rate, physical mouse orientation, real target acceptance or screen-reader quality. Record those observations separately in [VALIDATION.md](../VALIDATION.md).
+Assertions remain enabled for CMake Release test builds. Automated pixel/geometry checks do not establish presented frame rate, physical mouse orientation, real target acceptance or screen-reader quality. Record those observations separately in [VALIDATION.md](../docs/VALIDATION.md).

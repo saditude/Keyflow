@@ -1,24 +1,26 @@
-# Documentation index
+# Documentation
 
-## Use the app
+## Use Keyflow
 
-| Guide | What it answers |
+| Guide | Purpose |
 | --- | --- |
-| [First run](../START-HERE.md) | Which file to download, how to start/stop, and where settings live. |
+| [Getting started](GETTING-STARTED.md) | Downloads, first macro, essential controls and saved settings. |
 | [User guide](USER-GUIDE.md) | Every playback section, recordings, hotkeys, profiles, compact view and tray behavior. |
-| [Mouse and motion reference](MOUSE-AND-MOTION.md) | Click timing, random offset, fixed points, pause rules, animations and profile upgrades. |
-| [Compatibility](COMPATIBILITY.md) | Windows targets, focus, privilege levels, layouts and best-effort timing. |
-| [Examples](../examples/README.md) | What each sample profile does before you import it. |
+| [Compatibility](COMPATIBILITY.md) | Focus, privilege levels, layouts and timing limits. |
+| [Mouse and motion reference](MOUSE-AND-MOTION.md) | Detailed click timing, fixed points, feedback, animation and profile migration. |
+| [Example profiles](../examples/README.md) | What each sample does before you import it. |
+| [Version 1.0 notes](releases/1.0.0.md) | Release features and download contents. |
 
-## Build, test and maintain
+## Develop and maintain
 
-| Guide | What it answers |
+| Guide | Purpose |
 | --- | --- |
-| [File guide](../FILES.md) | The responsibility of every checked-in file. |
 | [Building](BUILDING.md) | Toolchains, compiler commands and release packaging. |
-| [Testing](TESTING.md) | Seven portable suites, native Windows integration and the manual smoke pass. |
-| [Validation record](../VALIDATION.md) | Completed automated checks and remaining human verification. |
-| [Maintainer guide](MAINTAINER.md) | Private review, version policy and manual draft-release workflow. |
-| [Release checklist](RELEASE-CHECKLIST.md) | What must be reviewed before publication. |
-| [Proposed 1.0 notes](releases/1.0.0.md) | The release description and download explanations. |
-| [Preview assets](assets/README.md) | What each UI illustration shows and its limits as evidence. |
+| [Testing](TESTING.md) | Automated suites and a repeatable physical Windows smoke procedure. |
+| [Validation](VALIDATION.md) | Completed human review and automated coverage. |
+| [File guide](FILES.md) | Each checked-in file's specific responsibility. |
+| [Maintainer guide](MAINTAINER.md) | Versions, release assets and publication workflow. |
+| [Interface previews](assets/README.md) | What the UI illustrations show. |
+| [Branding](branding/README.md) | Editable logo assets and theme palette. |
+
+Community guidelines live in [.github](../.github/CONTRIBUTING.md); implementation and suite maps live in [src](../src/README.md) and [tests](../tests/README.md).

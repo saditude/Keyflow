@@ -2,6 +2,9 @@
 
 Keyflow is a portable Windows 10/11 x64 keyboard and mouse autoclicker. It does not need an installer.
 
+> [!IMPORTANT]
+> **MADE WITH AI · TESTED BY A HUMAN.** The human maintainer completed review on December 12, 2026.
+
 ## Pick your download
 
 | File | Contents |
@@ -38,10 +41,10 @@ Tray mode starts **disabled**. When enabled, Minimize and Close hide the app; ri
 
 **Mouse macro:** record clicks or add steps manually. Set the locations for your own display before playing an imported point sequence.
 
-Read the [user guide](docs/USER-GUIDE.md) for all controls and the [compatibility guide](docs/COMPATIBILITY.md) for focus and timing behavior. The [example profiles](examples/README.md) are optional starting points; imports never start playback automatically.
+Read the [user guide](USER-GUIDE.md) for all controls and the [compatibility guide](COMPATIBILITY.md) for focus and timing behavior. The [example profiles](../examples/README.md) are optional starting points; imports never start playback automatically.
 
 ## Verify a download
 
-In PowerShell, run `Get-FileHash .\Keyflow.exe -Algorithm SHA256` and compare it with the supplied checksum file. The application is currently unsigned. Keyflow is **made with AI and tested by a human maintainer**; release verification is recorded separately from automated tests.
+In PowerShell, run `Get-FileHash .\Keyflow.exe -Algorithm SHA256` and compare it with the supplied checksum file. The application is unsigned because paid code signing is outside the maintainer's budget. **“Windows protected your PC”** can be a SmartScreen reputation warning, rather than a virus detection. Keyflow is a local automation tool with no telemetry, network communication or background installation. Read Microsoft's [SmartScreen explanation](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation). Human review is complete; it is not antivirus certification.
 
-Application source uses the [MIT License](LICENSE). Runtime redistribution notices are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) and [third_party](third_party/README.md).
+Application source uses the [MIT License](../LICENSE). Runtime redistribution notices are in [third-party notices](../third_party/NOTICES.txt) and [third_party](../third_party/README.md).

@@ -15,5 +15,5 @@ Commands, results, and untested paths:
 
 Link an issue if applicable.
 
-- [ ] Development version remains 1.0; no public release or tag is part of this change.
+- [ ] Version metadata is consistent; publication remains a separate maintainer action.
 - [ ] The README's AI / human-testing disclosure is preserved.

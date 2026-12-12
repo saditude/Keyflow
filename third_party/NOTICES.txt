@@ -1,0 +1,18 @@
+Keyflow's original application source and assets use the MIT License in LICENSE.
+This does not change the licenses of compiler/runtime components.
+
+Windows system DLLs are imported from Windows and are not bundled.
+
+MinGW-w64 builds statically link GCC C++/threading runtime components.
+Eligible independent applications can be distributed under their own licenses
+under GPLv3 plus the GCC Runtime Library Exception. The included
+GCC-runtime-copyright.txt reproduces the distributor's notices and exception;
+GPL-3.txt provides the referenced GPLv3 text. MinGW-w64-copyright.txt contains
+the MinGW-w64/runtime/threading notices, including third-party portions.
+Keep these notices with MinGW-built executables.
+
+Visual Studio builds use the static MSVC runtime selected in CMakeLists.txt.
+Microsoft's toolchain/runtime license applies to those components; the GCC
+Runtime Library Exception applies only to GCC components, not MSVC builds.
+
+See third_party/README.md in the source tree or user ZIP for the notice map.

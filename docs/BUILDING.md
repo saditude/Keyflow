@@ -15,7 +15,7 @@ Install Visual Studio 2022 or Build Tools for Visual Studio 2022 with:
 Run from a terminal in the repository root:
 
 ```bat
-build-windows.cmd
+scripts\build-windows.cmd
 ```
 
 The helper explicitly selects Visual Studio 2022 x64, builds Release, runs tests, then copies the application to `dist\Keyflow.exe`. The application uses the static MSVC runtime configuration. The test executables are development tools and are not included in user release packages.
@@ -42,13 +42,13 @@ sudo apt-get install g++-mingw-w64-x86-64-posix binutils-mingw-w64-x86-64 g++
 Then run:
 
 ```sh
-bash build-mingw.sh
+bash scripts/build-mingw.sh
 ```
 
 If your distribution exposes only a suffixed compiler name:
 
 ```sh
-CXX=x86_64-w64-mingw32-g++-posix bash build-mingw.sh
+CXX=x86_64-w64-mingw32-g++-posix bash scripts/build-mingw.sh
 ```
 
 You can also override `WINDRES`. The script produces `dist/Keyflow.exe`, links GCC/C++/threading runtimes statically, and uses native `g++` to build and run portable tests. Cross-compilation does not run the Windows interface.
@@ -86,19 +86,13 @@ For a Visual Studio build, use `--binary build/Release/Keyflow.exe`. The version
 The script validates the binary's Windows x64 PE header and writes:
 
 - `release/Keyflow.exe` — standalone executable.
-- `release/Keyflow-v1.0.0-Windows-x64.zip` — executable, START-HERE, user guide, sample profiles and license/runtime notices.
+- `release/Keyflow-v1.0.0-Windows-x64.zip` — executable, a root README, user guide, sample profiles and license/runtime notices.
 - `release/SHA256SUMS.txt` — checksums for the standalone executable and ZIP.
 
 Version numbers in these paths follow the current project version. GitHub provides separate source-code archives for a tagged release. Release packaging does not sign the executable or establish that runtime testing passed.
 
 See [MAINTAINER.md](MAINTAINER.md) for publishing and version updates.
 
-## Build a complete source kit
+## Source distribution
 
-After packaging a release:
-
-```sh
-python scripts/make_source_kit.py --output release/Keyflow-Open-Source-Kit.zip
-```
-
-The kit includes a clean `Keyflow/` repository and `release-assets/`. Its archive check explicitly verifies both convenience build scripts and hidden GitHub workflow files are present. Directory exclusions apply only to directories, preserving filenames such as `build-mingw.sh`. Do not attach this full kit as the ordinary end-user download when a smaller Windows ZIP or executable is sufficient.
+Use a Git clone or GitHub's source-code archive for the desired commit/tag. Build helpers live in `scripts/`; source archives include the tests, examples, documentation and GitHub configuration. Generated executables and user ZIPs belong in release assets, not the source tree.

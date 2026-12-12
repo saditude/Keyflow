@@ -12,4 +12,4 @@ The application is compiled from `main.cpp` and `app.rc`. The other headers sepa
 
 Windows resources hold the icon, product version, DPI awareness and normal-user privilege request. Raw side-button identities remain XBUTTON1/XBUTTON2; the mouse drawing maps them to the lower/upper highlights respectively.
 
-See [FILES.md](../FILES.md) for every individual file, [BUILDING.md](../docs/BUILDING.md) for compiler commands, and [tests/README.md](../tests/README.md) for verification boundaries. Keep platform calls out of the portable schedulers and release generated holds on stop/pause/error paths.
+See [FILES.md](../docs/FILES.md) for every individual file, [BUILDING.md](../docs/BUILDING.md) for compiler commands, and [tests/README.md](../tests/README.md) for verification boundaries. Keep platform calls out of the portable schedulers and release generated holds on stop/pause/error paths.

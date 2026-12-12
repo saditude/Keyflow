@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd -- "$(dirname -- "$0")"
+cd -- "$(dirname -- "$0")/.."
 task_cxx="${CXX:-x86_64-w64-mingw32-g++}"
 task_windres="${WINDRES:-x86_64-w64-mingw32-windres}"
 mkdir -p build dist

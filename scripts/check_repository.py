@@ -27,8 +27,9 @@ def include_repository_file(path):
 
 def main():
     required = (
-        "LICENSE", "README.md", "START-HERE.md", "FILES.md", "CONTRIBUTING.md", "SECURITY.md", "CODE_OF_CONDUCT.md",
-        "CHANGELOG.md", "VALIDATION.md", "THIRD-PARTY-NOTICES.txt", "CMakeLists.txt",
+        "LICENSE", "README.md", "docs/GETTING-STARTED.md", "docs/FILES.md",
+        ".github/CONTRIBUTING.md", ".github/SECURITY.md", ".github/CODE_OF_CONDUCT.md",
+        "CHANGELOG.md", "docs/VALIDATION.md", "third_party/NOTICES.txt", "CMakeLists.txt",
         "src/main.cpp", "src/core.hpp", "src/engine.hpp", "src/app.rc", "src/app.manifest",
         "docs/assets/keyflow-preview.png", "docs/BUILDING.md", "docs/TESTING.md",
         "docs/MAINTAINER.md", "docs/COMPATIBILITY.md", "third_party/README.md",
@@ -36,16 +37,16 @@ def main():
         "examples/independent-repeats.kfp", "examples/two-step-sequence.kfp",
         "examples/mouse-clicker.kfp", "src/mouse.hpp", "src/motion.hpp", "src/frame_clock.hpp", "src/ui_mouse.hpp",
         "docs/MOUSE-AND-MOTION.md", "src/ui_profiles.hpp", "src/ui_profile_popup.hpp", "src/profile_menu_model.hpp",
-        "tests/profile_menu_tests.cpp", "tests/windows_ui_tests.cpp", "branding/README.md", "branding/keyflow-banner.png",
+        "tests/profile_menu_tests.cpp", "tests/windows_ui_tests.cpp", "docs/branding/README.md",
         "src/input_feedback.hpp", "src/input_events.hpp", "src/paint_buffer.hpp", "tests/input_feedback_tests.cpp",
         "src/sequence_recorder.hpp", "src/ui_macros.hpp", "src/macro_actions.hpp", "tests/sequence_macro_tests.cpp", "tests/macro_hotkey_tests.hpp",
         "src/window_geometry.hpp", "src/ui_window.hpp", "src/playback_policy.hpp", "tests/compact_resize_tests.hpp", "tests/caption_rate_tests.hpp", "docs/assets/keyflow-compact-preview.png",
         "src/profile_accessibility.hpp",
         "src/mouse_macro.hpp", "src/ui_mouse_macros.hpp", "src/mouse_macro_actions.hpp", "src/ui_settings.hpp",
         "tests/mouse_macro_tests.cpp", "tests/window_settings_tests.hpp", "examples/mouse-point-sequence.kfp",
-        "branding/keyflow-hero.png", "branding/keyflow-mark.svg", "build-mingw.sh", "build-windows.cmd",
-        "scripts/make_source_kit.py", "tests/mouse_motion_tests.cpp", "docs/assets/keyflow-keyboard-preview.png",
-        "docs/USER-GUIDE.md", "docs/RELEASE-CHECKLIST.md", "docs/releases/1.0.0.md",
+        "docs/branding/keyflow-mark.svg", "scripts/build-mingw.sh", "scripts/build-windows.cmd",
+        "tests/mouse_motion_tests.cpp", "docs/assets/keyflow-keyboard-preview.png",
+        "docs/USER-GUIDE.md", "docs/releases/1.0.0.md",
         "src/README.md", "tests/README.md", "scripts/README.md", "docs/README.md", "docs/assets/README.md", ".github/CONFIGURATION.md",
     )
     for path in required:
@@ -69,12 +70,15 @@ def main():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     require("MADE WITH AI · TESTED BY A HUMAN" in readme[:1500], "Prominent AI / human testing disclosure missing")
 
-    guide = (ROOT / "FILES.md").read_text(encoding="utf-8")
+    guide = (ROOT / "docs/FILES.md").read_text(encoding="utf-8")
     for path in ROOT.rglob("*"):
         rel = path.relative_to(ROOT)
         if not path.is_file() or not include_repository_file(path):
             continue
-        require(f"]({rel.as_posix()})" in guide, f"File explanation missing from FILES.md: {rel}")
+        target = Path("..").joinpath(rel).as_posix()
+        if rel.parts[0] == "docs":
+            target = Path(*rel.parts[1:]).as_posix()
+        require(f"]({target})" in guide, f"File explanation missing from docs/FILES.md: {rel}")
 
     links = 0
     for path in ROOT.rglob("*.md"):

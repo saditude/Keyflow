@@ -2,11 +2,9 @@
 
 User-facing changes are listed here. Detailed development history is available in the repository commits.
 
-## Unreleased
+## 1.0.0 — 2026-12-12
 
-Version 1.0 is prepared privately for review. Publication, a version tag and a public repository remain separate maintainer decisions.
-
-## 1.0.0 — proposed initial release
+Initial release prepared with the maintainer's human review complete. Public distribution remains a separate decision.
 
 ### Keyboard
 
@@ -18,7 +16,7 @@ Version 1.0 is prepared privately for review. Publication, a version tag and a p
 
 - Single/double left, right or middle clicks; simple duration fields or custom CPS; optional random timing offset, action limits and start delay.
 - Remembered fixed targets and named saved points, plus recorded/manual mouse macros with waits and smooth movement.
-- Corrected the two side-button highlights so they match the opposite positions from the previous review build. Raw button identities are preserved.
+- Reactive mouse feedback includes corrected side-button highlight positions.
 
 ### Interface
 
@@ -29,5 +27,5 @@ Version 1.0 is prepared privately for review. Publication, a version tag and a p
 ### Distribution
 
 - Portable Windows x64 executable, documented user ZIP, SHA-256 checksums, source and MIT license.
-- Prominent **MADE WITH AI · TESTED BY A HUMAN** disclosure and separate automated/manual verification records.
+- Prominent **MADE WITH AI · TESTED BY A HUMAN** disclosure and a completed human-review record alongside automated test coverage.
 - Profile format 9; formats 1–8 remain readable with a one-time backup before migration.

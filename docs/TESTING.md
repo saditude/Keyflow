@@ -1,6 +1,6 @@
 # Testing Keyflow
 
-This guide separates deterministic automated checks from physical Windows verification. Record results in [VALIDATION.md](../VALIDATION.md); do not turn a successful build into a claim that all hardware/display behavior was tested.
+This guide separates deterministic automated checks from physical Windows verification. The completed version 1.0 review is recorded in [VALIDATION.md](VALIDATION.md). Use the procedure below for future behavioral changes; it is not a list of outstanding review items.
 
 ## Automated checks
 
@@ -26,7 +26,7 @@ If leak checking is disabled because the environment cannot support it, record t
 
 ## Record the human test environment
 
-- Source commit, executable SHA-256 and Help build marker.
+- Source commit, executable SHA-256 and Help version.
 - Windows version, display resolution/scaling, monitor arrangement and reduced-motion setting.
 - Keyboard/mouse model, target app and whether either app is elevated.
 - Results, failures and paths not exercised.
@@ -35,41 +35,41 @@ Use a blank Notepad document or a disposable input receiver first. Preserve a co
 
 ## Keyboard repeats and sequences
 
-- [ ] Add A every 1,000 ms with a 20 ms hold, then B at a different rate. Verify independent schedules in Notepad.
-- [ ] Test modifiers, a left/right modifier, arrows, function/media keys exposed by the device, and distinct number-pad Enter. Check Num Lock behavior.
-- [ ] Toggle with the default and a remapped global key; use emergency stop and the on-screen button. Check unavailable/duplicate shortcuts and output-key conflicts.
-- [ ] Use a continuous hold alone and with timed rules sharing a modifier. Stop, pause, disable, remove, change section/profile and exit; generated holds should release. Resume should reacquire only in the target.
-- [ ] Record two independent macros, including overlapping holds and a repeated key. Stop by button/toggle/emergency, cancel a recording, stop an empty recording and record while minimized. Control keys and auto-repeat should be excluded.
-- [ ] Create a manual macro; edit/replace keys, waits, holds, modifiers, ordering, name, loops and gap. Compare recorded/manual playback, finite loops, pause mid-hold and a long system stall.
-- [ ] Assign different optional hotkeys to two macros. Trigger from another section, compact mode, minimized and tray. The same shortcut stops its running macro; another replaces the session. Check held modifiers, empty macros, clear/replace/cancel, reservation rollback, profile switching and deletion/reindex.
+- Add A every 1,000 ms with a 20 ms hold, then B at a different rate. Verify independent schedules in Notepad.
+- Test modifiers, a left/right modifier, arrows, function/media keys exposed by the device, and distinct number-pad Enter. Check Num Lock behavior.
+- Toggle with the default and a remapped global key; use emergency stop and the on-screen button. Check unavailable/duplicate shortcuts and output-key conflicts.
+- Use a continuous hold alone and with timed rules sharing a modifier. Stop, pause, disable, remove, change section/profile and exit; generated holds should release. Resume should reacquire only in the target.
+- Record two independent macros, including overlapping holds and a repeated key. Stop by button/toggle/emergency, cancel a recording, stop an empty recording and record while minimized. Control keys and auto-repeat should be excluded.
+- Create a manual macro; edit/replace keys, waits, holds, modifiers, ordering, name, loops and gap. Compare recorded/manual playback, finite loops, pause mid-hold and a long system stall.
+- Assign different optional hotkeys to two macros. Trigger from another section, compact mode, minimized and tray. The same shortcut stops its running macro; another replaces the session. Check held modifiers, empty macros, clear/replace/cancel, reservation rollback, profile switching and deletion/reindex.
 
 ## Autoclicker and mouse macros
 
-- [ ] Test left/right/middle and Single/Double with matching down/up pairs and finite counts. Distinguish physical clicks from completed double-click actions.
-- [ ] Set duration fields to 0/1/30/0 and 1/30/0/0; check readable values and normalization. Switch to Custom CPS without converting the entered fields. Test 12.5 CPS, presets, fast instant taps and invalid values; no generated scientific notation should appear.
-- [ ] Enable 100 ms ± 40 ms offset, observe varying action periods, then disable it. Account for Windows scheduling delay; inspect very fast Double and large offsets without unbalanced holds or catch-up bursts.
-- [ ] Open/close More options. Check hold, gap, count and start delay remain saved while hidden and inputs occupy one correct location after resize/DPI/view changes.
-- [ ] Test Cursor and Fixed point, picker cancellation, remembered 0/0 and negative coordinates, named points and a changed display arrangement.
-- [ ] In compact view, keep Keyflow focused with a target outside the app: mouse playback should continue. A target inside any Keyflow window must pause it and release holds. Full-size editing and keyboard playback keep their focus protection. Test the activation-key release status separately.
-- [ ] Record clicks in a harmless target and while minimized; cancel/empty recording should create no unwanted macro. Build/edit/reorder/remove Click and Move-only steps, waits, movement time, holds, buttons, gaps, delay and loops.
-- [ ] Pause/stop during movement and each double-click phase; resume without a repeated already-sent down. Verify copied points survive deletion of a named point.
+- Test left/right/middle and Single/Double with matching down/up pairs and finite counts. Distinguish physical clicks from completed double-click actions.
+- Set duration fields to 0/1/30/0 and 1/30/0/0; check readable values and normalization. Switch to Custom CPS without converting the entered fields. Test 12.5 CPS, presets, fast instant taps and invalid values; no generated scientific notation should appear.
+- Enable 100 ms ± 40 ms offset, observe varying action periods, then disable it. Account for Windows scheduling delay; inspect very fast Double and large offsets without unbalanced holds or catch-up bursts.
+- Open/close More options. Check hold, gap, count and start delay remain saved while hidden and inputs occupy one correct location after resize/DPI/view changes.
+- Test Cursor and Fixed point, picker cancellation, remembered 0/0 and negative coordinates, named points and a changed display arrangement.
+- In compact view, keep Keyflow focused with a target outside the app: mouse playback should continue. A target inside any Keyflow window must pause it and release holds. Full-size editing and keyboard playback keep their focus protection. Test the activation-key release status separately.
+- Record clicks in a harmless target and while minimized; cancel/empty recording should create no unwanted macro. Build/edit/reorder/remove Click and Move-only steps, waits, movement time, holds, buttons, gaps, delay and loops.
+- Pause/stop during movement and each double-click phase; resume without a repeated already-sent down. Verify copied points survive deletion of a named point.
 
 ## Appearance, feedback and window behavior
 
-- [ ] Press/release brief taps, held keys, multiple modifiers and number-pad Enter; feedback should remain separate from selection and assignments. Test feedback off, minimize, device reconnect and reduced motion.
-- [ ] Press both physical mouse side buttons separately. Confirm the upper/lower highlights now match the device, while left/right/middle and wheel feedback still work.
-- [ ] Inspect assigned-key stripes, menu hover/press/focus cleanup, outside-click dismissal, idle submenu persistence and capture/name dialogs.
-- [ ] Drag all edges/corners slowly and quickly, reverse direction, restore from tray/minimized and move across DPI settings. Check for duplicate captions, stale pixels, patchy areas or flashing. Bitmap checks alone do not establish real display presentation.
-- [ ] Test compact/full restoration, the mirrored arrow, all exclusive switches, Start/Stop, title dragging, Alt+Space, keyboard activation and accessible names.
-- [ ] Verify tray mode starts off. Enable it, minimize/close, restore, Stop all, Exit, disable it and restart Explorer. A missing tray icon must leave the app reachable. Switching apps should keep the main window visible.
-- [ ] Check 100/125/150/200% DPI where available and measure idle, active, paused, animation and minimized CPU/frame behavior if making performance claims.
+- Press/release brief taps, held keys, multiple modifiers and number-pad Enter; feedback should remain separate from selection and assignments. Test feedback off, minimize, device reconnect and reduced motion.
+- Press both physical mouse side buttons separately. Confirm the upper/lower highlights now match the device, while left/right/middle and wheel feedback still work.
+- Inspect assigned-key stripes, menu hover/press/focus cleanup, outside-click dismissal, idle submenu persistence and capture/name dialogs.
+- Drag all edges/corners slowly and quickly, reverse direction, restore from tray/minimized and move across DPI settings. Check for duplicate captions, stale pixels, patchy areas or flashing. Bitmap checks alone do not establish real display presentation.
+- Test compact/full restoration, the mirrored arrow, all exclusive switches, Start/Stop, title dragging, Alt+Space, keyboard activation and accessible names.
+- Verify tray mode starts off. Enable it, minimize/close, restore, Stop all, Exit, disable it and restart Explorer. A missing tray icon must leave the app reachable. Switching apps should keep the main window visible.
+- Check 100/125/150/200% DPI where available and measure idle, active, paused, animation and minimized CPU/frame behavior if making performance claims.
 
 ## Profiles, migration and package review
 
-- [ ] Create, copy, rename, delete and switch profiles; restart and import/export each sample. Verify macro hotkeys, random offset, holds, fixed points and preferences persist without auto-starting imported output.
-- [ ] Load supported older formats using copies, inspect the pre-v9 backup and verify converted timing. Reject malformed/conflicting input without replacing good profiles.
-- [ ] Run the extracted user ZIP, follow START-HERE, open its local documentation/examples and compare the supplied checksums.
-- [ ] Confirm product version 1.0 and Help marker Release prep build 11. Open an updated file while an old copy is running and check the close-the-old-copy notice.
+- Create, copy, rename, delete and switch profiles; restart and import/export each sample. Verify macro hotkeys, random offset, holds, fixed points and preferences persist without auto-starting imported output.
+- Load supported older formats using copies, inspect the pre-v9 backup and verify converted timing. Reject malformed/conflicting input without replacing good profiles.
+- Run the extracted user ZIP, follow its README, open its local documentation/examples and compare the supplied checksums.
+- Confirm product version 1.0 and Help version 1.0.0. Open an updated file while an old copy is running and check the close-the-old-copy notice.
 
 ## Optional Windows keyboard input probe
 

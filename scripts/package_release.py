@@ -55,6 +55,21 @@ def check_bundled_links(contents):
                 raise ValueError(f"Missing bundled documentation target: {name}: {target}")
 
 
+def relocate_document(data, source_name, archive_name, destinations):
+    """Keep local links correct when the quick start becomes the ZIP's README."""
+    def replace(match):
+        target = match[1]
+        file, marker, fragment = target.partition("#")
+        if not file or re.match(r"[a-zA-Z][a-zA-Z0-9+.-]*:", file):
+            return match[0]
+        source_target = posixpath.normpath(posixpath.join(posixpath.dirname(source_name), unquote(file)))
+        destination = destinations.get(source_target, source_target)
+        relative = posixpath.relpath(destination, posixpath.dirname(archive_name) or ".")
+        return "](" + relative + (marker + fragment if marker else "") + ")"
+    text = data.decode("utf-8")
+    return re.sub(r"\]\(([^\s)]+)\)", replace, text).encode("utf-8")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", type=Path, required=True)
@@ -68,7 +83,7 @@ def main():
     check_pe(data)
 
     files = [ROOT / name for name in (
-        "START-HERE.md", "LICENSE", "THIRD-PARTY-NOTICES.txt",
+        "docs/GETTING-STARTED.md", "LICENSE",
         "docs/USER-GUIDE.md", "docs/COMPATIBILITY.md", "docs/MOUSE-AND-MOTION.md",
         f"docs/releases/{version}.md",
     )]
@@ -84,7 +99,15 @@ def main():
     (output / "Keyflow.exe").write_bytes(data)
     exe_hash = hashlib.sha256(data).hexdigest()
     contents = {"Keyflow.exe": data, "SHA256SUMS.txt": f"{exe_hash}  Keyflow.exe\n".encode("ascii")}
-    contents.update((p.relative_to(ROOT).as_posix(), p.read_bytes()) for p in sorted(files))
+    destinations = {p.relative_to(ROOT).as_posix(): p.relative_to(ROOT).as_posix() for p in files}
+    destinations["docs/GETTING-STARTED.md"] = "README.md"
+    for path in sorted(files):
+        source_name = path.relative_to(ROOT).as_posix()
+        archive_name = destinations[source_name]
+        payload = path.read_bytes()
+        if path.suffix == ".md":
+            payload = relocate_document(payload, source_name, archive_name, destinations)
+        contents[archive_name] = payload
     check_bundled_links(contents)
     archive_path = output / f"Keyflow-v{version}-Windows-x64.zip"
     with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:

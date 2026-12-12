@@ -2,7 +2,7 @@
 
 Keyflow's original source and assets use the root [MIT License](../LICENSE). Compiler and runtime components have their own notices.
 
-The initial downloadable binary was built using unmodified MinGW-w64 GCC 14 with static C++ and threading runtimes. The following documents preserve the toolchain distribution's notices:
+See [NOTICES.txt](NOTICES.txt) for the toolchain summary. MinGW-w64 builds use static C++ and threading runtimes. These files preserve the toolchain distribution's notices:
 
 - `GCC-runtime-copyright.txt` — GCC runtime copyright and GCC Runtime Library Exception text, together with the toolchain distributor's related notices.
 - `MinGW-w64-copyright.txt` — MinGW-w64 and its included third-party portions, including runtime/threading components described there.

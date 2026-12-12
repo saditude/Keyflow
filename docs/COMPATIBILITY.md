@@ -28,4 +28,4 @@ Distributed binaries are currently unsigned. An unknown-publisher prompt may app
 
 ## Version 1.0 specifics
 
-Mouse actions use SendInput too. Fixed points are virtual-desktop coordinates and may become invalid when displays move. Double-click recognition depends on the target and its configured threshold. The Windows animation setting can suppress app motion. Rendering uses native GDI+ with cached fonts and a persistent drawing buffer; actual frame rate and smoothness still need Windows measurement. See [mouse and motion behavior](MOUSE-AND-MOTION.md).
+Mouse actions use SendInput too. Fixed points are virtual-desktop coordinates and may become invalid when displays move. Double-click recognition depends on the target and its configured threshold. The Windows animation setting can suppress app motion. Rendering uses native GDI+ with cached fonts and a persistent drawing buffer; frame rate is not certified, and perceived smoothness depends on the machine and display. See [mouse and motion behavior](MOUSE-AND-MOTION.md).

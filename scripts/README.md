@@ -1,19 +1,19 @@
-# Repository and packaging scripts
+# Build and packaging tools
 
-These Python tools use the standard library and run from the repository root. They prepare files locally; they do not publish a release or change GitHub visibility.
+Run these commands from the repository root. Python tools use the standard library. These tools prepare local builds and do not publish a release.
 
-| Tool | Input | Output and validation |
-| --- | --- | --- |
-| [check_repository.py](check_repository.py) | Source tree | Checks required files, consistent versions, action pins, local Markdown links and the file guide. |
-| [package_release.py](package_release.py) | `--binary` Windows x64 executable | Verifies the PE header and creates the standalone app, user ZIP and SHA-256 manifest. Checks ZIP integrity, executable equality and bundled documentation. |
-| [make_source_kit.py](make_source_kit.py) | Prepared release directory | Creates an optional source/release kit, preserving build helpers and GitHub configuration, then checks archived bytes and required entries. |
+| Tool | Responsibility |
+| --- | --- |
+| [build-windows.cmd](build-windows.cmd) | Configures Visual Studio 2022 x64, builds Release, runs all Windows tests and copies the app to `dist`. |
+| [build-mingw.sh](build-mingw.sh) | Cross-builds the Windows app with MinGW-w64 and runs seven native portable suites. |
+| [check_repository.py](check_repository.py) | Checks required files, matching versions, pinned Actions, documentation links and file-guide coverage. |
+| [package_release.py](package_release.py) | Validates a Windows x64 PE, creates the user ZIP and hashes, and verifies every archived byte and offline link. |
 
 ```sh
 python scripts/check_repository.py
 python scripts/package_release.py --binary dist/Keyflow.exe
-python scripts/make_source_kit.py --output release/Keyflow-Open-Source-Kit.zip
 ```
 
-For Visual Studio, pass `--binary build/Release/Keyflow.exe`. Package filenames use the CMake version; a supplied `--version` must match it. The user ZIP contains app instructions, examples and redistribution notices, while source/build/test files belong in the repository or optional developer kit. See [BUILDING.md](../docs/BUILDING.md) and [MAINTAINER.md](../docs/MAINTAINER.md).
+For a Visual Studio build, pass `--binary build/Release/Keyflow.exe`. Package filenames use the CMake version; an explicit `--version` must match it. Build tools and tests belong in source control, while release downloads contain the app, instructions, samples and licenses.
 
-The root `build-windows.cmd` and `build-mingw.sh` compile the app and run tests; they are source files and must not be filtered out as generated build directories.
+See [BUILDING.md](../docs/BUILDING.md) for requirements and [MAINTAINER.md](../docs/MAINTAINER.md) for release steps.

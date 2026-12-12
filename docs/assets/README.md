@@ -13,4 +13,4 @@ These images illustrate the source drawing layout. They are not captures of a ru
 | `keyflow-options-preview.png` / `.svg` | Gear options for tray behavior, bindings, feedback, motion and Help. |
 | `keyflow-compact-preview.png` / `.svg` | Small Start/Stop controller and exclusive section switches. |
 
-Marketing banner/logo assets have a separate [branding guide](../../branding/README.md) and provenance record. Use [TESTING.md](../TESTING.md) for actual Windows verification.
+Editable logo assets and the theme palette have a separate [branding guide](../branding/README.md). Use [TESTING.md](../TESTING.md) for actual Windows verification.

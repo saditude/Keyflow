@@ -23,12 +23,9 @@ jobs:
           persist-credentials: false
       - name: Check repository
         run: python scripts/check_repository.py
-      - name: Configure
-        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
-      - name: Build
-        run: cmake --build build --config Release --parallel
-      - name: Test
-        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Build and test using Windows helper
+        shell: cmd
+        run: call scripts\build-windows.cmd
       - name: Package
         run: python scripts/package_release.py --binary build/Release/Keyflow.exe
       - name: Upload Windows build

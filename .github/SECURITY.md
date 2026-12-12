@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-During private 1.0 review, security fixes target the default branch. After publication, they target current source and the most recent release. Older binaries may require an upgrade. This policy does not promise a response or fix deadline.
+Security fixes target current source on the default branch and the most recent release. Older binaries may require an upgrade. This policy does not promise a response or fix deadline.
 
 ## Reporting an issue
 

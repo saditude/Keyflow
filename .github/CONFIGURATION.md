@@ -2,7 +2,7 @@
 
 | File | Role |
 | --- | --- |
-| [workflows/ci.yml](workflows/ci.yml) | Runs repository checks, Windows builds/eight suites, Linux/seven portable suites and review-artifact packaging. It never publishes a release. |
+| [workflows/ci.yml](workflows/ci.yml) | Runs repository checks, Windows builds/eight suites, Linux/seven portable suites and Windows artifact packaging. It never publishes a release. |
 | [workflows/release.yml](workflows/release.yml) | Manually builds an approved matching version tag and creates an unpublished draft with curated notes and three assets. |
 | [ISSUE_TEMPLATE/bug_report.yml](ISSUE_TEMPLATE/bug_report.yml) | Collects build, environment and reproduction details for defects. |
 | [ISSUE_TEMPLATE/feature_request.yml](ISSUE_TEMPLATE/feature_request.yml) | Collects the user problem and proposed behavior for enhancements. |
@@ -12,4 +12,4 @@
 
 Checkout does not persist credentials. CI permissions are read-only; the release job alone receives contents-write permission for its draft. External actions are pinned to full commit SHAs.
 
-Keep this repository private during review. A public release requires the separate decisions and checks in [RELEASE-CHECKLIST.md](../docs/RELEASE-CHECKLIST.md). Repeated text in GitHub's file list is commit history; [FILES.md](../FILES.md) provides actual per-file explanations.
+Human review of version 1.0 is complete. Public distribution follows the maintainer's explicit decision and the steps in [MAINTAINER.md](../docs/MAINTAINER.md). Repeated text in GitHub's file list is commit history; [FILES.md](../docs/FILES.md) provides actual per-file explanations.
