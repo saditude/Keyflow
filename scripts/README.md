@@ -2,6 +2,8 @@
 
 Run these commands from the repository root. Python tools use the standard library. These tools prepare local builds and do not publish a release.
 
+The Windows and MinGW build helpers locate the project root from their own script path, so they also work when invoked from another directory. Relative `--binary` and `--output-dir` arguments to the Python packager follow the terminal's current directory.
+
 | Tool | Responsibility |
 | --- | --- |
 | [build-windows.cmd](build-windows.cmd) | Configures Visual Studio 2022 x64, builds Release, runs all Windows tests and copies the app to `dist`. |
