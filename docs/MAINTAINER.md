@@ -1,27 +1,21 @@
 # Publishing and maintaining Keyflow
 
-## First repository setup
+## Private development repository
 
-1. Create an empty **private** GitHub repository, for example `Keyflow`. Keep it private until the maintainer is ready for release. Do not add another license or generated README.
-2. Extract the supplied source ZIP and work inside its `Keyflow` folder. Upload **all** files and directories, including `.github`, `.gitignore`, and `.gitattributes`, or use Git as shown below.
-3. Keep the MIT license unless you deliberately choose a different licensing arrangement for work you control. The default notice uses `Keyflow contributors`; a personal name is not required to use this prepared package. Preserve third-party notices.
-4. Enable Issues and GitHub Actions. Enable private vulnerability reporting if available so the security policy has a private reporting route.
-5. Run the Windows smoke test in [TESTING.md](TESTING.md) and update [VALIDATION.md](../VALIDATION.md). The interface preview is source-based; replace it with a clearly labeled real screenshot when available.
-6. Let CI finish before creating the first version tag. Hosted workflows have not been executed as part of preparing this archive.
+The project lives at [saditude/Keyflow](https://github.com/saditude/Keyflow) on the `main` branch. Keep the repository private and all development builds at version **1.0** until the maintainer is ready for release.
 
-Using Git from the repository folder:
+To work locally:
 
 ```sh
-git init -b main
-git add .
-git commit -m "Prepare Keyflow 1.0 development source"
-git remote add origin https://github.com/saditude/Keyflow.git
-git push -u origin main
+git clone https://github.com/saditude/Keyflow.git
+cd Keyflow
 ```
 
-Replace `https://github.com/saditude/Keyflow.git` with the URL shown by GitHub. No account name or repository URL is hard-coded into the workflows. The remote is not created or pushed by any local build script.
+The repository already contains the README, MIT license, source, build scripts, tests, branding and hidden GitHub configuration. Preserve third-party notices and the prominent **MADE WITH AI · TESTED BY A HUMAN** disclosure.
 
-Suggested repository description: **Minimal Windows keyboard and mouse autoclicker. AI-built, human-tested. Version 1.0 development.** Optional topics: `windows`, `cpp`, `win32`, `autoclicker`, `keyboard`, `macro`, `automation`.
+Issues and Actions are available in the private repository. Check the Actions history for hosted build/test results. A successful automated run does not replace the manual Windows UI review in [TESTING.md](TESTING.md). When the repository becomes public, enable private vulnerability reporting if available.
+
+Repository description: **Minimal Windows keyboard and mouse autoclicker. AI-built, human-tested. Version 1.0 development.** Suggested future topics: `windows`, `cpp`, `win32`, `autoclicker`, `keyboard`, `macro`, `automation`.
 
 ## CI
 

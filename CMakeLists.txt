@@ -35,6 +35,7 @@ if(WIN32)
     target_link_options(Keyflow PRIVATE -municode -static -static-libgcc -static-libstdc++ -Wl,--dynamicbase,--nxcompat,--high-entropy-va)
   elseif(MSVC)
     target_compile_options(Keyflow PRIVATE /W4 /utf-8)
-    target_link_options(Keyflow PRIVATE /DYNAMICBASE /NXCOMPAT /HIGHENTROPYVA)
+    # app.rc already embeds the DPI/privilege manifest; do not generate a second one.
+    target_link_options(Keyflow PRIVATE /DYNAMICBASE /NXCOMPAT /HIGHENTROPYVA /MANIFEST:NO)
   endif()
 endif()

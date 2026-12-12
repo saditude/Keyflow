@@ -37,7 +37,7 @@ Release packaging validates a PE32+ x64 header, ZIP integrity, executable byte e
 
 A prior Wine/virtual-display smoke-test attempt was blocked by the execution sandbox's local-socket restrictions, and its permission policy rejected running that test outside the sandbox. That limitation remains; no workaround or successful Windows smoke test is claimed.
 
-The MSVC build and prepared hosted GitHub workflows have not run in a public repository. Repository visibility remains private until the maintainer changes it. Hosted workflows and any release status must be checked in GitHub; no public release is created by the local packaging scripts. The executable is unsigned.
+Hosted Windows and Linux CI now run in the private repository. Their current results are available on the [Actions page](https://github.com/saditude/Keyflow/actions/workflows/ci.yml). Windows CI exposed a duplicate embedded manifest in the original build configuration; MSVC now uses the manifest already embedded by app.rc instead of generating a second resource. Repository visibility remains private until the maintainer changes it. Hosted workflows and any release status must be checked in GitHub; no public release is created by the local packaging scripts. The executable is unsigned.
 
 ## Before describing a release as Windows-tested
 
