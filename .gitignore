@@ -28,6 +28,7 @@ __pycache__/
 *.pyc
 .env
 .env.*
+# Keep personal profiles local; retain the distributable examples.
 *.kfp
 !examples/*.kfp
 *.recovery-*
