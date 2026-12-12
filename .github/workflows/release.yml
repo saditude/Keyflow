@@ -1,0 +1,61 @@
+name: Prepare draft release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  draft-release:
+    name: Build and prepare Windows release
+    runs-on: windows-2022
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Check repository and tag
+        shell: pwsh
+        run: |
+          python scripts/check_repository.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($env:GITHUB_REF_NAME -notmatch '^v\d+\.\d+\.\d+$') { throw 'Use a vMAJOR.MINOR.PATCH tag.' }
+          $content = Get-Content CMakeLists.txt -Raw
+          $version = [regex]::Match($content, 'project\(Keyflow VERSION (\d+\.\d+\.\d+)').Groups[1].Value
+          if ($env:GITHUB_REF_NAME -ne "v$version") { throw 'Tag and CMake project version do not match.' }
+      - name: Configure
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Package
+        run: python scripts/package_release.py --binary build/Release/Keyflow.exe
+      - name: Create unpublished draft
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          $notes = @'
+          Native Windows x64 keyboard and mouse autoclicker, version 1.0.
+
+          **MADE WITH AI · TESTED BY A HUMAN.** Development is AI-assisted and manual testing is performed by the maintainer.
+
+          Download Keyflow.exe directly, or extract the Windows ZIP for documentation and example profiles. Compare downloaded assets with SHA256SUMS.txt.
+
+          These binaries are unsigned. Automated builds and portable engine tests do not replace a Windows UI/input smoke test. Review VALIDATION.md and complete docs/TESTING.md before publishing this draft.
+
+          Source code is available in the automatically generated source archives and the tagged repository. Application source is MIT licensed; compiler/runtime notices are included separately.
+          '@
+          $notes | Set-Content release-notes.md -Encoding utf8
+          $assets = @(Get-ChildItem release -File | ForEach-Object { $_.FullName })
+          gh release create $env:GITHUB_REF_NAME @assets --draft --verify-tag --title "Keyflow $env:GITHUB_REF_NAME" --notes-file release-notes.md
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

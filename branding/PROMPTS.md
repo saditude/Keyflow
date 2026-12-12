@@ -1,0 +1,11 @@
+# Promotional artwork provenance
+
+The two raster illustrations were made with built-in image generation for this project on December 11, 2026. They are supplied as promotional artwork. The editable K marks/wordmarks are separate code-native assets extending the established app icon.
+
+## Banner prompt
+
+Use case: ads-marketing. Create one polished wide horizontal brand banner for the existing Windows automation app Keyflow. Aspect ratio approximately 3:1. Exact palette: almost-black navy #0E121A, panel navy #161C27, lavender violet #A48FFF, pale white #ECF0F9; subtle tiny mint accents #81E6B4 only if useful. Text verbatim: 'Keyflow' with smaller 'Your keys. Your timing.' beneath. On the left use the app's established logo: a simple bold almost-black K centered inside a lavender rounded-square keycap. Spacious precise typography, crisp editorial software branding. To the right a tasteful abstract flowing ribbon of rounded keyboard keys and an understated mouse outline with tiny violet timing rings, suggesting smooth control. Sophisticated restrained lighting, depth with soft violet edge glows, no neon rainbow, no harsh gradients, no screenshots or fake UI, no extra words, no extra logos or watermarks. Designed as a GitHub README header and social banner, flat front-facing composition, generous safe margins, all text accurate.
+
+## Hero prompt
+
+Use case: ads-marketing. Create a single premium landscape brand image for Keyflow, a modern Windows keyboard and mouse autoclicker. Approximate 16:9 landscape. Existing branding: lavender #A48FFF rounded square containing a simple bold dark K; dark navy #0E121A and #161C27 background, white #ECF0F9 text, tiny mint #81E6B4 accents. Text verbatim: 'Keyflow' then 'Your keys. Your timing.' then small 'Keyboard macros  •  Mouse autoclicker'. A sophisticated floating sculptural keyboard keycap and minimalist mouse with soft violet motion trails and concentric timing arcs. Restrained glossy-matte materials, exceptionally clean spacing, precision and smooth rhythm, calm software-product hero rather than gaming neon. Put typography on the left and objects on the right. No invented app screenshots, no speed guarantees, no other words, no watermark, no blue/cyan recoloring, no extra logos.

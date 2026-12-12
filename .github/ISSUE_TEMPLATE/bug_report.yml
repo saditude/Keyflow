@@ -1,0 +1,38 @@
+name: Bug report
+description: Report a reproducible problem with Keyflow.
+title: '[Bug] '
+body:
+  - type: markdown
+    attributes:
+      value: Do not include personal profile data or private screenshots. For security issues, follow SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: Keyflow version or commit
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Windows version and display scaling
+      placeholder: Windows 11 x64, 150% scaling
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Include the relevant interval, hold, shortcut, mode, and target app. Use a small non-private example.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: checks
+    attributes:
+      label: Checks already performed
+      description: Does it also happen in a blank Notepad document? Were Keyflow and the target running at the same privilege level?

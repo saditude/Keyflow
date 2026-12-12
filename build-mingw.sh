@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd -- "$(dirname -- "$0")"
+task_cxx="${CXX:-x86_64-w64-mingw32-g++}"
+task_windres="${WINDRES:-x86_64-w64-mingw32-windres}"
+mkdir -p build dist
+"$task_windres" -I src src/app.rc -O coff -o build/app.res
+"$task_cxx" -std=c++17 -O2 -s -Wall -Wextra -Wno-missing-field-initializers -Wno-cast-function-type -Wno-misleading-indentation \
+  -municode -mwindows -static -static-libgcc -static-libstdc++ \
+  src/main.cpp build/app.res -o dist/Keyflow.exe \
+  -lgdiplus -lcomctl32 -lcomdlg32 -lshell32 -lole32 -ldwmapi -lgdi32 -luser32 -luuid \
+  -Wl,--dynamicbase,--nxcompat,--high-entropy-va
+g++ -std=c++17 -O2 -Wall -Wextra -Werror tests/core_tests.cpp -o build/core_tests
+build/core_tests
+g++ -std=c++17 -O2 -Wall -Wextra -Werror tests/example_profiles.cpp -o build/example_tests
+build/example_tests examples/independent-repeats.kfp examples/two-step-sequence.kfp examples/mouse-clicker.kfp
+g++ -std=c++17 -O2 -Wall -Wextra -Werror tests/mouse_motion_tests.cpp -o build/mouse_tests
+build/mouse_tests

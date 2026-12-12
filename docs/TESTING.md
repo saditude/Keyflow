@@ -1,0 +1,80 @@
+# Testing Keyflow
+
+## Automated engine tests
+
+Run the test commands in [BUILDING.md](BUILDING.md). The suite checks independent schedules, holds/releases, modifier ownership, sequence timing and loops, pause/resume, per-key toggles, profile round-trips, malformed settings, hotkey conflicts, a simulated 100-second run, and 50,000 randomized scheduler operations.
+
+On a compatible GCC environment, run address and undefined-behavior sanitizers:
+
+```sh
+g++ -std=c++17 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer tests/core_tests.cpp -o core_tests
+./core_tests
+```
+
+LeakSanitizer may be unavailable under tracing or some containers. If it fails for that reason, rerun with `ASAN_OPTIONS=detect_leaks=0` and record that leak checking was disabled. Do not describe this as a successful leak check.
+
+## Windows smoke test
+
+Use a blank Notepad document as the initial target. Record the commit/version, Windows version, and display scaling. These are manual checks, not checks the CI workflow claims to perform.
+
+- [ ] Run the executable without installing extra runtime packages.
+- [ ] Add A every 1000 ms with a 20 ms hold; focus Notepad and toggle with F6.
+- [ ] Add B at a different interval and verify both schedules work independently.
+- [ ] Stop with F6, Ctrl+Shift+F10, and the on-screen Stop button.
+- [ ] Remap the global hotkey; assign and remove an individual repeat hotkey.
+- [ ] Verify hotkey conflicts and output/control-key conflicts produce readable errors.
+- [ ] Test a chord, a left/right modifier, arrows, a function key, and number-pad Enter. Test media-key capture only if the keyboard exposes it.
+- [ ] Verify the hold duration using the optional probe or another input-event viewer.
+- [ ] Run a two-step sequence once, three times, and indefinitely; check delays and cycle gaps.
+- [ ] Reorder, edit, and remove sequence steps; include the same key more than once.
+- [ ] Return to Keyflow during playback. Verify it pauses, releases generated holds, and resumes appropriately after switching back.
+- [ ] Minimize during playback, then close during playback and verify generated holds are released.
+- [ ] Create, rename, duplicate, and switch profiles. Restart the app and verify saved values.
+- [ ] Import/export each sample profile and verify imports open stopped.
+- [ ] Try malformed profile data without replacing a working profile unexpectedly.
+- [ ] Check 100%, 150%, and 200% display scaling where available, resizing, and a smaller screen.
+- [ ] Verify normal targets work at normal privilege level. Test an elevated target separately if relevant.
+
+Some targets ignore synthetic input; record those as compatibility results rather than assuming engine timing is broken.
+
+## Optional Windows input probe
+
+`tests/input_probe.cpp` creates a small input receiver and writes keyboard events to a CSV file. With MinGW-w64:
+
+```sh
+x86_64-w64-mingw32-g++ -std=c++17 -O2 -municode -mwindows -static tests/input_probe.cpp -o input_probe.exe -lshell32
+```
+
+Run `input_probe.exe probe.csv` **on Windows**, focus its window, and start a Keyflow rule. Columns are monotonic timestamp in milliseconds, virtual-key code, down flag, raw message lParam, and message extra info. Close the receiver when finished. The probe is a development tool and is not bundled in user releases.
+
+## Reporting results
+
+Update [VALIDATION.md](../VALIDATION.md) with exactly what ran. Include failures and untested paths. A successful build or core test does not by itself validate the Win32 interface, global shortcuts, or SendInput behavior.
+
+## Version 1.0 mouse and motion checks
+
+- [ ] Test left, right, and middle buttons in an input receiver; inspect matching down/up pairs.
+- [ ] Verify Single and Double, holds, pair gaps, 1/5/10/25 action-rate presets, and finite action counts.
+- [ ] Verify start delay begins after target focus and resumes its remaining countdown after editing.
+- [ ] Pick a fixed point using the countdown; test cancelling, negative monitor coordinates, display changes, and a point over Keyflow.
+- [ ] Stop or close during each phase of a double-click pair; confirm generated button holds are released.
+- [ ] Confirm physical click and action counters are distinct for double mode and after interrupted pairs.
+- [ ] Inspect hover/press/focus transitions, key selection, sliding tabs, page/capture/notice fades, and click feedback.
+- [ ] Check Windows reduced motion and the app toggle; playback timing should remain unchanged.
+- [ ] Measure frame time and CPU use while hovering, playing visibly, idle, paused, and minimized. A configured ~60 Hz frame request rate is not a measured presentation rate.
+- [ ] Open format-1 settings, verify the version-1 backup, save format 2, and import/export each example.
+
+The portable `mouse_and_motion` test checks mouse timing and balanced holds over 50,000 randomized operations, plus bounded/continuous easing and v1/v2 parsing. It does not test native frame presentation or pointer injection.
+
+
+## Profile-menu review for this development build
+
+- [ ] Confirm the selector, action menu and new/rename dialog match the app's dark palette and spacing.
+- [ ] Verify mouse, Tab, Enter, Space, Down, F4, Alt+P and Alt+M entry points.
+- [ ] Navigate profiles with arrows, Home/End and first-letter matching; dismiss with Esc and outside clicks.
+- [ ] Test 100 profiles and long names; verify native menu scrolling and readable ellipsis.
+- [ ] Check current-profile and smooth-motion checkmarks, destructive action styling and delete confirmation.
+- [ ] Confirm rename, duplicate, delete, import/export and profile switching still preserve the intended data.
+- [ ] Use a screen reader to verify accessible menu item names and the selector's current-profile label.
+- [ ] Check the menus and name dialog at the Windows scaling levels used for the release.
+- [ ] Record the exact build/hash, Windows version and results before calling this newest build human-verified.

@@ -1,0 +1,35 @@
+# Generated builds and release artifacts
+/build/
+/build-*/
+/dist/
+/release/
+/out/
+CMakeUserPresets.json
+CMakeCache.txt
+CMakeFiles/
+Testing/
+*.obj
+*.o
+*.res
+*.exe
+*.dll
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.log
+core_tests
+
+# Local tools, editor state, and private profiles
+.vs/
+.vscode/
+.idea/
+__pycache__/
+*.pyc
+.env
+.env.*
+*.kfp
+!examples/*.kfp
+*.recovery-*
+.DS_Store
+Thumbs.db

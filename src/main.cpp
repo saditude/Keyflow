@@ -1,0 +1,940 @@
+#ifndef UNICODE
+#define UNICODE
+#endif
+#ifndef _UNICODE
+#define _UNICODE
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <windowsx.h>
+#include <commctrl.h>
+#include <commdlg.h>
+#include <shlobj.h>
+#include <dwmapi.h>
+#include <gdiplus.h>
+#include <oleacc.h>
+#include <memory>
+#include <stdexcept>
+#include <cwctype>
+#include <cwchar>
+#include "engine.hpp"
+#include "motion.hpp"
+#include "frame_clock.hpp"
+#include <cmath>
+#include <chrono>
+
+using namespace Gdiplus;
+using namespace keyflow;
+namespace {
+constexpr int Width = 1280, Height = 900;
+constexpr UINT CaptureDone = WM_APP + 11;
+const Color Bg(255, 14, 18, 26), Surface(255, 22, 28, 39), Field(255, 31, 39, 53),
+    Border(255, 46, 57, 75), Text(255, 236, 240, 249), Muted(255, 145, 158, 181),
+    Violet(255, 164, 143, 255), VioletDark(255, 60, 49, 98), Green(255, 129, 230, 180), Red(255, 255, 139, 153);
+HINSTANCE instance;
+HWND window, editInterval, editHold, editGap, editLoops, profileCombo;
+HWND editMouseGap, editMouseLimit, editMouseDelay, pickTip = nullptr;
+MouseSettings editMouse;
+bool pickingPoint = false; ULONGLONG pickDeadline = 0;
+HFONT editFont = nullptr;
+HBRUSH fieldBrush = nullptr, surfaceBrush = nullptr;
+std::unique_ptr<Engine> engine;
+std::unique_ptr<FrameClock> frameClock;
+HDC backDC = nullptr; HBITMAP backBitmap = nullptr, backOriginal = nullptr;
+int backWidth = 0, backHeight = 0;
+std::map<std::pair<int,bool>, std::unique_ptr<Font>> fontCache;
+std::unique_ptr<FontFamily> fontFamily;
+double frameNow = 0;
+float uiOpacity = 1;
+bool systemMotion = true;
+Tween entrance(1), contentFade(1), overlayFade(0), toastFade(0), tabPosition(32), clickPulse(0);
+std::map<int,Tween> tweens;
+int lastCaptureType = 1;
+std::uint64_t lastMouseCount = 0;
+
+Document document;
+Snapshot state;
+float scale = 1, offsetX = 0, offsetY = 0;
+int selectedKey = 'A', selectedStep = -1, listScroll = 0, hoverId = 0, pressedId = 0;
+unsigned editMods = 0;
+Hotkey editHotkey;
+bool loadingEditor = false, editorDirty = false, closing = false, timerActive = false;
+bool hotkeysReady = true, emergencyReady = true, saveFailed = false;
+std::wstring configPath, notice, startupWarning;
+ULONGLONG noticeUntil = 0;
+bool noticeError = false;
+enum Action { TabRepeat = 1, TabSequence, ToggleGlobal, StartStop, CaptureKey, Apply, Remove,
+    ModCtrl, ModAlt, ModShift, ModWin, CapturePerKey, ClearPerKey, NewProfile, MoreMenu,
+    ListUp, ListDown, AddAnother, StopAll, ResetHotkey,
+    TabMouse, MouseLeft, MouseRight, MouseMiddle, MouseSingle, MouseDouble,
+    MouseCurrent, MouseFixed, PickMousePoint, MousePreset1, MousePreset5, MousePreset10, MousePreset25 };
+struct Hit { RectF rect; int id; int value; };
+std::vector<Hit> hits;
+struct KeyCap { int vk; std::wstring label; RectF rect; };
+std::vector<KeyCap> keyboard;
+struct Capture { int target = 0; Hotkey key; bool found = false; HHOOK hook = nullptr; std::vector<int> swallowed; } capture;
+Profile& profile() { return document.profiles[document.active]; }
+std::wstring wide(const std::string& s) {
+    if (s.empty()) return {};
+    int n = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, s.data(), static_cast<int>(s.size()), nullptr, 0);
+    if (!n) return L"Invalid UTF-8";
+    std::wstring out(n, L'\0'); MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, s.data(), static_cast<int>(s.size()), out.data(), n); return out;
+}
+std::string utf8(const std::wstring& s) {
+    int n = WideCharToMultiByte(CP_UTF8, 0, s.data(), static_cast<int>(s.size()), nullptr, 0, nullptr, nullptr);
+    std::string out(n, '\0'); WideCharToMultiByte(CP_UTF8, 0, s.data(), static_cast<int>(s.size()), out.data(), n, nullptr, nullptr); return out;
+}
+std::wstring keyName(int vk) {
+    if (vk == 0x10D) return L"Num Enter";
+    if (vk >= VK_F1 && vk <= VK_F24) return L"F" + std::to_wstring(vk - VK_F1 + 1);
+    if (vk >= VK_NUMPAD0 && vk <= VK_NUMPAD9) return L"Num " + std::to_wstring(vk - VK_NUMPAD0);
+    switch (vk) {
+    case VK_SPACE:return L"Space"; case VK_RETURN:return L"Enter"; case VK_ESCAPE:return L"Esc";
+    case VK_LCONTROL:return L"Left Ctrl"; case VK_RCONTROL:return L"Right Ctrl";
+    case VK_LSHIFT:return L"Left Shift"; case VK_RSHIFT:return L"Right Shift";
+    case VK_LMENU:return L"Left Alt"; case VK_RMENU:return L"Right Alt";
+    case VK_LWIN:return L"Left Win"; case VK_RWIN:return L"Right Win";
+    case VK_PAUSE:return L"Pause"; case VK_SNAPSHOT:return L"Print Screen";
+    case VK_DIVIDE:return L"Num /"; case VK_MULTIPLY:return L"Num *";
+    case VK_SUBTRACT:return L"Num -"; case VK_ADD:return L"Num +"; case VK_DECIMAL:return L"Num .";
+    case VK_VOLUME_MUTE:return L"Mute"; case VK_VOLUME_DOWN:return L"Volume down"; case VK_VOLUME_UP:return L"Volume up";
+    case VK_MEDIA_NEXT_TRACK:return L"Next track"; case VK_MEDIA_PREV_TRACK:return L"Previous track";
+    case VK_MEDIA_PLAY_PAUSE:return L"Play / pause"; case VK_MEDIA_STOP:return L"Media stop";
+    }
+    UINT scan = MapVirtualKeyW(vk, MAPVK_VK_TO_VSC_EX); LONG value = static_cast<LONG>((scan & 0xFF) << 16);
+    if ((scan >> 8) == 0xE0) value |= 1 << 24;
+    wchar_t name[80]{}; if (GetKeyNameTextW(value, name, 80)) return name;
+    return L"Key " + std::to_wstring(vk);
+}
+std::wstring hotkeyName(Hotkey h) {
+    if (!h.vk) return L"Not assigned";
+    std::wstring name;
+    if (h.mods & Ctrl) name += L"Ctrl + "; if (h.mods & Alt) name += L"Alt + ";
+    if (h.mods & Shift) name += L"Shift + "; if (h.mods & Win) name += L"Win + ";
+    return name + keyName(h.vk);
+}
+std::wstring chordName(int vk, unsigned mods) { return hotkeyName({mods, vk}); }
+int repeatIndex(int vk) {
+    const auto& rules = profile().repeats;
+    for (size_t i = 0; i < rules.size(); ++i) if (rules[i].vk == vk) return static_cast<int>(i);
+    return -1;
+}
+double motionNow() {
+    LARGE_INTEGER tick, frequency; QueryPerformanceCounter(&tick); QueryPerformanceFrequency(&frequency);
+    return static_cast<double>(tick.QuadPart) / frequency.QuadPart;
+}
+bool motionAllowed() { return document.animations && systemMotion; }
+float tweenValue(const Tween& tween) { return motionAllowed() ? tween.value(frameNow) : tween.target(); }
+float animated(int id, float target, double duration = .16) {
+    auto& tween = tweens[id];
+    if (motionAllowed()) tween.to(target, frameNow, duration); else tween.snap(target);
+    return tween.value(frameNow);
+}
+Color mix(Color a, Color b, float t) {
+    t = std::clamp(t, 0.0f, 1.0f);
+    auto blend=[t](int x,int y){ return static_cast<BYTE>(x+(y-x)*t); };
+    return Color(blend(a.GetA(),b.GetA()),blend(a.GetR(),b.GetR()),blend(a.GetG(),b.GetG()),blend(a.GetB(),b.GetB()));
+}
+Color alpha(Color c) { return Color(static_cast<BYTE>(c.GetA()*std::clamp(uiOpacity,0.0f,1.0f)),c.GetR(),c.GetG(),c.GetB()); }
+void updateControlVisibility();
+void loadMouseEditor();
+bool applyMouseEditor(bool announce);
+void cancelPointPick(bool restore = true);
+void updateFrameDriver() {
+    if (!frameClock) return;
+    bool moving = entrance.active(frameNow) || contentFade.active(frameNow) || overlayFade.active(frameNow) || toastFade.active(frameNow) || tabPosition.active(frameNow) || clickPulse.active(frameNow);
+    for (const auto& item : tweens) moving = moving || item.second.active(frameNow);
+    bool liveMouse = profile().mode == 2 && state.active && !state.paused;
+    frameClock->enable(motionAllowed() && !IsIconic(window) && (moving || liveMouse));
+    updateControlVisibility();
+}
+void redraw() { InvalidateRect(window, nullptr, FALSE); }
+void toast(const std::wstring& text, bool error = false) {
+    notice = text; noticeError = error; noticeUntil = GetTickCount64() + 7000; toastFade.restart(0,1,motionNow(),.18); SetTimer(window,6,7000,nullptr); redraw();
+}
+bool readFile(const std::wstring& path, std::string& data) {
+    HANDLE h = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (h == INVALID_HANDLE_VALUE) return false;
+    LARGE_INTEGER size{}; bool ok = GetFileSizeEx(h, &size) && size.QuadPart >= 0 && size.QuadPart <= static_cast<LONGLONG>(MaxConfigBytes);
+    if (ok) { data.resize(static_cast<size_t>(size.QuadPart)); DWORD got = 0; ok = ReadFile(h, data.data(), static_cast<DWORD>(data.size()), &got, nullptr) && got == data.size(); }
+    CloseHandle(h); return ok;
+}
+bool atomicWrite(const std::wstring& path, const std::string& data) {
+    const auto temp = path + L".tmp";
+    HANDLE h = CreateFileW(temp.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (h == INVALID_HANDLE_VALUE) return false;
+    DWORD written = 0; bool ok = WriteFile(h, data.data(), static_cast<DWORD>(data.size()), &written, nullptr) && written == data.size();
+    if (ok) ok = FlushFileBuffers(h) != FALSE; CloseHandle(h);
+    if (ok) ok = MoveFileExW(temp.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != FALSE;
+    if (!ok) DeleteFileW(temp.c_str()); return ok;
+}
+void save() {
+    bool ok = atomicWrite(configPath, serialize(document)); saveFailed = !ok;
+    if (!ok) toast(L"Could not save settings. Use Export in the profile menu to keep a copy.", true);
+}
+void load() {
+    PWSTR local = nullptr;
+    if (FAILED(SHGetKnownFolderPath(FOLDERID_LocalAppData, KF_FLAG_CREATE, nullptr, &local))) throw std::runtime_error("Windows could not locate your settings folder.");
+    std::wstring folder = std::wstring(local) + L"\\Keyflow"; CoTaskMemFree(local);
+    if (!CreateDirectoryW(folder.c_str(), nullptr) && GetLastError() != ERROR_ALREADY_EXISTS) throw std::runtime_error("Windows could not create the Keyflow settings folder.");
+    configPath = folder + L"\\profiles.kfp";
+    if (GetFileAttributesW(configPath.c_str()) != INVALID_FILE_ATTRIBUTES) {
+        std::string data, error;
+        bool loaded = readFile(configPath, data) && parse(data, document, error);
+        if (loaded && data.rfind("KEYFLOW 1",0)==0) {
+            auto backup = configPath + L".v1-backup.kfp";
+            if (GetFileAttributesW(backup.c_str())==INVALID_FILE_ATTRIBUTES && !CopyFileW(configPath.c_str(),backup.c_str(),TRUE))
+                throw std::runtime_error("Could not back up version 1 settings before upgrading.");
+        }
+        if (!loaded) {
+            // Preserve damaged settings before creating defaults.
+            auto backup = configPath + L".recovery-" + std::to_wstring(GetTickCount64());
+            if (!CopyFileW(configPath.c_str(), backup.c_str(), TRUE)) throw std::runtime_error("Settings are unreadable and could not be backed up. Move profiles.kfp out of LocalAppData\\Keyflow and reopen.");
+            startupWarning = L"Could not load previous settings. A recovery copy was preserved; defaults are open.";
+        }
+    }
+}
+void unregisterHotkeys() {
+    UnregisterHotKey(window, 1); UnregisterHotKey(window, 2); UnregisterHotKey(window,3);
+    for (int i = 0; i < 200; ++i) UnregisterHotKey(window, 100 + i);
+}
+bool registerHotkeys(const Profile& p) {
+    unregisterHotkeys(); bool ok = true;
+    emergencyReady = RegisterHotKey(window, 2, MOD_CONTROL | MOD_SHIFT | MOD_NOREPEAT, VK_F10) != FALSE;
+    if (!RegisterHotKey(window, 1, p.toggle.mods | MOD_NOREPEAT, p.toggle.vk)) ok = false;
+    for (size_t i = 0; i < p.repeats.size(); ++i) {
+        auto h = p.repeats[i].hotkey;
+        if (h.vk && !RegisterHotKey(window, 100 + static_cast<int>(i), h.mods | MOD_NOREPEAT, h.vk)) ok = false;
+    }
+    hotkeysReady = ok;
+    if (!ok) toast(L"A toggle hotkey is in use by another app. Choose a different shortcut before starting.", true);
+    else if (!emergencyReady) toast(L"Ctrl+Shift+F10 is in use. The toggle hotkey and Stop button still stop playback.", true);
+    return ok;
+}
+bool commitProfile(const Profile& next) {
+    auto error = validate(next);
+    if (!error.empty()) { toast(wide(error), true); return false; }
+    Profile old = profile();
+    if (!registerHotkeys(next)) { registerHotkeys(old); toast(L"That hotkey is unavailable. Your previous shortcut was kept.", true); return false; }
+    profile() = next; save(); return true;
+}
+void syncTimer() {
+    state = engine->snapshot();
+    if (state.active && !timerActive) { SetTimer(window, 1, 200, nullptr); timerActive = true; }
+    else if (!state.active && timerActive) { KillTimer(window, 1); timerActive = false; }
+    if(!IsIconic(window)) redraw();
+}
+void stop() { if(engine) { engine->stop(); syncTimer(); } }
+int number(HWND edit, bool& ok, int min, int max) {
+    wchar_t data[40]{}; GetWindowTextW(edit, data, 40);
+    wchar_t* end = nullptr; long v = wcstol(data, &end, 10);
+    if (!data[0] || !end || *end || v < min || v > max) { ok = false; return min; }
+    return static_cast<int>(v);
+}
+void setNumber(HWND edit, int n) { SetWindowTextW(edit, std::to_wstring(n).c_str()); }
+void loadEditor() {
+    if(profile().mode == 2) { loadMouseEditor(); return; }
+    loadingEditor = true; editMods = 0; editHotkey = {};
+    int first = 100, hold = 20;
+    if (!profile().mode) {
+        int i = repeatIndex(selectedKey);
+        if (i >= 0) { auto r = profile().repeats[i]; first = r.interval; hold = r.hold; editMods = r.mods; editHotkey = r.hotkey; }
+    } else if (selectedStep >= 0 && selectedStep < static_cast<int>(profile().steps.size())) {
+        auto s = profile().steps[selectedStep]; selectedKey = s.vk; first = s.delay; hold = s.hold; editMods = s.mods;
+    } else hold = 30;
+    setNumber(editInterval, first); setNumber(editHold, hold);
+    setNumber(editGap, profile().gap); setNumber(editLoops, profile().loops);
+    loadingEditor = false; editorDirty = false; redraw();
+}
+void refreshProfiles() {
+    SetWindowTextW(profileCombo,wide(profile().name).c_str());
+    InvalidateRect(profileCombo,nullptr,FALSE);
+}
+bool saveSequenceOptions() {
+    bool ok = true; int gap = number(editGap, ok, 0, 3600000), loops = number(editLoops, ok, 0, 1000000);
+    if (!ok) { toast(L"Cycle gap: 0–3,600,000 ms. Loops: 0–1,000,000 (0 means forever).", true); return false; }
+    profile().gap = gap; profile().loops = loops; save(); return true;
+}
+bool applyEditor(bool announce = true) {
+    if (profile().mode == 2) return applyMouseEditor(announce);
+    if (state.active) stop();
+    bool ok = true; int first = number(editInterval, ok, profile().mode ? 0 : 10, 3600000);
+    int hold = number(editHold, ok, 1, 3600000);
+    if (!ok || (!profile().mode && hold >= first)) { toast(L"Use a repeat interval of at least 10 ms and a shorter hold. Step delays may be zero.", true); return false; }
+    Profile next = profile();
+    if (!next.mode) {
+        int i = repeatIndex(selectedKey);
+        Repeat rule{selectedKey, editMods, first, hold, true, editHotkey};
+        if (i >= 0) { rule.enabled = next.repeats[i].enabled; next.repeats[i] = rule; }
+        else next.repeats.push_back(rule);
+    } else {
+        Step step{selectedKey, editMods, hold, first};
+        if (selectedStep >= 0 && selectedStep < static_cast<int>(next.steps.size())) next.steps[selectedStep] = step;
+        else { next.steps.push_back(step); selectedStep = static_cast<int>(next.steps.size()) - 1; }
+    }
+    if (!commitProfile(next)) return false;
+    editorDirty = false;
+    if (profile().mode) listScroll = std::max(0, selectedStep - 3);
+    else listScroll = std::max(0, repeatIndex(selectedKey) - 3);
+    if (announce && !saveFailed) toast(profile().mode ? L"Sequence step saved." : L"Repeat rule saved.");
+    redraw(); return true;
+}
+void start(Hotkey trigger = {}) {
+    if(engine) state=engine->snapshot();
+    if (state.active) { stop(); return; }
+    if (editorDirty && !applyEditor(false)) return;
+    if (profile().mode == 1 && !saveSequenceOptions()) return;
+    if (profile().mode == 2 && profile().mouse.fixed) {
+        POINT point{profile().mouse.x,profile().mouse.y};
+        if (!MonitorFromPoint(point,MONITOR_DEFAULTTONULL)) { toast(L"The fixed point is outside your current displays. Pick a new location.",true); return; }
+    }
+    if (!registerHotkeys(profile())) return;
+    if ((!profile().mode && std::none_of(profile().repeats.begin(), profile().repeats.end(), [](const Repeat& r) { return r.enabled; })) || (profile().mode == 1 && profile().steps.empty())) {
+        toast(L"Choose a keyboard key and add a repeat rule or a sequence step first.", true); return;
+    }
+    engine->start(profile(), trigger); syncTimer();
+}
+bool stashEditor() { return !editorDirty || applyEditor(false); }
+
+GraphicsPath* rounded(RectF r, float radius) {
+    auto* p = new GraphicsPath(); float d = radius * 2;
+    p->AddArc(r.X, r.Y, d, d, 180, 90); p->AddArc(r.GetRight() - d, r.Y, d, d, 270, 90);
+    p->AddArc(r.GetRight() - d, r.GetBottom() - d, d, d, 0, 90); p->AddArc(r.X, r.GetBottom() - d, d, d, 90, 90); p->CloseFigure(); return p;
+}
+void box(Graphics& g, RectF r, Color fill, Color stroke = Color(0, 0, 0, 0), float radius = 10) {
+    auto path = std::unique_ptr<GraphicsPath>(rounded(r, radius)); SolidBrush brush(alpha(fill)); g.FillPath(&brush, path.get());
+    if (stroke.GetA()) { Pen pen(alpha(stroke), 1); g.DrawPath(&pen, path.get()); }
+}
+void text(Graphics& g, const std::wstring& value, float x, float y, float w, float h, float size = 13, Color color = Text, bool bold = false, bool center = false) {
+    if(!fontFamily) fontFamily = std::make_unique<FontFamily>(L"Segoe UI");
+    auto key = std::make_pair(static_cast<int>(size*10),bold);
+    auto& font = fontCache[key];
+    if(!font) font = std::make_unique<Font>(fontFamily.get(),size,bold ? FontStyleBold : FontStyleRegular,UnitPixel);
+    StringFormat format; format.SetLineAlignment(StringAlignmentCenter); format.SetAlignment(center ? StringAlignmentCenter : StringAlignmentNear);
+    format.SetTrimming(StringTrimmingEllipsisCharacter); format.SetFormatFlags(StringFormatFlagsNoWrap);
+    SolidBrush brush(alpha(color)); g.DrawString(value.c_str(), static_cast<INT>(value.size()), font.get(), RectF(x,y,w,h), &format, &brush);
+}
+void hit(RectF r, int id, int value = 0) { hits.push_back({r,id,value}); }
+void button(Graphics& g, RectF r, const std::wstring& name, int id, bool primary = false, int value = 0, bool enabled = true) {
+    float hover = animated(id,hoverId == id && enabled ? 1.0f : 0.0f);
+    float press = animated(30000+id,pressedId == id && enabled ? 1.0f : 0.0f,.09);
+    r=RectF(r.X+press,r.Y+press,r.Width-press*2,r.Height-press*2);
+    Color fill = mix(primary ? Violet : Field,primary ? Color(255,186,169,255) : Color(255,42,52,70),hover);
+    box(g, r, fill, primary ? Color(0,0,0,0) : Border, 9);
+    text(g, name, r.X + 8, r.Y, r.Width - 16, r.Height, 13, enabled ? (primary ? Bg : Text) : Muted, true, true);
+    if (enabled) hit(r,id,value);
+}
+void inputBox(Graphics& g, RectF rect, HWND edit, int id) {
+    box(g,rect,Field,mix(Border,Violet,animated(41000+id,GetFocus()==edit ? 1.0f : 0.0f)),8);
+}
+#include "ui_mouse.hpp"
+#include "ui_profiles.hpp"
+
+void buildKeyboard() {
+    constexpr float pitch = 36, x = 44;
+    auto add = [&](int vk, const wchar_t* label, float units, float row, float width = 1, float height = 1) {
+        keyboard.push_back({vk,label,RectF(x + units * pitch,310 + row * 42,width * pitch - 4,height * 42 - 6)});
+    };
+    keyboard.push_back({VK_ESCAPE,L"Esc",RectF(x,258,32,36)});
+    for (int i = 0; i < 12; ++i) keyboard.push_back({VK_F1+i,L"F"+std::to_wstring(i+1),RectF(x + 72 + i*36 + (i/4)*18,258,32,36)});
+    const int row0[] = {VK_OEM_3,'1','2','3','4','5','6','7','8','9','0',VK_OEM_MINUS,VK_OEM_PLUS};
+    const wchar_t* labels0[] = {L"`",L"1",L"2",L"3",L"4",L"5",L"6",L"7",L"8",L"9",L"0",L"-",L"="};
+    for (int i=0;i<13;++i) add(row0[i],labels0[i],static_cast<float>(i),0);
+    add(VK_BACK,L"Back",13,0,2);
+    add(VK_TAB,L"Tab",0,1,1.5f);
+    const wchar_t* q = L"QWERTYUIOP";
+    for (int i=0;i<10;++i) { wchar_t label[]{q[i],0}; add(q[i],label,1.5f+i,1); }
+    add(VK_OEM_4,L"[",11.5f,1); add(VK_OEM_6,L"]",12.5f,1); add(VK_OEM_5,L"\\",13.5f,1,1.5f);
+    add(VK_CAPITAL,L"Caps",0,2,1.75f);
+    const wchar_t* a = L"ASDFGHJKL";
+    for (int i=0;i<9;++i) { wchar_t label[]{a[i],0}; add(a[i],label,1.75f+i,2); }
+    add(VK_OEM_1,L";",10.75f,2); add(VK_OEM_7,L"'",11.75f,2); add(VK_RETURN,L"Enter",12.75f,2,2.25f);
+    add(VK_LSHIFT,L"Shift",0,3,2.25f);
+    const wchar_t* z = L"ZXCVBNM";
+    for (int i=0;i<7;++i) { wchar_t label[]{z[i],0}; add(z[i],label,2.25f+i,3); }
+    add(VK_OEM_COMMA,L",",9.25f,3); add(VK_OEM_PERIOD,L".",10.25f,3); add(VK_OEM_2,L"/",11.25f,3); add(VK_RSHIFT,L"Shift",12.25f,3,2.75f);
+    add(VK_LCONTROL,L"Ctrl",0,4,1.25f); add(VK_LWIN,L"Win",1.25f,4,1.25f); add(VK_LMENU,L"Alt",2.5f,4,1.25f);
+    add(VK_SPACE,L"Space",3.75f,4,6.25f); add(VK_RMENU,L"Alt",10,4,1.25f); add(VK_RWIN,L"Win",11.25f,4,1.25f);
+    add(VK_APPS,L"Menu",12.5f,4,1.25f); add(VK_RCONTROL,L"Ctrl",13.75f,4,1.25f);
+    auto extra = [&](int vk,const wchar_t* label,float xx,float yy,float ww=32,float hh=36) { keyboard.push_back({vk,label,RectF(xx,yy,ww,hh)}); };
+    extra(VK_SNAPSHOT,L"PrtSc",604,258); extra(VK_SCROLL,L"ScrLk",640,258); extra(VK_PAUSE,L"Pause",676,258);
+    extra(VK_INSERT,L"Ins",604,310); extra(VK_HOME,L"Home",640,310); extra(VK_PRIOR,L"PgUp",676,310);
+    extra(VK_DELETE,L"Del",604,352); extra(VK_END,L"End",640,352); extra(VK_NEXT,L"PgDn",676,352);
+    extra(VK_UP,L"↑",640,436); extra(VK_LEFT,L"←",604,478); extra(VK_DOWN,L"↓",640,478); extra(VK_RIGHT,L"→",676,478);
+    extra(VK_NUMLOCK,L"Num",728,310); extra(VK_DIVIDE,L"/",764,310); extra(VK_MULTIPLY,L"*",800,310); extra(VK_SUBTRACT,L"-",836,310);
+    for (int row=0;row<3;++row) for (int col=0;col<3;++col) { int n=7-row*3+col; auto label=std::to_wstring(n); extra(VK_NUMPAD0+n,label.c_str(),728+col*36.0f,352+row*42.0f); }
+    extra(VK_ADD,L"+",836,352,32,78); extra(0x10D,L"Enter",836,436,32,78);
+    extra(VK_NUMPAD0,L"0",728,478,68); extra(VK_DECIMAL,L".",800,478);
+}
+
+void drawKeyboardUI(Graphics& g) {
+    box(g,RectF(28,208,874,328),Surface,Border,14);
+    text(g,L"CHOOSE A KEY",45,219,200,22,11,Muted,true);
+    text(g,L"Click a key, then save its settings on the right.",300,218,580,23,12,Muted,false,false);
+    for (const auto& k : keyboard) {
+        bool configured = !profile().mode ? repeatIndex(k.vk)>=0 : std::any_of(profile().steps.begin(),profile().steps.end(),[&](const Step& s){return s.vk==k.vk;});
+        bool active = std::find(state.keys.begin(),state.keys.end(),k.vk)!=state.keys.end();
+        bool selected = k.vk==selectedKey;
+        Color fill = mix(Field,VioletDark,animated(11000+k.vk,configured ? 1.0f : 0.0f,.2));
+        fill = mix(fill,Color(255,60,67,91),animated(1000+k.vk,hoverId==1000+k.vk ? 1.0f : 0.0f));
+        box(g,k.rect,fill,mix(active ? Green : Border,Violet,animated(10000+k.vk,selected ? 1.0f : 0.0f)),5);
+        text(g,k.label,k.rect.X+1,k.rect.Y,k.rect.Width-2,k.rect.Height,k.label.size()>4 ? 9.0f : 11.0f,configured ? Text : Muted,selected,true);
+        if (configured) { SolidBrush b(alpha(active ? Green : Violet)); g.FillEllipse(&b,k.rect.GetRight()-7,k.rect.Y+3,3.0f,3.0f); }
+        hit(k.rect,1000+k.vk,k.vk);
+    }
+    box(g,RectF(28,552,874,274),Surface,Border,14);
+    text(g,profile().mode ? L"Sequence steps" : L"Repeat rules",48,568,240,32,19,Text,true);
+    int count=profile().mode ? static_cast<int>(profile().steps.size()) : static_cast<int>(profile().repeats.size());
+    if (profile().mode) {
+        text(g,L"Cycle gap",473,568,90,30,11,Muted); text(g,L"ms",638,568,28,30,11,Muted);
+        text(g,L"Loops",684,568,46,30,11,Muted); text(g,L"0 = ∞",821,568,60,30,11,Muted);
+    } else text(g,L"Each enabled key repeats on its own clock.",370,568,505,30,12,Muted);
+    Pen line(alpha(Border),1); g.DrawLine(&line,48,613,882,613);
+    if (!count) {
+        text(g,profile().mode ? L"Build your first sequence" : L"Give a key a rhythm",65,651,790,34,23,Text,true,true);
+        text(g,profile().mode ? L"Pick a key, set its hold and delay, then add a step. Repeat in any order." : L"Pick any key above. Set an interval and hold duration, then click Add repeat key.",55,695,805,30,13,Muted,false,true);
+    } else {
+        listScroll=std::clamp(listScroll,0,std::max(0,count-4));
+        for (int row=0;row<4 && listScroll+row<count;++row) {
+            int i=listScroll+row; float y=625+row*43.0f; bool selected=false; std::wstring title,detail;
+            if (profile().mode) { const auto& s=profile().steps[i]; selected=i==selectedStep; title=std::to_wstring(i+1)+L".   "+chordName(s.vk,s.mods); detail=L"Hold "+std::to_wstring(s.hold)+L" ms    →    Wait "+std::to_wstring(s.delay)+L" ms"; }
+            else { const auto& r=profile().repeats[i]; selected=r.vk==selectedKey; title=chordName(r.vk,r.mods); detail=L"Every "+std::to_wstring(r.interval)+L" ms   ·   Hold "+std::to_wstring(r.hold)+L" ms"; if(r.hotkey.vk) detail+=L"   ·   "+hotkeyName(r.hotkey); }
+            RectF r(44,y,840,37); if(selected) box(g,r,Color(255,37,37,61),Color(0,0,0,0),7);
+            hit(r,2000+i,i);
+            if (!profile().mode) {
+                const auto& rule=profile().repeats[i]; box(g,RectF(56,y+10,17,17),rule.enabled ? VioletDark : Bg,rule.enabled ? Violet : Border,5);
+                if(rule.enabled) text(g,L"✓",56,y+8,17,20,11,Violet,true,true);
+                hit(RectF(49,y,37,37),3000+i,i);
+            }
+            text(g,title,profile().mode ? 57.0f : 89.0f,y,275,37,13,Text,true);
+            text(g,detail,360,y,profile().mode ? 360.0f : 454.0f,37,12,Muted);
+            if(profile().mode) {
+                button(g,RectF(746,y+3,34,31),L"↑",4000+i,false,i,i>0);
+                button(g,RectF(786,y+3,34,31),L"↓",5000+i,false,i,i<count-1);
+            }
+            button(g,RectF(837,y+3,31,31),L"×",6000+i,false,i);
+        }
+        if(count>4) {
+            text(g,std::to_wstring(listScroll+1)+L"–"+std::to_wstring(std::min(count,listScroll+4))+L" of "+std::to_wstring(count)+L"  ·  Scroll for more",50,799,670,20,10,Muted);
+            hit(RectF(28,615,874,211),7000);
+        }
+    }
+    box(g,RectF(930,208,322,618),Surface,Border,14);
+    text(g,L"KEY SETTINGS",953,221,200,24,11,Muted,true);
+    text(g,keyName(selectedKey),953,257,175,44,27,Text,true);
+    button(g,RectF(1140,263,89,33),L"Capture",CaptureKey);
+    text(g,profile().mode ? (selectedStep>=0 ? L"Editing step "+std::to_wstring(selectedStep+1) : L"Add this key to your sequence.") : (repeatIndex(selectedKey)>=0 ? L"This key has a saved repeat rule." : L"Set up a new repeat rule."),954,304,275,26,12,Muted);
+    text(g,profile().mode ? L"Delay after step" : L"Repeat every",954,347,265,24,13,Text,true);
+    inputBox(g,RectF(952,379,278,46),editInterval,20); text(g,L"ms",1182,381,35,42,13,Muted);
+    text(g,L"Hold key for",954,447,265,24,13,Text,true);
+    inputBox(g,RectF(952,479,278,46),editHold,21); text(g,L"ms",1182,481,35,42,13,Muted);
+    text(g,L"Modifiers",954,546,265,24,13,Text,true);
+    const wchar_t* names[]={L"Ctrl",L"Alt",L"Shift",L"Win"}; const unsigned flags[]={Ctrl,Alt,Shift,Win};
+    for(int i=0;i<4;++i) {
+        RectF r(953+i*71.0f,578,64,33); bool on=(editMods&flags[i])!=0;
+        box(g,r,on ? VioletDark : Field,on ? Violet : Border,7);
+        text(g,names[i],r.X,r.Y,r.Width,r.Height,12,on ? Violet : Muted,true,true); hit(r,ModCtrl+i);
+    }
+    if(!profile().mode) {
+        text(g,L"Toggle this key  ·  optional",954,635,270,24,12,Muted);
+        button(g,RectF(953,668,236,36),hotkeyName(editHotkey),CapturePerKey);
+        button(g,RectF(1195,668,34,36),L"×",ClearPerKey);
+    } else {
+        text(g,L"Delay runs after this key is released.",954,638,275,24,12,Muted);
+        text(g,L"The cycle gap is added after the last step.",954,665,275,24,11,Muted);
+    }
+    button(g,RectF(953,731,276,42),profile().mode ? (selectedStep>=0 ? L"Save step changes" : L"+   Add sequence step") : (repeatIndex(selectedKey)>=0 ? L"Save key changes" : L"+   Add repeat key"),Apply,true);
+    button(g,RectF(953,785,276,27),profile().mode ? (selectedStep>=0 ? L"+  Add another step" : L"Ready to add a step") : (repeatIndex(selectedKey)>=0 ? L"Remove this key" : L"Interval minimum: 10 ms"),profile().mode ? AddAnother : Remove,false,0,profile().mode ? selectedStep>=0 : repeatIndex(selectedKey)>=0);
+    text(g,[] { wchar_t s[32]{}; GetWindowTextW(editInterval,s,32); return std::wstring(s); }(),966,390,202,25,15);
+    text(g,[] { wchar_t s[32]{}; GetWindowTextW(editHold,s,32); return std::wstring(s); }(),966,490,202,25,15);
+}
+
+void draw(Graphics& g) {
+    hits.clear(); uiOpacity=tweenValue(entrance); g.Clear(Bg); g.SetSmoothingMode(SmoothingModeAntiAlias); g.SetTextRenderingHint(TextRenderingHintClearTypeGridFit);
+    g.TranslateTransform(offsetX, offsetY); g.ScaleTransform(scale,scale);
+    box(g,RectF(30,32,44,44),Violet,Color(0,0,0,0),12); text(g,L"K",30,30,44,46,28,Bg,true,true);
+    text(g,L"Keyflow",90,26,260,41,29,Text,true); text(g,L"Your keys. Your timing.",92,68,340,23,13,Muted);
+    Color status = state.active ? (state.paused ? Violet : Green) : Muted;
+    box(g,RectF(615,42,188,34),Surface,Border,17);
+    SolidBrush dot(status); g.FillEllipse(&dot,630,55,8,8);
+    text(g,state.active ? (state.paused ? L"Paused in editor" : L"Running") : L"Ready when you are",647,42,145,34,12,status,true);
+    button(g,RectF(1071,40,77,36),L"+ New",NewProfile);
+    button(g,RectF(1158,40,94,36),L"Profile  ···",MoreMenu);
+    box(g,RectF(28,116,514,50),Surface,Border,12);
+    tabPosition.to(32+profile().mode*168.0f,frameNow,.24);
+    box(g,RectF(tweenValue(tabPosition),120,170,42),VioletDark,Color(0,0,0,0),9);
+    text(g,L"Repeat keys",34,120,166,42,13,profile().mode==0 ? Text : Muted,true,true); hit(RectF(32,120,168,42),TabRepeat);
+    text(g,L"Sequence macro",202,120,166,42,13,profile().mode==1 ? Text : Muted,true,true); hit(RectF(200,120,168,42),TabSequence);
+    text(g,L"Mouse clicker",370,120,166,42,13,profile().mode==2 ? Text : Muted,true,true); hit(RectF(368,120,170,42),TabMouse);
+    button(g,RectF(627,116,275,50),L"Toggle:  " + hotkeyName(profile().toggle),ToggleGlobal);
+    button(g,RectF(930,116,322,50),state.active ? L"■   Stop all" : L"▶   Start " + std::wstring(profile().mode==2 ? L"clicking" : (profile().mode==1 ? L"sequence" : L"repeat keys")),StartStop,!state.active);
+    text(g,L"Global shortcut works while another app is focused.",408,172,500,22,11,Muted);
+    uiOpacity = tweenValue(entrance)*tweenValue(contentFade);
+    if(profile().mode==2) drawMouseUI(g); else drawKeyboardUI(g);
+    uiOpacity = tweenValue(entrance);
+    float noticeAlpha = tweenValue(toastFade);
+    if(!notice.empty() && noticeAlpha>.001f) { uiOpacity=tweenValue(entrance)*noticeAlpha; text(g,notice,31,840,1218,31,12,noticeError ? Red : Green); }
+    if(noticeAlpha<.999f) {
+        uiOpacity=tweenValue(entrance)*(1-noticeAlpha);
+        text(g,L"Stop all: Ctrl + Shift + F10   ·   Playback pauses while you edit this window.",31,840,880,31,12,Muted);
+        text(g,std::to_wstring(state.count)+(profile().mode==2 ? L" clicks   ·   " : L" presses   ·   ")+(saveFailed ? L"Save failed" : L"Auto-saved"),915,840,336,31,12,saveFailed ? Red : Muted,false,false);
+    }
+    uiOpacity=tweenValue(entrance);
+    // Stand-ins occupy the same bounds while native controls fade into view.
+    if(!IsWindowVisible(profileCombo)) {
+        box(g,RectF(826,42,230,34),Field,Border,5); text(g,wide(profile().name),838,42,190,34,15); text(g,L"⌄",1026,42,23,34,15,Muted,false,true);
+    }
+    if(tweenValue(overlayFade)>.001f) {
+        uiOpacity=tweenValue(overlayFade);
+        SolidBrush shade(alpha(Color(215,8,11,18))); g.FillRectangle(&shade,0,0,Width,Height);
+        box(g,RectF(380,300,520,240),Surface,Border,18);
+        text(g,lastCaptureType==1 ? L"Press a keyboard key" : L"Press your new hotkey",402,327,476,48,25,Text,true,true);
+        text(g,lastCaptureType==1 ? L"Include F13–F24, media keys, or keys not shown above." : L"Use a function key, or a key with Ctrl, Alt, Shift, or Win.",399,391,482,31,13,Muted,false,true);
+        text(g,L"Release the key to finish. Press Esc to cancel.",399,438,482,34,13,Violet,false,true);
+        text(g,L"Windows reserves F12 for debugging.",399,490,482,24,11,Muted,false,true);
+    }
+}
+
+void moveControl(HWND control,float x,float y,float w,float h) {
+    MoveWindow(control,static_cast<int>(offsetX+x*scale),static_cast<int>(offsetY+y*scale),static_cast<int>(w*scale),static_cast<int>(h*scale),TRUE);
+}
+void updateControlVisibility() {
+    bool clearOverlay = !capture.target && tweenValue(overlayFade)<.001f;
+    bool headerReady = clearOverlay && tweenValue(entrance)>.995f;
+    bool bodyReady = headerReady && tweenValue(contentFade)>.995f;
+    auto show=[](HWND h,bool visible) {
+        bool styledVisible=h && (GetWindowLongPtrW(h,GWL_STYLE)&WS_VISIBLE)!=0;
+        if(h && styledVisible!=visible) ShowWindow(h,visible ? SW_SHOW : SW_HIDE);
+    };
+    show(profileCombo,headerReady);
+    show(editInterval,bodyReady); show(editHold,bodyReady);
+    show(editGap,bodyReady && profile().mode==1); show(editLoops,bodyReady && profile().mode==1);
+    for(auto h:{editMouseGap,editMouseLimit,editMouseDelay}) show(h,bodyReady && profile().mode==2);
+}
+void layout() {
+    updateControlVisibility();
+    RECT r; GetClientRect(window,&r); scale=std::max(.1f,std::min((r.right-r.left)/static_cast<float>(Width),(r.bottom-r.top)/static_cast<float>(Height)));
+    offsetX=((r.right-r.left)-Width*scale)/2; offsetY=((r.bottom-r.top)-Height*scale)/2;
+    HFONT old=editFont;
+    editFont=CreateFontW(-static_cast<int>(15*scale),0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,CLEARTYPE_QUALITY,DEFAULT_PITCH,L"Segoe UI");
+    for(auto h:{editInterval,editHold,editGap,editLoops,profileCombo,editMouseGap,editMouseLimit,editMouseDelay}) SendMessageW(h,WM_SETFONT,reinterpret_cast<WPARAM>(editFont),TRUE);
+    if(old) DeleteObject(old);
+    if(profile().mode==2) {
+        moveControl(editInterval,965,461,105,25); moveControl(editHold,1112,461,70,25);
+    } else { moveControl(editInterval,966,390,202,25); moveControl(editHold,966,490,202,25); }
+    moveControl(editMouseGap,965,542,105,25); moveControl(editMouseLimit,1112,542,90,25); moveControl(editMouseDelay,965,623,105,25);
+    moveControl(editGap,559,573,72,25); moveControl(editLoops,737,573,72,25);
+    moveControl(profileCombo,826,42,230,34);
+    updateControlVisibility(); redraw();
+}
+LRESULT CALLBACK editProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l,UINT_PTR,DWORD_PTR) {
+    if(msg==WM_SETFOCUS || msg==WM_KILLFOCUS) redraw();
+    if(msg==WM_KEYDOWN && w==VK_ESCAPE) { stop(); SetFocus(window); return 0; }
+    if(msg==WM_KEYDOWN && w==VK_RETURN) {
+        if(hwnd==editGap || hwnd==editLoops) saveSequenceOptions(); else applyEditor();
+        SetFocus(window); return 0;
+    }
+    return DefSubclassProc(hwnd,msg,w,l);
+}
+LRESULT CALLBACK captureHook(int code,WPARAM w,LPARAM l) {
+    if(code<0 || !capture.target) return CallNextHookEx(capture.hook,code,w,l);
+    const auto* k=reinterpret_cast<KBDLLHOOKSTRUCT*>(l);
+    if(k->flags & LLKHF_INJECTED) return CallNextHookEx(capture.hook,code,w,l);
+    bool down=w==WM_KEYDOWN || w==WM_SYSKEYDOWN;
+    int vk=static_cast<int>(k->vkCode);
+    if(capture.target==1 && vk==VK_RETURN && (k->flags&LLKHF_EXTENDED)) vk=0x10D;
+    if(down) {
+        if(std::find(capture.swallowed.begin(),capture.swallowed.end(),vk)==capture.swallowed.end()) capture.swallowed.push_back(vk);
+        if(!capture.found && (capture.target==1 || !isModifier(vk))) {
+            capture.key={0,vk};
+            if(capture.target!=1) {
+                // Swallowed modifiers do not update Windows' async key state.
+                for(int held : capture.swallowed) {
+                    if(held==VK_CONTROL || held==VK_LCONTROL || held==VK_RCONTROL) capture.key.mods|=Ctrl;
+                    if(held==VK_MENU || held==VK_LMENU || held==VK_RMENU) capture.key.mods|=Alt;
+                    if(held==VK_SHIFT || held==VK_LSHIFT || held==VK_RSHIFT) capture.key.mods|=Shift;
+                    if(held==VK_LWIN || held==VK_RWIN) capture.key.mods|=Win;
+                }
+                if(GetAsyncKeyState(VK_CONTROL)&0x8000) capture.key.mods|=Ctrl;
+                if(GetAsyncKeyState(VK_MENU)&0x8000) capture.key.mods|=Alt;
+                if(GetAsyncKeyState(VK_SHIFT)&0x8000) capture.key.mods|=Shift;
+                if((GetAsyncKeyState(VK_LWIN)|GetAsyncKeyState(VK_RWIN))&0x8000) capture.key.mods|=Win;
+            }
+            capture.found=true;
+        }
+        return 1;
+    }
+    auto it=std::find(capture.swallowed.begin(),capture.swallowed.end(),vk);
+    bool swallowed=it!=capture.swallowed.end();
+    if(swallowed) capture.swallowed.erase(it);
+    if(capture.found && capture.swallowed.empty()) PostMessageW(window,CaptureDone,0,0);
+    return swallowed ? 1 : CallNextHookEx(capture.hook,code,w,l);
+}
+void cancelCapture() {
+    if(capture.hook) UnhookWindowsHookEx(capture.hook); capture=Capture{};
+    overlayFade.to(0,motionNow(),.16);
+    KillTimer(window,3); registerHotkeys(profile()); layout();
+}
+void beginCapture(int target) {
+    stop(); unregisterHotkeys(); capture=Capture{}; capture.target=target;
+    capture.hook=SetWindowsHookExW(WH_KEYBOARD_LL,captureHook,instance,0);
+    if(!capture.hook) { capture=Capture{}; registerHotkeys(profile()); toast(L"Could not capture keyboard input. Try choosing a key on the keyboard above.",true); return; }
+    lastCaptureType=target; overlayFade.to(1,motionNow(),.2);
+    SetTimer(window,3,15000,nullptr); SetFocus(window); layout();
+}
+void finishCapture() {
+    int target=capture.target; auto key=capture.key; cancelCapture();
+    if(key.vk==VK_ESCAPE) { toast(L"Key capture cancelled."); return; }
+    if(target==1) {
+        if(!stashEditor()) return; selectedKey=key.vk; selectedStep=-1; loadEditor(); return;
+    }
+    if(!validHotkey(key)) { toast(L"Choose a key other than F12, with optional modifiers.",true); return; }
+    if(target==2) { Profile next=profile(); next.toggle=key; if(commitProfile(next)) toast(L"Global toggle changed to "+hotkeyName(key)+L"."); }
+    else { editHotkey=key; editorDirty=true; toast(L"Hotkey selected. Save the key settings to apply it."); }
+}
+
+struct NameDialog { HWND hwnd=nullptr,edit=nullptr; HFONT font=nullptr; std::wstring result,initial; bool accepted=false; };
+LRESULT CALLBACK nameProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
+    auto* d=reinterpret_cast<NameDialog*>(GetWindowLongPtrW(hwnd,GWLP_USERDATA));
+    if(msg==WM_CREATE) {
+        d=static_cast<NameDialog*>(reinterpret_cast<CREATESTRUCTW*>(l)->lpCreateParams); d->hwnd=hwnd; SetWindowLongPtrW(hwnd,GWLP_USERDATA,reinterpret_cast<LONG_PTR>(d));
+        CreateWindowW(L"STATIC",L"Profile name",WS_CHILD|WS_VISIBLE,22,19,330,24,hwnd,nullptr,instance,nullptr);
+        d->edit=CreateWindowExW(0,L"EDIT",d->initial.c_str(),WS_CHILD|WS_VISIBLE|WS_TABSTOP|ES_AUTOHSCROLL,28,56,338,25,hwnd,reinterpret_cast<HMENU>(10),instance,nullptr);
+        CreateWindowW(L"BUTTON",L"Save profile",WS_CHILD|WS_VISIBLE|WS_TABSTOP|BS_OWNERDRAW,210,108,162,35,hwnd,reinterpret_cast<HMENU>(IDOK),instance,nullptr);
+        CreateWindowW(L"BUTTON",L"Cancel",WS_CHILD|WS_VISIBLE|WS_TABSTOP|BS_OWNERDRAW,104,108,96,35,hwnd,reinterpret_cast<HMENU>(IDCANCEL),instance,nullptr);
+        d->font=CreateFontW(-15,0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,CLEARTYPE_QUALITY,DEFAULT_PITCH,L"Segoe UI");
+        for(HWND child=GetWindow(hwnd,GW_CHILD);child;child=GetWindow(child,GW_HWNDNEXT)) SendMessageW(child,WM_SETFONT,reinterpret_cast<WPARAM>(d->font),TRUE);
+        SendMessageW(d->edit,EM_SETLIMITTEXT,60,0); SendMessageW(d->edit,EM_SETSEL,0,-1); return 0;
+    }
+    if(msg==WM_PAINT) {
+        PAINTSTRUCT ps; HDC dc=BeginPaint(hwnd,&ps);
+        { Graphics g(dc); g.Clear(Surface); g.SetSmoothingMode(SmoothingModeAntiAlias);
+          box(g,RectF(22,51,350,35),Field,GetFocus()==d->edit ? Violet : Border,7); }
+        EndPaint(hwnd,&ps); return 0;
+    }
+    if(msg==WM_DRAWITEM) {
+        auto* item=reinterpret_cast<DRAWITEMSTRUCT*>(l);
+        if(item->CtlType==ODT_BUTTON) {
+            Graphics g(item->hDC); g.SetSmoothingMode(SmoothingModeAntiAlias); g.SetTextRenderingHint(TextRenderingHintClearTypeGridFit);
+            RectF r(0,0,static_cast<float>(item->rcItem.right-item->rcItem.left),static_cast<float>(item->rcItem.bottom-item->rcItem.top));
+            g.Clear(Surface); bool primary=item->CtlID==IDOK,down=(item->itemState&ODS_SELECTED)!=0;
+            Color fill=primary ? (down ? Color(255,145,124,235) : Violet) : (down ? Color(255,42,52,70) : Field);
+            box(g,RectF(.5f,.5f,r.Width-1,r.Height-1),fill,(item->itemState&ODS_FOCUS) ? Violet : (primary ? Violet : Border),7);
+            text(g,primary ? L"Save profile" : L"Cancel",0,0,r.Width,r.Height,13,primary ? Bg : Text,true,true); return TRUE;
+        }
+    }
+    if(msg==WM_DESTROY && d && d->font) { DeleteObject(d->font); d->font=nullptr; }
+    if(msg==WM_COMMAND && LOWORD(w)==IDOK) {
+        wchar_t value[128]{}; GetWindowTextW(d->edit,value,128); d->result=value;
+        while(!d->result.empty() && iswspace(d->result.back())) d->result.pop_back();
+        while(!d->result.empty() && iswspace(d->result.front())) d->result.erase(d->result.begin());
+        if(d->result.empty() || utf8(d->result).size()>120) { MessageBeep(MB_ICONWARNING); return 0; }
+        d->accepted=true; DestroyWindow(hwnd); return 0;
+    }
+    if((msg==WM_COMMAND && LOWORD(w)==IDCANCEL) || msg==WM_CLOSE) { DestroyWindow(hwnd); return 0; }
+    if(msg==WM_CTLCOLORSTATIC || msg==WM_CTLCOLOREDIT) {
+        SetTextColor(reinterpret_cast<HDC>(w),RGB(236,240,249));
+        SetBkColor(reinterpret_cast<HDC>(w),msg==WM_CTLCOLOREDIT ? RGB(31,39,53) : RGB(22,28,39));
+        return reinterpret_cast<LRESULT>(msg==WM_CTLCOLOREDIT ? fieldBrush : surfaceBrush);
+    }
+    return DefWindowProcW(hwnd,msg,w,l);
+}
+bool askName(const std::wstring& title,const std::wstring& initial,std::string& name) {
+    stop(); NameDialog d; d.initial=initial; RECT r; GetWindowRect(window,&r);
+    HWND dialog=CreateWindowExW(WS_EX_DLGMODALFRAME,L"Keyflow.Name",title.c_str(),WS_POPUP|WS_CAPTION|WS_SYSMENU|WS_CLIPCHILDREN,r.left+(r.right-r.left-410)/2,r.top+(r.bottom-r.top-205)/2,410,205,window,nullptr,instance,&d);
+    if(!dialog) return false;
+    BOOL dark=TRUE; DwmSetWindowAttribute(dialog,20,&dark,sizeof(dark));
+    EnableWindow(window,FALSE); ShowWindow(dialog,SW_SHOW); SetFocus(d.edit);
+    MSG m; while(IsWindow(dialog) && GetMessageW(&m,nullptr,0,0)>0) {
+        if(m.message==WM_KEYDOWN && m.wParam==VK_ESCAPE) { DestroyWindow(dialog); continue; }
+        if(m.message==WM_KEYDOWN && m.wParam==VK_RETURN) { SendMessageW(dialog,WM_COMMAND,IDOK,0); continue; }
+        if(!IsDialogMessageW(dialog,&m)) { TranslateMessage(&m); DispatchMessageW(&m); }
+    }
+    EnableWindow(window,TRUE); SetForegroundWindow(window); if(d.accepted) name=utf8(d.result); return d.accepted;
+}
+void newProfile(bool duplicate=false) {
+    if(!stashEditor()) return;
+    if(document.profiles.size()>=100) { toast(L"Maximum of 100 profiles reached.",true); return; }
+    std::string name;
+    if(!askName(duplicate ? L"Duplicate profile" : L"New profile",duplicate ? wide(profile().name)+L" copy" : L"New profile",name)) return;
+    Profile p=duplicate ? profile() : Profile{}; p.name=name;
+    document.profiles.push_back(p); document.active=static_cast<int>(document.profiles.size())-1;
+    state=Snapshot{}; contentFade.restart(0,1,motionNow(),.2); updateControlVisibility(); selectedStep=-1; listScroll=0; refreshProfiles(); registerHotkeys(profile()); loadEditor(); layout(); save();
+}
+void exportProfile() {
+    if(!stashEditor()) return; stop();
+    wchar_t path[MAX_PATH]=L"Keyflow-profile.kfp";
+    OPENFILENAMEW ofn{sizeof(ofn)}; ofn.hwndOwner=window; ofn.lpstrFilter=L"Keyflow profile (*.kfp)\0*.kfp\0\0"; ofn.lpstrFile=path; ofn.nMaxFile=MAX_PATH; ofn.lpstrDefExt=L"kfp"; ofn.Flags=OFN_OVERWRITEPROMPT|OFN_PATHMUSTEXIST;
+    if(GetSaveFileNameW(&ofn)) { Document out; out.profiles={profile()}; bool ok=atomicWrite(path,serialize(out)); toast(ok ? L"Profile exported." : L"Could not export this profile.",!ok); }
+}
+void importProfile() {
+    if(!stashEditor()) return; stop();
+    wchar_t path[MAX_PATH]{}; OPENFILENAMEW ofn{sizeof(ofn)}; ofn.hwndOwner=window; ofn.lpstrFilter=L"Keyflow profile (*.kfp)\0*.kfp\0\0"; ofn.lpstrFile=path; ofn.nMaxFile=MAX_PATH; ofn.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST;
+    if(!GetOpenFileNameW(&ofn)) return;
+    std::string data,error; Document imported;
+    if(!readFile(path,data) || !parse(data,imported,error)) { toast(L"Import failed: "+wide(error.empty() ? "File could not be read." : error),true); return; }
+    if(document.profiles.size()+imported.profiles.size()>100) { toast(L"Import would exceed the maximum of 100 profiles.",true); return; }
+    int index=static_cast<int>(document.profiles.size());
+    document.profiles.insert(document.profiles.end(),imported.profiles.begin(),imported.profiles.end()); document.active=index+imported.active;
+    state=Snapshot{}; contentFade.restart(0,1,motionNow(),.2); updateControlVisibility(); selectedStep=-1; listScroll=0; refreshProfiles(); registerHotkeys(profile()); loadEditor(); layout(); save(); toast(L"Profile imported. Playback is stopped.");
+}
+void showMenu() {
+    if(capture.target || pickingPoint) return;
+    stop();
+    std::vector<ProfileMenuRow> rows;
+    auto add=[&](UINT id,const wchar_t* label,bool checked=false,bool danger=false) {
+        ProfileMenuRow row; row.command=id; row.label=label; row.checked=checked; row.danger=danger; rows.push_back(std::move(row));
+    };
+    auto separator=[&] { ProfileMenuRow row; row.separator=true; rows.push_back(std::move(row)); };
+    add(1,L"Rename profile…"); add(2,L"Duplicate profile…"); add(3,L"Delete profile…",false,true);
+    separator(); add(4,L"Import profile…"); add(5,L"Export profile…");
+    separator(); add(7,L"Smooth animations",document.animations); add(6,L"Help / About Keyflow");
+    int choice=trackProfileMenu(rows,1252,82,true);
+    if(choice==1) { if(!stashEditor()) return; std::string name; if(askName(L"Rename profile",wide(profile().name),name)) { profile().name=name; refreshProfiles(); save(); } }
+    if(choice==2) newProfile(true);
+    if(choice==3) {
+        if(MessageBoxW(window,L"Delete the current profile and its saved rules?",L"Delete profile",MB_YESNO|MB_ICONQUESTION)!=IDYES) return;
+        document.profiles.erase(document.profiles.begin()+document.active); if(document.profiles.empty()) document.profiles.push_back(Profile{});
+        document.active=0; state=Snapshot{}; contentFade.restart(0,1,motionNow(),.2); updateControlVisibility(); selectedStep=-1; listScroll=0; refreshProfiles(); registerHotkeys(profile()); loadEditor(); layout(); save();
+    }
+    if(choice==4) importProfile(); if(choice==5) exportProfile();
+    if(choice==7) { document.animations=!document.animations; save(); redraw(); }
+    if(choice==6) MessageBoxW(window,
+        L"KEYFLOW 1.0  •  Keyboard and mouse automation\n\n"
+        L"REPEAT KEYS\nClick a keyboard key, set its repeat interval and hold duration, then Add / Save. Each enabled key runs independently. Optional per-key hotkeys toggle individual rules.\n\n"
+        L"SEQUENCE MACRO\nAdd keys in order. A step presses its key, holds it, releases it, then waits its delay. Cycle gap is added after the last step. Loops = 0 repeats forever. Arrows reorder steps.\n\n"
+        L"MOUSE CLICKER\nChoose left, right, or middle; single or double clicks; interval, hold, pair gap, action limit, and start delay. Use the cursor or pick a fixed point. Zero actions repeats until stopped. A double pair counts as one action.\n\n"
+        L"CONTROLS\nF6 toggles playback by default. Click Toggle to remap it. Ctrl+Shift+F10 stops everything. F12 is reserved by Windows. Capture selects physical keys, including F13–F24 and media keys. The laptop Fn key is usually handled by hardware and cannot be captured.\n\n"
+        L"Playback goes to the focused app and pauses while you edit Keyflow. Start, then switch to your target window. Minimize normally to keep playing. Closing exits and releases held keys.\n\n"
+        L"Profiles save automatically to %LOCALAPPDATA%\\Keyflow\\profiles.kfp. Import / Export makes portable copies.\n\n"
+        L"Timing is best effort under Windows scheduling. Some games ignore synthetic input. If the target runs as administrator, Keyflow needs the same privilege level. No network access or background installation.\n\n"
+        L"Built for Windows 10 / 11, x64.",L"Keyflow • Help",MB_OK|MB_ICONINFORMATION);
+}
+
+void showProfileSwitcher() {
+    if(capture.target || pickingPoint || profilePopupOpen) return;
+    std::vector<ProfileMenuRow> rows; rows.reserve(document.profiles.size());
+    for(size_t i=0;i<document.profiles.size();++i) {
+        ProfileMenuRow row; row.label=wide(document.profiles[i].name); row.command=100+static_cast<UINT>(i);
+        row.checked=static_cast<int>(i)==document.active; row.width=230; rows.push_back(std::move(row));
+    }
+    int next=trackProfileMenu(rows,826,82)-100;
+    if(next<0 || next>=static_cast<int>(document.profiles.size()) || next==document.active) return;
+    if(!stashEditor()) return;
+    stop(); state=Snapshot{}; contentFade.restart(0,1,motionNow(),.2); updateControlVisibility();
+    document.active=next; selectedStep=-1; listScroll=0; refreshProfiles(); registerHotkeys(profile()); loadEditor(); layout(); save();
+}
+
+void action(int id,int value) {
+    if(capture.target) return;
+    if(pickingPoint) { cancelPointPick(); toast(L"Point selection cancelled."); return; }
+    if(id>=MouseLeft && id<=MousePreset25) { mouseAction(id); return; }
+    if(id>=1000 && id<2000) {
+        if(!stashEditor()) return; stop(); selectedKey=value; selectedStep=-1; loadEditor(); return;
+    }
+    if(id>=2000 && id<2500) {
+        if(!stashEditor()) return; stop();
+        if(profile().mode) selectedStep=value; else selectedKey=profile().repeats[value].vk;
+        loadEditor(); return;
+    }
+    if(id>=3000 && id<3500) { stop(); profile().repeats[value].enabled=!profile().repeats[value].enabled; save(); redraw(); return; }
+    if(id>=4000 && id<5500) {
+        if(!stashEditor()) return; stop(); int dest=value+(id>=5000 ? 1 : -1);
+        std::swap(profile().steps[value],profile().steps[dest]); selectedStep=dest; listScroll=std::clamp(dest-2,0,std::max(0,static_cast<int>(profile().steps.size())-4));
+        save(); loadEditor(); return;
+    }
+    if(id>=6000 && id<6500) {
+        stop(); if(profile().mode) { profile().steps.erase(profile().steps.begin()+value); selectedStep=-1; }
+        else profile().repeats.erase(profile().repeats.begin()+value);
+        registerHotkeys(profile()); save(); loadEditor(); return;
+    }
+    switch(id) {
+    case TabRepeat: case TabSequence: case TabMouse: {
+        int mode=id==TabMouse ? 2 : (id==TabSequence ? 1 : 0);
+        if(profile().mode==mode) return;
+        if(!stashEditor()) return; if(profile().mode==1 && !saveSequenceOptions()) return; stop();
+        profile().mode=mode; state=Snapshot{}; selectedStep=-1; listScroll=0;
+        contentFade.restart(0,1,motionNow(),.2); updateControlVisibility(); loadEditor(); layout(); save(); break;
+    }
+    case ToggleGlobal: beginCapture(2); break;
+    case StartStop: start(); break;
+    case CaptureKey: beginCapture(1); break;
+    case CapturePerKey: beginCapture(3); break;
+    case ClearPerKey: editHotkey={}; editorDirty=true; redraw(); break;
+    case ModCtrl: case ModAlt: case ModShift: case ModWin: {
+        stop(); const unsigned flags[]={Ctrl,Alt,Shift,Win}; editMods^=flags[id-ModCtrl]; editorDirty=true; redraw(); break; }
+    case Apply: applyEditor(); break;
+    case Remove: { stop(); int i=repeatIndex(selectedKey); if(i>=0) { profile().repeats.erase(profile().repeats.begin()+i); registerHotkeys(profile()); save(); loadEditor(); } break; }
+    case AddAnother: if(!stashEditor()) return; selectedStep=-1; editorDirty=false; redraw(); break;
+    case NewProfile: newProfile(); break;
+    case MoreMenu: showMenu(); break;
+    case StopAll: stop(); break;
+    }
+}
+Hit* findHit(float x,float y) {
+    for(auto it=hits.rbegin();it!=hits.rend();++it) if(it->id!=7000 && it->rect.Contains(x,y)) return &*it;
+    return nullptr;
+}
+LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
+    switch(msg) {
+    case WM_CREATE: {
+        window=hwnd;
+        auto edit=[&](int id) { HWND h=CreateWindowExW(0,L"EDIT",L"",WS_CHILD|WS_VISIBLE|WS_TABSTOP|ES_AUTOHSCROLL|ES_NUMBER,0,0,20,20,hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)),instance,nullptr); SendMessageW(h,EM_SETLIMITTEXT,7,0); SetWindowSubclass(h,editProc,1,0); return h; };
+        editInterval=edit(20); editHold=edit(21); editGap=edit(22); editLoops=edit(23);
+        editMouseGap=edit(25); editMouseLimit=edit(26); editMouseDelay=edit(27);
+        profileCombo=CreateWindowExW(0,L"BUTTON",L"",WS_CHILD|WS_VISIBLE|WS_TABSTOP|BS_OWNERDRAW|BS_NOTIFY,0,0,230,34,hwnd,reinterpret_cast<HMENU>(24),instance,nullptr);
+        SetWindowSubclass(profileCombo,profileButtonProc,2,0);
+        refreshProfiles(); loadEditor(); layout(); return 0;
+    }
+    case WM_SIZE: if(editInterval) { layout(); updateFrameDriver(); } return 0;
+    case WM_GETMINMAXINFO: { auto* m=reinterpret_cast<MINMAXINFO*>(l); m->ptMinTrackSize={960,700}; return 0; }
+    case WM_DPICHANGED: { auto* r=reinterpret_cast<RECT*>(l); SetWindowPos(hwnd,nullptr,r->left,r->top,r->right-r->left,r->bottom-r->top,SWP_NOZORDER|SWP_NOACTIVATE); return 0; }
+    case WM_ERASEBKGND: return 1;
+    case WM_MEASUREITEM: if(measureProfileItem(reinterpret_cast<MEASUREITEMSTRUCT*>(l))) return TRUE; break;
+    case WM_DRAWITEM: if(drawProfileItem(reinterpret_cast<DRAWITEMSTRUCT*>(l))) return TRUE; break;
+    case WM_MENUCHAR: if(profilePopupOpen) return profileMenuCharacter(w,l); break;
+    case WM_PAINT: {
+        PAINTSTRUCT ps; HDC dc=BeginPaint(hwnd,&ps); RECT r; GetClientRect(hwnd,&r);
+        if(IsIconic(hwnd)) { EndPaint(hwnd,&ps); return 0; }
+        if(!backDC) backDC=CreateCompatibleDC(dc);
+        if(!backBitmap || backWidth!=r.right || backHeight!=r.bottom) {
+            if(backBitmap) { SelectObject(backDC,backOriginal); DeleteObject(backBitmap); }
+            backWidth=std::max(1L,r.right); backHeight=std::max(1L,r.bottom);
+            backBitmap=CreateCompatibleBitmap(dc,backWidth,backHeight);
+            backOriginal=static_cast<HBITMAP>(SelectObject(backDC,backBitmap));
+        }
+        frameNow=motionNow();
+        { Graphics g(backDC); draw(g); }
+        BitBlt(dc,ps.rcPaint.left,ps.rcPaint.top,ps.rcPaint.right-ps.rcPaint.left,ps.rcPaint.bottom-ps.rcPaint.top,backDC,ps.rcPaint.left,ps.rcPaint.top,SRCCOPY);
+        EndPaint(hwnd,&ps); updateFrameDriver(); return 0;
+    }
+    case WM_CTLCOLOREDIT: case WM_CTLCOLORSTATIC: SetTextColor(reinterpret_cast<HDC>(w),RGB(236,240,249)); SetBkColor(reinterpret_cast<HDC>(w),RGB(31,39,53)); return reinterpret_cast<LRESULT>(fieldBrush);
+    case WM_CTLCOLORLISTBOX: SetTextColor(reinterpret_cast<HDC>(w),RGB(236,240,249)); SetBkColor(reinterpret_cast<HDC>(w),RGB(31,39,53)); return reinterpret_cast<LRESULT>(fieldBrush);
+    case WM_MOUSEMOVE: {
+        float x=(GET_X_LPARAM(l)-offsetX)/scale,y=(GET_Y_LPARAM(l)-offsetY)/scale; auto* h=findHit(x,y); int id=h ? h->id : 0;
+        if(hoverId!=id) { hoverId=id; redraw(); TRACKMOUSEEVENT t{sizeof(t),TME_LEAVE,hwnd,0}; TrackMouseEvent(&t); }
+        SetCursor(LoadCursorW(nullptr,h ? IDC_HAND : IDC_ARROW)); return 0;
+    }
+    case WM_MOUSELEAVE: hoverId=0; redraw(); return 0;
+    case WM_LBUTTONDOWN: {
+        SetFocus(hwnd); float x=(GET_X_LPARAM(l)-offsetX)/scale,y=(GET_Y_LPARAM(l)-offsetY)/scale;
+        auto* h=findHit(x,y); if(h) { int id=h->id,value=h->value; pressedId=id; SetCapture(hwnd); action(id,value); redraw(); } return 0;
+    }
+    case WM_LBUTTONUP: pressedId=0; if(GetCapture()==hwnd) ReleaseCapture(); redraw(); return 0;
+    case WM_CAPTURECHANGED: pressedId=0; redraw(); return 0;
+    case WM_MOUSEWHEEL: {
+        POINT p{GET_X_LPARAM(l),GET_Y_LPARAM(l)}; ScreenToClient(hwnd,&p);
+        float x=(p.x-offsetX)/scale,y=(p.y-offsetY)/scale;
+        if(RectF(28,552,874,274).Contains(x,y)) { int count=profile().mode ? static_cast<int>(profile().steps.size()) : static_cast<int>(profile().repeats.size()); listScroll=std::clamp(listScroll-(GET_WHEEL_DELTA_WPARAM(w)>0 ? 1 : -1),0,std::max(0,count-4)); redraw(); } return 0;
+    }
+    case WM_COMMAND: {
+        int id=LOWORD(w),event=HIWORD(w);
+        if(!loadingEditor && (id==20 || id==21 || id==25 || id==26 || id==27) && event==EN_CHANGE) { editorDirty=true; if(engine && state.active) stop(); }
+        if(!loadingEditor && (id==22 || id==23) && event==EN_KILLFOCUS) { if(engine && state.active) stop(); saveSequenceOptions(); }
+        if(id==24 && event==BN_CLICKED && engine) showProfileSwitcher();
+        return 0;
+    }
+    case WM_HOTKEY:
+        if(!engine || capture.target) return 0;
+        if(w==3 && pickingPoint) { cancelPointPick(); toast(L"Point selection cancelled."); }
+        else if(w==2) { if(pickingPoint) cancelPointPick(); stop(); toast(L"All input stopped."); }
+        else if(w==1) { if(pickingPoint) cancelPointPick(); else start(profile().toggle); }
+        else if(w>=100 && w<100+profile().repeats.size()) {
+            if(!stashEditor()) return 0;
+            auto rule=profile().repeats[w-100];
+            if(profile().mode) { toast(L"Switch to Repeat keys to use an individual key toggle.",true); return 0; }
+            if(!rule.enabled) { toast(L"Enable this repeat rule before using its toggle.",true); return 0; }
+            engine->toggle(rule,rule.hotkey); syncTimer();
+        }
+        return 0;
+    case AnimationFrame:
+        if(frameClock) frameClock->acknowledge();
+        if(engine && state.active) {
+            state=engine->snapshot();
+            if(state.mouseClicks>lastMouseCount) clickPulse.restart(1,0,motionNow(),.28);
+            lastMouseCount=state.mouseClicks;
+        }
+        redraw(); return 0;
+    case WM_SETTINGCHANGE:
+        { BOOL enabled=TRUE; SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION,0,&enabled,0); systemMotion=enabled!=FALSE; redraw(); return 0; }
+    case WM_TIMER:
+        if(w==1 && engine) syncTimer();
+        if(w==6) { KillTimer(hwnd,6); toastFade.to(0,motionNow(),.22); redraw(); }
+        if(w==7) tickPointPick();
+        if(w==3) { cancelCapture(); toast(L"Capture timed out. Click Capture to try again."); }
+        return 0;
+    case WM_ACTIVATEAPP: if(engine) engine->wake(); return 0;
+    case WM_ACTIVATE:
+        if(LOWORD(w)==WA_INACTIVE) pressedId=0;
+        if(capture.target && LOWORD(w)==WA_INACTIVE) cancelCapture();
+        if(engine) engine->wake(); return 0;
+    case WM_KEYDOWN: if(w==VK_ESCAPE) { if(capture.target) cancelCapture(); else if(engine) stop(); } return 0;
+    case CaptureDone: if(capture.target) finishCapture(); return 0;
+    case EngineError:
+        syncTimer(); toast(L"Windows blocked generated input. Check the target app's privilege level or input restrictions.",true); return 0;
+    case WM_QUERYENDSESSION: if(engine) stop(); save(); return TRUE;
+    case WM_CLOSE:
+        if(closing) return 0; closing=true;
+        if(capture.target) cancelCapture(); if(pickingPoint) cancelPointPick(false); stop();
+        // Last saved rules are retained if an unfinished editor value is invalid.
+        if(editorDirty) applyEditor(false);
+        save(); unregisterHotkeys(); frameClock.reset(); engine.reset(); DestroyWindow(hwnd); return 0;
+    case WM_DESTROY: PostQuitMessage(0); return 0;
+    }
+    return DefWindowProcW(hwnd,msg,w,l);
+}
+}
+
+int WINAPI wWinMain(HINSTANCE inst,HINSTANCE,PWSTR,int show) {
+    instance=inst;
+    auto setDpi=reinterpret_cast<BOOL(WINAPI*)(HANDLE)>(GetProcAddress(GetModuleHandleW(L"user32.dll"),"SetProcessDpiAwarenessContext"));
+    if(setDpi) setDpi(reinterpret_cast<HANDLE>(-4)); else SetProcessDPIAware();
+    HANDLE single=CreateMutexW(nullptr,FALSE,L"Local\\Keyflow.SingleInstance.v1");
+    if(GetLastError()==ERROR_ALREADY_EXISTS) {
+        HWND existing=FindWindowW(L"Keyflow.Main",nullptr);
+        if(existing) { ShowWindow(existing,SW_RESTORE); SetForegroundWindow(existing); }
+        if(single) CloseHandle(single); return 0;
+    }
+    ULONG_PTR gdip=0; GdiplusStartupInput input; if(GdiplusStartup(&gdip,&input,nullptr)!=Ok) return 1;
+    CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED); INITCOMMONCONTROLSEX common{sizeof(common),ICC_STANDARD_CLASSES}; InitCommonControlsEx(&common);
+    fieldBrush=CreateSolidBrush(RGB(31,39,53)); surfaceBrush=CreateSolidBrush(RGB(22,28,39));
+    int result=0;
+    try {
+        load(); buildKeyboard();
+        BOOL enabled=TRUE; SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION,0,&enabled,0); systemMotion=enabled!=FALSE;
+        frameNow=motionNow(); entrance.restart(0,1,frameNow,.28); tabPosition.snap(32+profile().mode*168.0f);
+        WNDCLASSEXW nameClass{sizeof(nameClass)}; nameClass.lpfnWndProc=nameProc; nameClass.hInstance=inst; nameClass.lpszClassName=L"Keyflow.Name"; nameClass.hCursor=LoadCursorW(nullptr,IDC_ARROW); nameClass.hbrBackground=surfaceBrush; RegisterClassExW(&nameClass);
+        WNDCLASSEXW tipClass{sizeof(tipClass)}; tipClass.lpfnWndProc=pickTipProc; tipClass.hInstance=inst; tipClass.lpszClassName=L"Keyflow.PickTip"; tipClass.hbrBackground=surfaceBrush; RegisterClassExW(&tipClass);
+        WNDCLASSEXW wc{sizeof(wc)}; wc.lpfnWndProc=wndProc; wc.hInstance=inst; wc.lpszClassName=L"Keyflow.Main"; wc.hCursor=LoadCursorW(nullptr,IDC_ARROW); wc.hIcon=LoadIconW(inst,MAKEINTRESOURCEW(1)); wc.hIconSm=wc.hIcon; RegisterClassExW(&wc);
+        UINT dpi=96; auto getDpi=reinterpret_cast<UINT(WINAPI*)()>(GetProcAddress(GetModuleHandleW(L"user32.dll"),"GetDpiForSystem")); if(getDpi) dpi=getDpi();
+        float initial=std::min(dpi/96.0f,std::min((GetSystemMetrics(SM_CXSCREEN)-60)/static_cast<float>(Width+16),(GetSystemMetrics(SM_CYSCREEN)-90)/static_cast<float>(Height+40)));
+        RECT r{0,0,static_cast<LONG>(Width*initial),static_cast<LONG>(Height*initial)}; AdjustWindowRectEx(&r,WS_OVERLAPPEDWINDOW,FALSE,0);
+        HWND hwnd=CreateWindowExW(0,wc.lpszClassName,L"Keyflow — Keyboard & Mouse Autoclicker",WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN,CW_USEDEFAULT,CW_USEDEFAULT,r.right-r.left,r.bottom-r.top,nullptr,nullptr,inst,nullptr);
+        if(!hwnd) throw std::runtime_error("Unable to create the application window.");
+        BOOL dark=TRUE; DwmSetWindowAttribute(hwnd,20,&dark,sizeof(dark)); COLORREF caption=RGB(14,18,26); DwmSetWindowAttribute(hwnd,35,&caption,sizeof(caption));
+        engine=std::make_unique<Engine>(hwnd); frameClock=std::make_unique<FrameClock>(hwnd); registerHotkeys(profile());
+        ShowWindow(hwnd,show); UpdateWindow(hwnd);
+        if(!startupWarning.empty()) toast(startupWarning,true);
+        MSG message; BOOL got;
+        while((got=GetMessageW(&message,nullptr,0,0))>0) {
+            if(message.message==WM_SYSKEYDOWN && (message.wParam=='P' || message.wParam=='M') && !capture.target) {
+                if(message.wParam=='P') showProfileSwitcher(); else showMenu(); continue;
+            }
+            if(message.message==WM_KEYDOWN && message.wParam==VK_ESCAPE) { if(capture.target) cancelCapture(); else stop(); continue; }
+            if(message.message==WM_KEYDOWN && message.wParam==VK_RETURN && (message.hwnd==editInterval || message.hwnd==editHold || message.hwnd==editGap || message.hwnd==editLoops || message.hwnd==editMouseGap || message.hwnd==editMouseLimit || message.hwnd==editMouseDelay)) {
+                SendMessageW(message.hwnd,message.message,message.wParam,message.lParam); continue;
+            }
+            if(!IsDialogMessageW(hwnd,&message)) { TranslateMessage(&message); DispatchMessageW(&message); }
+        }
+        result=got==-1 ? 1 : static_cast<int>(message.wParam);
+    } catch(const std::exception& e) {
+        if(engine) { engine->stop(); engine.reset(); }
+        MessageBoxW(nullptr,wide(e.what()).c_str(),L"Keyflow",MB_OK|MB_ICONERROR); result=1;
+    }
+    frameClock.reset(); fontCache.clear(); fontFamily.reset();
+    if(backDC) { SelectObject(backDC,backOriginal); if(backBitmap) DeleteObject(backBitmap); DeleteDC(backDC); }
+    if(editFont) DeleteObject(editFont); DeleteObject(fieldBrush); DeleteObject(surfaceBrush);
+    CoUninitialize(); GdiplusShutdown(gdip); if(single) CloseHandle(single); return result;
+}

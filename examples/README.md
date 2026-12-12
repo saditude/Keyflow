@@ -1,0 +1,11 @@
+# Example profiles
+
+Import these with **Profile ··· → Import profile**. Import does not start playback. Test first in a blank Notepad document.
+
+| File | Behavior |
+| --- | --- |
+| [independent-repeats.kfp](independent-repeats.kfp) | A every 100 ms, B every 1000 ms, Space every 500 ms; optional F7/F8/F9 per-key toggles |
+| [two-step-sequence.kfp](two-step-sequence.kfp) | A, then B, with distinct holds and after-delays; 500 ms cycle gap; three loops |
+| [mouse-clicker.kfp](mouse-clicker.kfp) | Ten left single-click actions every 250 ms, 10 ms holds, and a two-second start delay; follows the cursor |
+
+F6 is the global toggle in all three profiles. Ctrl+Shift+F10 stops everything if available. `KEYFLOW 1` and `KEYFLOW 2` identify profile format versions. Version 1.0 reads both and exports format 2. These samples are configuration files, not executable scripts.

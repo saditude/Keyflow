@@ -1,0 +1,167 @@
+// Included inside main.cpp's private namespace after its shared drawing helpers.
+
+std::wstring fieldText(HWND edit) { wchar_t value[40]{}; GetWindowTextW(edit,value,40); return value; }
+void fieldPreview(Graphics& g, HWND edit, float x,float y,float w) { text(g,fieldText(edit),x,y,w,25,15); }
+void loadMouseEditor() {
+    loadingEditor=true; editMouse=profile().mouse;
+    setNumber(editInterval,editMouse.interval); setNumber(editHold,editMouse.hold);
+    setNumber(editMouseGap,editMouse.pairGap); setNumber(editMouseLimit,editMouse.limit); setNumber(editMouseDelay,editMouse.delaySeconds);
+    loadingEditor=false; editorDirty=false; redraw();
+}
+bool applyMouseEditor(bool announce) {
+    stop(); bool ok=true; auto m=editMouse;
+    m.interval=number(editInterval,ok,10,3600000); m.hold=number(editHold,ok,1,3600000);
+    m.pairGap=number(editMouseGap,ok,1,1000); m.limit=number(editMouseLimit,ok,0,1000000); m.delaySeconds=number(editMouseDelay,ok,0,60);
+    auto error=validateMouse(m);
+    if(!ok || !error.empty()) { toast(error.empty() ? L"Enter valid mouse timing values; start delay is 0–60 seconds." : wide(error),true); return false; }
+    Profile next=profile(); next.mouse=m;
+    if(!commitProfile(next)) return false;
+    editMouse=m; editorDirty=false;
+    if(announce && !saveFailed) toast(L"Mouse settings saved. Focus your target app, then use the toggle hotkey.");
+    redraw(); return true;
+}
+void segment(Graphics& g, RectF r,const std::wstring& label,int id,bool selected) {
+    float amount=animated(20000+id,selected ? 1.0f : 0.0f,.2);
+    float hover=animated(id,hoverId==id ? 1.0f : 0.0f);
+    float press=animated(30000+id,pressedId==id ? 1.0f : 0.0f,.09);
+    r=RectF(r.X+press,r.Y+press,r.Width-press*2,r.Height-press*2);
+    box(g,r,mix(mix(Field,VioletDark,amount),Color(255,76,66,115),hover*.35f),mix(Border,Violet,amount),8);
+    text(g,label,r.X,r.Y,r.Width,r.Height,12,mix(Muted,Text,amount),true,true); hit(r,id);
+}
+std::wstring mouseButtonName() {
+    static const wchar_t* names[]{L"Left button",L"Right button",L"Middle button"};
+    return names[std::clamp(editMouse.button,0,2)];
+}
+void drawMouseUI(Graphics& g) {
+    box(g,RectF(28,208,874,328),Surface,Border,14);
+    text(g,L"MOUSE AUTOCLICKER",48,222,500,24,11,Muted,true);
+    // Static geometry is intentionally simple; only the timing ring and halo move.
+    float pulse=tweenValue(clickPulse);
+    for(int i=2;i>=0;--i) {
+        float radius=99+i*13+pulse*12;
+        Color color=mix(Border,Violet,.15f+pulse*.45f);
+        Pen ring(alpha(Color(static_cast<BYTE>(30+35*pulse),color.GetR(),color.GetG(),color.GetB())),1.3f);
+        g.DrawEllipse(&ring,240-radius,389-radius,radius*2,radius*2);
+    }
+    box(g,RectF(168,280,144,208),Bg,Border,66);
+    auto path=std::unique_ptr<GraphicsPath>(rounded(RectF(168,280,144,208),66));
+    GraphicsState saved=g.Save(); g.SetClip(path.get());
+    if(editMouse.button!=2) {
+        RectF selected(editMouse.button==0 ? 169.0f : 240.0f,281,71,87);
+        SolidBrush selectedFill(alpha(mix(VioletDark,Violet,pulse*.45f))); g.FillRectangle(&selectedFill,selected);
+    }
+    g.Restore(saved);
+    Pen divider(alpha(Border),1.5f); g.DrawLine(&divider,240,282,240,364); g.DrawLine(&divider,169,368,311,368);
+    box(g,RectF(231,310,18,39),editMouse.button==2 ? Violet : Field,editMouse.button==2 ? Violet : Border,8);
+    float progress=0;
+    if(state.active && !state.paused) progress=1-std::clamp(state.mouseWait/static_cast<float>(std::max(10,profile().mouse.interval)),0.0f,1.0f);
+    Pen arc(alpha(Violet),3.5f); arc.SetStartCap(LineCapRound); arc.SetEndCap(LineCapRound);
+    if(progress>.001f) g.DrawArc(&arc,125.0f,274.0f,230.0f,230.0f,-90.0f,359.0f*progress);
+    text(g,state.active ? (state.paused ? L"Paused while editing" : L"Clicking in rhythm") : L"Ready when you are",74,498,332,24,12,state.active && !state.paused ? Green : Muted,false,true);
+    text(g,L"Every click, on cue.",440,239,438,45,29,Text,true);
+    std::wstring status=state.active ? (state.paused ? L"Paused in editor" : (state.mouseClicks==0 && state.mouseWait>0 ? L"Starting in "+std::to_wstring((state.mouseWait+999)/1000)+L" s" : L"Running")) : L"Your next session starts here";
+    box(g,RectF(441,296,403,31),Field,Color(0,0,0,0),15); text(g,status,456,296,372,31,12,state.active && !state.paused ? Green : Muted,true);
+    bool valid=true; int interval=number(editInterval,valid,10,3600000);
+    wchar_t cps[32]{}; if(valid) swprintf(cps,32,L"%.1f",1000.0/std::max(10,interval)); else wcscpy(cps,L"—");
+    text(g,cps,441,334,220,78,57,Violet,true);
+    text(g,editMouse.type ? L"double pairs / second" : L"clicks / second",635,351,230,29,13,Muted);
+    text(g,mouseButtonName()+L"  ·  "+(editMouse.type ? L"Double click" : L"Single click"),444,416,425,27,14,Text,true);
+    text(g,editMouse.fixed ? L"Fixed target: "+std::to_wstring(editMouse.x)+L", "+std::to_wstring(editMouse.y) : L"Target follows your cursor",444,449,424,26,12,Muted);
+    const int ids[]{MousePreset1,MousePreset5,MousePreset10,MousePreset25}; const wchar_t* names[]{L"1 / s",L"5 / s",L"10 / s",L"25 / s"};
+    for(int i=0;i<4;++i) button(g,RectF(441+i*104.0f,491,96,30),names[i],ids[i]);
+
+    box(g,RectF(28,552,874,274),Surface,Border,14);
+    text(g,L"Session",48,568,340,32,20,Text,true);
+    text(g,L"Live counters  ·  A double-click pair is one action",371,568,505,32,12,Muted);
+    const wchar_t* captions[]{L"CLICKS SENT",L"ACTIONS COMPLETED",L"NEXT ACTION"};
+    std::wstring values[]{std::to_wstring(state.mouseClicks),std::to_wstring(state.mouseActions),!state.active ? L"—" : (state.paused ? L"Waiting" : std::to_wstring(state.mouseWait)+L" ms")};
+    for(int i=0;i<3;++i) {
+        float x=48+i*280.0f;
+        box(g,RectF(x,621,266,137),Bg,Border,12);
+        text(g,captions[i],x+18,638,230,24,11,Muted,true);
+        text(g,values[i],x+18,676,232,53,i==2 ? 26.0f : 36.0f,i==0 ? Violet : Text,true);
+    }
+    text(g,L"Stop: Ctrl + Shift + F10   ·   Output pauses in Keyflow",49,780,823,28,12,Muted);
+
+    box(g,RectF(930,208,322,618),Surface,Border,14);
+    text(g,L"MOUSE SETTINGS",953,221,250,24,11,Muted,true);
+    text(g,L"Button",954,258,250,22,12,Text,true);
+    segment(g,RectF(953,289,87,35),L"Left",MouseLeft,editMouse.button==0);
+    segment(g,RectF(1048,289,87,35),L"Right",MouseRight,editMouse.button==1);
+    segment(g,RectF(1143,289,87,35),L"Middle",MouseMiddle,editMouse.button==2);
+    text(g,L"Click type",954,342,250,22,12,Text,true);
+    segment(g,RectF(953,371,134,35),L"Single",MouseSingle,editMouse.type==0);
+    segment(g,RectF(1095,371,134,35),L"Double",MouseDouble,editMouse.type==1);
+    text(g,L"Interval",954,422,132,24,12,Text,true); text(g,L"Hold",1100,422,128,24,12,Text,true);
+    inputBox(g,RectF(953,450,134,45),editInterval,20); inputBox(g,RectF(1099,450,131,45),editHold,21);
+    text(g,L"ms",1070,450,20,45,10,Muted); text(g,L"ms",1206,450,22,45,10,Muted);
+    fieldPreview(g,editInterval,965,461,98); fieldPreview(g,editHold,1112,461,75);
+    text(g,L"Pair gap",954,503,132,24,12,Text,true); text(g,L"Actions (0 = ∞)",1100,503,134,24,11,Text,true);
+    inputBox(g,RectF(953,531,134,45),editMouseGap,25); inputBox(g,RectF(1099,531,131,45),editMouseLimit,26);
+    text(g,L"ms",1070,531,20,45,10,Muted);
+    fieldPreview(g,editMouseGap,965,542,98); fieldPreview(g,editMouseLimit,1112,542,105);
+    text(g,L"Start delay",954,584,132,24,12,Text,true);
+    text(g,L"Starts after target focus",1099,585,136,24,10,Muted);
+    inputBox(g,RectF(953,612,134,45),editMouseDelay,27); text(g,L"s",1070,612,20,45,11,Muted); fieldPreview(g,editMouseDelay,965,623,98);
+    segment(g,RectF(953,677,134,34),L"Cursor",MouseCurrent,!editMouse.fixed);
+    segment(g,RectF(1095,677,134,34),L"Fixed point",MouseFixed,editMouse.fixed);
+    button(g,RectF(953,731,276,42),L"Save clicker settings",Apply,true);
+    button(g,RectF(953,785,276,27),L"Pick location  ·  3 second countdown",PickMousePoint);
+}
+
+LRESULT CALLBACK pickTipProc(HWND hwnd,UINT message,WPARAM w,LPARAM l) {
+    if(message==WM_PAINT) {
+        PAINTSTRUCT ps; HDC dc=BeginPaint(hwnd,&ps); RECT r; GetClientRect(hwnd,&r);
+        FillRect(dc,&r,surfaceBrush); SetBkMode(dc,TRANSPARENT); SetTextColor(dc,RGB(164,143,255));
+        HFONT old=static_cast<HFONT>(SelectObject(dc,GetStockObject(DEFAULT_GUI_FONT)));
+        auto left=pickDeadline>GetTickCount64() ? (pickDeadline-GetTickCount64()+999)/1000 : 0;
+        std::wstring title=L"Keyflow  ·  Picking in "+std::to_wstring(left)+L" s";
+        TextOutW(dc,18,18,title.c_str(),static_cast<int>(title.size())); SetTextColor(dc,RGB(236,240,249));
+        const wchar_t* hint=L"Move pointer to target. Esc cancels."; TextOutW(dc,18,49,hint,static_cast<int>(wcslen(hint)));
+        SelectObject(dc,old); EndPaint(hwnd,&ps); return 0;
+    }
+    return DefWindowProcW(hwnd,message,w,l);
+}
+void cancelPointPick(bool restore) {
+    pickingPoint=false; KillTimer(window,7); UnregisterHotKey(window,3);
+    if(pickTip) { DestroyWindow(pickTip); pickTip=nullptr; }
+    if(restore && !closing) { ShowWindow(window,SW_RESTORE); SetForegroundWindow(window); }
+}
+void beginPointPick() {
+    if(!applyMouseEditor(false)) return;
+    pickingPoint=true; pickDeadline=GetTickCount64()+3000;
+    RegisterHotKey(window,3,MOD_NOREPEAT,VK_ESCAPE);
+    RECT work{}; SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0);
+    pickTip=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_TOPMOST|WS_EX_NOACTIVATE,L"Keyflow.PickTip",L"Keyflow point picker",WS_POPUP|WS_BORDER,work.right-315,work.bottom-120,300,88,nullptr,nullptr,instance,nullptr);
+    ShowWindow(window,SW_MINIMIZE);
+    if(pickTip) ShowWindow(pickTip,SW_SHOWNOACTIVATE);
+    SetTimer(window,7,100,nullptr);
+}
+void tickPointPick() {
+    if(!pickingPoint) return;
+    if(pickTip) InvalidateRect(pickTip,nullptr,TRUE);
+    if(GetTickCount64()<pickDeadline) return;
+    POINT point{}; GetCursorPos(&point); DWORD pid=0; GetWindowThreadProcessId(WindowFromPoint(point),&pid);
+    cancelPointPick();
+    if(pid==GetCurrentProcessId()) { toast(L"Pick a target outside Keyflow and the countdown panel.",true); return; }
+    editMouse.x=point.x; editMouse.y=point.y; editMouse.fixed=true; editorDirty=true;
+    if(applyMouseEditor(false)) toast(L"Fixed point saved: "+std::to_wstring(point.x)+L", "+std::to_wstring(point.y)+L".");
+}
+void mouseAction(int id) {
+    stop();
+    if(id==PickMousePoint || id==MouseFixed) {
+        if(id==MouseFixed && editMouse.fixed) return;
+        beginPointPick(); return;
+    }
+    if(id>=MouseLeft && id<=MouseMiddle) editMouse.button=id-MouseLeft;
+    else if(id==MouseSingle || id==MouseDouble) editMouse.type=id==MouseDouble;
+    else if(id==MouseCurrent) editMouse.fixed=false;
+    else if(id>=MousePreset1 && id<=MousePreset25) {
+        int intervals[]{1000,200,100,40}; int interval=intervals[id-MousePreset1];
+        bool ok=true; int hold=number(editHold,ok,1,3600000),gap=number(editMouseGap,ok,1,1000);
+        hold=std::min(ok ? hold : 10,std::max(1,interval/5));
+        gap=std::min(ok ? gap : 50,std::max(1,interval-2*hold-1));
+        loadingEditor=true; setNumber(editInterval,interval); setNumber(editHold,hold); setNumber(editMouseGap,gap); loadingEditor=false;
+    }
+    editorDirty=true; redraw();
+}
