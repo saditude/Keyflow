@@ -61,6 +61,7 @@ bool processRecordingPacket(const RAWINPUT& input,Time now) {
     int key=feedbackKey(input.data.keyboard);
     bool control=key==profile().toggle.vk || key==document.emergency.vk;
     for(const auto& repeat:profile().repeats) control=control || (repeat.hotkey.vk && key==repeat.hotkey.vk);
+    for(const auto& macro:profile().macros)control=control || (macro.hotkey.vk && key==macro.hotkey.vk);
     if(control) return false;
     bool down=(input.data.keyboard.Flags&RI_KEY_BREAK)==0;
     bool changed=recorder.record(key,down,now);

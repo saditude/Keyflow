@@ -41,7 +41,7 @@ constexpr UINT CaptureDone = WM_APP + 11;
 constexpr UINT QueryBuild = WM_APP + 24;
 constexpr UINT RefreshFeedback = WM_APP + 25;
 constexpr UINT RecordingFull = WM_APP + 26;
-constexpr LRESULT BuildId = 10009; // Internal revision; product version stays 1.0.
+constexpr LRESULT BuildId = 10010; // Internal revision; product version stays 1.0.
 const Color Bg(255, 14, 18, 26), Surface(255, 22, 28, 39), Field(255, 31, 39, 53),
     Border(255, 46, 57, 75), Text(255, 236, 240, 249), Muted(255, 145, 158, 181),
     Violet(255, 164, 143, 255), VioletDark(255, 60, 49, 98), Green(255, 129, 230, 180), Red(255, 255, 139, 153);
@@ -115,15 +115,17 @@ enum Action { TabRepeat = 1, TabSequence, ToggleGlobal, StartStop, CaptureKey, A
     ListUp, ListDown, AddAnother, StopAll, ResetHotkey,
     TabMouse, MouseLeft, MouseRight, MouseMiddle, MouseSingle, MouseDouble,
     MouseCurrent, MouseFixed, PickMousePoint, MousePreset1, MousePreset5, MousePreset10, MousePreset25, ToggleEmergency, RecordMacro, NewManualMacro, BackToMacros, RenameMacro, CancelRecording,
-    SettingsMenu,TabMouseMacro,SavePoint,ChoosePoint,NewMouseMacro,RecordMouseMacro,SelectMouseMacro,RenameMouseMacro,DeleteMouseMacro,AddMouseStep,SaveMouseStep,RemoveMouseStep,PickMacroPoint,MouseStepClick,MouseStepMove,MouseStepLeft,MouseStepRight,MouseStepMiddle,MouseStepSingle,MouseStepDouble,HoldKeyOption,CompactToggle,CompactSection0,CompactSection1,CompactSection2,CompactSection3,MouseTimingInterval,MouseTimingCps,MouseRandomOffset,MouseAdvanced };
+    SettingsMenu,TabMouseMacro,SavePoint,ChoosePoint,NewMouseMacro,RecordMouseMacro,SelectMouseMacro,RenameMouseMacro,DeleteMouseMacro,AddMouseStep,SaveMouseStep,RemoveMouseStep,PickMacroPoint,MouseStepClick,MouseStepMove,MouseStepLeft,MouseStepRight,MouseStepMiddle,MouseStepSingle,MouseStepDouble,HoldKeyOption,CompactToggle,CompactSection0,CompactSection1,CompactSection2,CompactSection3,MouseTimingInterval,MouseTimingCps,MouseRandomOffset,MouseAdvanced,CaptureMacroHotkey,ClearMacroHotkey };
 struct Hit { RectF rect; int id; int value; };
 std::vector<Hit> hits;
 struct KeyCap { int vk; std::wstring label; RectF rect; };
 std::vector<KeyCap> keyboard;
-struct Capture { int target = 0; Hotkey key; bool found = false; HHOOK hook = nullptr; std::vector<int> swallowed; } capture;
+struct Capture { int target = 0; Hotkey key; bool found = false; HHOOK hook = nullptr; std::vector<int> swallowed; int macroIndex=-1; } capture;
 Profile& profile() { return document.profiles[document.active]; }
 bool hasSequence() { return selectedMacro(profile())!=nullptr; }
 SequenceMacro& sequence() { return *selectedMacro(profile()); }
+bool setMacroHotkey(int index,Hotkey key);
+void toggleMacroShortcut(int index);
 void finishRecording(Hotkey trigger={});
 void cancelRecording();
 void finishMouseRecording();
@@ -245,8 +247,8 @@ void load() {
     if (GetFileAttributesW(configPath.c_str()) != INVALID_FILE_ATTRIBUTES) {
         std::string data, error;
         bool loaded = readFile(configPath, data) && parse(data, document, error);
-        if (loaded && data.rfind("KEYFLOW 8",0)!=0) {
-            auto backup = configPath + L".pre-v8-backup.kfp";
+        if (loaded && data.rfind("KEYFLOW 9",0)!=0) {
+            auto backup = configPath + L".pre-v9-backup.kfp";
             if (GetFileAttributesW(backup.c_str())==INVALID_FILE_ATTRIBUTES && !CopyFileW(configPath.c_str(),backup.c_str(),TRUE))
                 throw std::runtime_error("Could not back up earlier settings before upgrading.");
         }
@@ -268,13 +270,15 @@ void clearContinuousShortcuts() {
 bool prepareContinuousShortcuts(const Profile& p) {
     if(continuousShortcutsPrepared) return true;
     unsigned heldMods=0;
-    if(p.mode==0) for(const auto& r:p.repeats) if(r.enabled && r.holdForever) {
-        heldMods|=r.mods;
-        if(r.vk==VK_CONTROL || r.vk==VK_LCONTROL || r.vk==VK_RCONTROL) heldMods|=Ctrl;
-        if(r.vk==VK_SHIFT || r.vk==VK_LSHIFT || r.vk==VK_RSHIFT) heldMods|=Shift;
-        if(r.vk==VK_MENU || r.vk==VK_LMENU || r.vk==VK_RMENU) heldMods|=Alt;
-        if(r.vk==VK_LWIN || r.vk==VK_RWIN) heldMods|=Win;
-    }
+    auto account=[&](int vk,unsigned mods) {
+        heldMods|=mods;
+        if(vk==VK_CONTROL || vk==VK_LCONTROL || vk==VK_RCONTROL)heldMods|=Ctrl;
+        if(vk==VK_SHIFT || vk==VK_LSHIFT || vk==VK_RSHIFT)heldMods|=Shift;
+        if(vk==VK_MENU || vk==VK_LMENU || vk==VK_RMENU)heldMods|=Alt;
+        if(vk==VK_LWIN || vk==VK_RWIN)heldMods|=Win;
+    };
+    if(p.mode==0) {for(const auto& r:p.repeats)if(r.enabled && r.holdForever)account(r.vk,r.mods);}
+    else if(p.mode==1 && selectedMacro(p)) {for(const auto& step:selectedMacro(p)->steps)account(step.vk,step.mods);}
     if(!heldMods) return true;
     auto add=[&](Hotkey key,int action,bool required) {
         if(!key.vk) return true;
@@ -289,16 +293,18 @@ bool prepareContinuousShortcuts(const Profile& p) {
         return true;
     };
     if(!add(document.emergency,2,true)) {
-        clearContinuousShortcuts();toast(L"The emergency shortcut is unavailable with a held modifier. Remap it before starting Hold key.",true);return false;
+        clearContinuousShortcuts();toast(L"The emergency shortcut is unavailable with a held modifier. Remap it before starting these keys.",true);return false;
     }
     add(p.toggle,1,false);
     for(size_t i=0;i<p.repeats.size();++i) add(p.repeats[i].hotkey,100+static_cast<int>(i),false);
+    for(size_t i=0;i<p.macros.size();++i) add(p.macros[i].hotkey,300+static_cast<int>(i),false);
     continuousShortcutsPrepared=true;return true;
 }
 void unregisterHotkeys() {
     clearContinuousShortcuts();
     UnregisterHotKey(window, 1); UnregisterHotKey(window, 2); UnregisterHotKey(window,3);
     for (int i = 0; i < 200; ++i) UnregisterHotKey(window, 100 + i);
+    for(int i=0;i<100;++i)UnregisterHotKey(window,300+i);
 }
 bool registerHotkeys(const Profile& p) {
     unregisterHotkeys(); bool ok = true;
@@ -307,6 +313,9 @@ bool registerHotkeys(const Profile& p) {
     for (size_t i = 0; !recordingActive() && i < p.repeats.size(); ++i) {
         auto h = p.repeats[i].hotkey;
         if (h.vk && !RegisterHotKey(window, 100 + static_cast<int>(i), h.mods | MOD_NOREPEAT, h.vk)) ok = false;
+    }
+    for(size_t i=0;!recordingActive() && i<p.macros.size();++i) {
+        auto h=p.macros[i].hotkey;if(h.vk && !RegisterHotKey(window,300+static_cast<int>(i),h.mods|MOD_NOREPEAT,h.vk))ok=false;
     }
     hotkeysReady = ok;
     if (!ok) toast(L"A toggle hotkey is in use by another app. Choose a different shortcut before starting.", true);
@@ -585,8 +594,8 @@ void drawKeyboardUI(Graphics& g) {
         button(g,RectF(953,668,236,36),editHotkey.vk ? L"Key toggle: "+hotkeyName(editHotkey) : L"Key toggle · optional",CapturePerKey);
         button(g,RectF(1195,668,34,36),L"×",ClearPerKey);
     } else {
-        text(g,L"Time is measured between press starts.",954,638,275,24,12,Muted);
-        text(g,L"Overlapping holds stay independent.",954,665,275,24,11,Muted);
+        text(g,L"Time is measured between press starts.",954,633,275,24,11,Muted);
+        drawMacroHotkeyControls(g,668);
     }
     button(g,RectF(953,731,276,42),profile().mode ? (selectedStep>=0 ? L"Save step changes" : L"+   Add sequence step") : (repeatIndex(selectedKey)>=0 ? L"Save key changes" : L"+   Add repeat key"),Apply,true);
     button(g,RectF(953,785,276,27),profile().mode ? (selectedStep>=0 ? L"+  Add another step" : L"Ready to add a step") : (repeatIndex(selectedKey)>=0 ? L"Remove this key" : L"Interval minimum: 10 ms"),profile().mode ? AddAnother : Remove,false,0,profile().mode ? selectedStep>=0 : repeatIndex(selectedKey)>=0);
@@ -635,7 +644,7 @@ void draw(Graphics& g) {
         uiOpacity=tweenValue(overlayFade);
         SolidBrush shade(alpha(Color(215,8,11,18))); g.FillRectangle(&shade,0,0,Width,Height);
         box(g,RectF(380,300,520,240),Surface,Border,18);
-        text(g,lastCaptureType==1 ? L"Press a keyboard key" : (lastCaptureType==4 ? L"Set emergency stop shortcut" : L"Press your new hotkey"),402,327,476,48,25,Text,true,true);
+        text(g,lastCaptureType==1 ? L"Press a keyboard key" : lastCaptureType==5 ? L"Set macro hotkey" : (lastCaptureType==4 ? L"Set emergency stop shortcut" : L"Press your new hotkey"),402,327,476,48,25,Text,true,true);
         text(g,lastCaptureType==1 ? L"Include F13–F24, media keys, or keys not shown above." : L"Use a function key, or a key with Ctrl, Alt, Shift, or Win.",399,391,482,31,13,Muted,false,true);
         text(g,L"Release the key to finish. Press Esc to cancel.",399,438,482,34,13,Violet,false,true);
         text(g,L"Windows reserves F12 for debugging.",399,490,482,24,11,Muted,false,true);
@@ -768,14 +777,16 @@ void cancelCapture() {
 }
 void beginCapture(int target) {
     if(recordingActive()) return;
+    if(target==5 && !hasSequence())return;
     stop(); unregisterHotkeys(); capture=Capture{}; capture.target=target;
+    if(target==5)capture.macroIndex=profile().activeMacro;
     capture.hook=SetWindowsHookExW(WH_KEYBOARD_LL,captureHook,instance,0);
     if(!capture.hook) { capture=Capture{}; registerHotkeys(profile()); toast(L"Could not capture keyboard input. Try choosing a key on the keyboard above.",true); return; }
     lastCaptureType=target; overlayFade.to(1,motionNow(),.2);
     SetTimer(window,3,15000,nullptr); SetFocus(window); layout();
 }
 void finishCapture() {
-    int target=capture.target; auto key=capture.key; cancelCapture();
+    int target=capture.target,index=capture.macroIndex; auto key=capture.key; cancelCapture();
     if(key.vk==VK_ESCAPE) { toast(L"Key capture cancelled."); return; }
     if(target==1) {
         if(profile().mode==1 && macroEditorOpen && hasSequence()) { selectedKey=key.vk; editorDirty=true; redraw(); return; }
@@ -784,6 +795,7 @@ void finishCapture() {
     if(!validHotkey(key)) { toast(L"Choose a key other than F12, with optional modifiers.",true); return; }
     if(target==2) { Profile next=profile(); next.toggle=key; if(commitProfile(next)) toast(L"Toggle shortcut changed to "+hotkeyName(key)+L"."); }
     else if(target==4) { if(commitEmergency(key)) toast(L"Emergency stop changed to "+hotkeyName(key)+L" for all profiles."); }
+    else if(target==5) {if(setMacroHotkey(index,key))toast(L"Macro hotkey saved: "+hotkeyName(key)+L". Press it again to stop that macro.");}
     else { editHotkey=key; editorDirty=true; toast(L"Hotkey selected. Save the key settings to apply it."); }
 }
 
@@ -908,9 +920,9 @@ void showMenu() {
 
 void showHelp() {
     MessageBoxW(window,
-        L"KEYFLOW 1.0  •  Keyboard and mouse automation\nSimple timing build 9\n\n"
+        L"KEYFLOW 1.0  •  Keyboard and mouse automation\nMacro hotkeys build 10\n\n"
         L"REPEAT KEYS\nClick a keyboard key, set its repeat interval and hold duration, then Add / Save. Each enabled key runs independently. Check Hold key until stopped for continuous holding. Optional per-key hotkeys toggle individual rules.\n\n"
-        L"SEQUENCE MACROS\nRecord a new macro, type the keys you want, then Stop & save (or use the toggle shortcut). Each recording is saved separately. Create manually opens the same editor. Click a saved macro to edit its keys, holds, modifiers and milliseconds before each press. Time is measured between press starts, so overlapping holds are preserved. Cycle gap follows the final key release; Loops = 0 repeats forever. Back to Macros returns to your saved list.\n\n"
+        L"SEQUENCE MACROS\nRecord a new macro, type your keys, then Stop & save. Create manually opens the same editor. Edit keys, holds, modifiers and milliseconds between press starts; overlapping holds are preserved. Cycle gap follows the final release; Loops = 0 repeats forever. Each macro can have an optional hotkey: click Macro hotkey in its editor or the selected-macro panel. The shortcut starts that macro, or stops it if already running; another macro replaces the current session. Clear with the adjacent ×. Bindings belong to the active profile and work minimized/in the tray. They are suspended during recording/capture and must not conflict with other shortcuts or output keys.\n\n"
         L"AUTOCLICKER\nChoose the button and Single or Double. Click interval has separate Hours, Minutes, Seconds and Milliseconds fields; they add together. Custom CPS is a separate option. Switching options does not convert the numbers you entered. Optional Random offset adds or subtracts up to the selected milliseconds each interval, bounded by the click duration. More options reveals hold, double-click gap, action limit and start delay. Hold = 0 sends an instant tap; zero actions repeats until stopped. Save applies everything in compact view too. Fixed mode remembers the last point; Pick location replaces it.\n\n"
         L"MOUSE MACROS\nRecord clicks in another app or create a macro manually. Edit each point, button, wait, hold and movement time. Move-only steps reposition the pointer without clicking. Waits follow the previous completed action, and movement uses a smooth ease. Loops = 0 repeats forever.\n\n"
         L"CONTROLS\nOpen the gear (Alt+S) for Change toggle or Change emergency stop. Defaults: F6 toggles playback; Ctrl+Shift+F10 stops everything. The emergency shortcut applies to every profile. F12 is reserved by Windows. Capture selects physical keys, including F13–F24 and media keys. The laptop Fn key is usually handled by hardware and cannot be captured.\n\n"
@@ -1004,6 +1016,8 @@ void action(int id,int value) {
     case CaptureKey: beginCapture(1); break;
     case CapturePerKey: beginCapture(3); break;
     case ClearPerKey: editHotkey={}; editorDirty=true; redraw(); break;
+    case CaptureMacroHotkey: if(hasSequence() && stashEditor() && saveSequenceOptions())beginCapture(5);break;
+    case ClearMacroHotkey: if(hasSequence() && setMacroHotkey(profile().activeMacro,{}))toast(L"Macro hotkey removed.");break;
     case ModCtrl: case ModAlt: case ModShift: case ModWin: {
         stop(); const unsigned flags[]={Ctrl,Alt,Shift,Win}; editMods^=flags[id-ModCtrl]; editorDirty=true; redraw(); break; }
     case Apply: applyEditor(); break;
@@ -1142,9 +1156,14 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
         return 0;
     }
     case WM_HOTKEY:
-        for(const auto& binding:continuousShortcuts) if(w==static_cast<WPARAM>(binding.id)) { w=static_cast<WPARAM>(binding.action);break; }
+        {bool continuousVariant=false;
+        for(const auto& binding:continuousShortcuts) if(w==static_cast<WPARAM>(binding.id)) { w=static_cast<WPARAM>(binding.action);continuousVariant=true;break; }
         if(mouseRecorder.active()) { if(w==1 || w==2) finishMouseRecording(); return 0; }
         if(recorder.active()) { if(w==1) finishRecording(profile().toggle); else if(w==2) finishRecording(document.emergency); return 0; }
+        if(w>=300 && w<300+profile().macros.size() && !capture.target) {
+            auto key=profile().macros[w-300].hotkey;
+            if(key.vk==HIWORD(l) && (continuousVariant || key.mods==(LOWORD(l)&15)))toggleMacroShortcut(static_cast<int>(w-300));return 0;
+        }
         if(!engine || capture.target) return 0;
         if(w==3 && pickingPoint) { cancelPointPick(); toast(L"Point selection cancelled."); }
         else if(w==2) { if(recorder.active()) finishRecording(document.emergency); if(pickingPoint) cancelPointPick(); stop(); toast(L"All input stopped."); }
@@ -1157,7 +1176,7 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
             if(!prepareContinuousShortcuts(profile())) return 0;
             engine->toggle(rule,rule.hotkey); syncTimer();
         }
-        return 0;
+        return 0;}
     case AnimationFrame:
         if(frameClock) frameClock->acknowledge();
         if(engine && state.active) {

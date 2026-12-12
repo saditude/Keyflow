@@ -98,6 +98,7 @@ void checkSelectorPainting(HWND owner) {
 #include "window_settings_tests.hpp"
 #include "compact_resize_tests.hpp"
 #include "caption_rate_tests.hpp"
+#include "macro_hotkey_tests.hpp"
 void checkRawFeedback(HWND owner) {
     document.reactive=true; document.animations=false; inputFeedback.clear();
     RAWINPUT packet{}; packet.header.dwType=RIM_TYPEKEYBOARD;
@@ -186,7 +187,7 @@ void checkMacroWorkflow(HWND owner) {
     assert(profile().macros[1].steps[0].delay==40 && profile().macros[1].steps[0].mods==Shift);
     std::string saved,error; Document decoded; assert(readFile(configPath,saved) && parse(saved,decoded,error));
     assert(decoded.profiles[0].macros.size()==3 && decoded.profiles[0].macros[0].steps[1].delay==77 && decoded.profiles[0].macros[1].steps[0].delay==40);
-    assert(saved.rfind("KEYFLOW 8\n",0)==0); unregisterHotkeys(); refreshInputRegistration(true); assert(DeleteFileW(configPath.c_str()));
+    assert(saved.rfind("KEYFLOW 9\n",0)==0); unregisterHotkeys(); refreshInputRegistration(true); assert(DeleteFileW(configPath.c_str()));
 }
 }
 
@@ -219,7 +220,7 @@ int main() {
         int expected=scenario==0 ? 2 : scenario==1 ? 1 : scenario==4 ? 199 : scenario==7 ? 3 : 0;
         assert(choice==expected); state.active=false;
     }
-    checkWindowGeometry(owner); checkSelectorPainting(owner); checkSelectorState(owner); checkRawFeedback(owner); checkCompactResizeAndHold(owner); checkCaptionRateAndPause(owner); checkShortcutBindings(owner); checkMacroWorkflow(owner); checkMouseAndTrayWorkflow(owner);
+    checkWindowGeometry(owner); checkSelectorPainting(owner); checkSelectorState(owner); checkRawFeedback(owner); checkCompactResizeAndHold(owner); checkCaptionRateAndPause(owner); checkShortcutBindings(owner); checkMacroWorkflow(owner); checkMacroHotkeys(owner); checkMouseAndTrayWorkflow(owner);
     if(IsWindow(owner)) DestroyWindow(owner); fontCache.clear(); fontFamily.reset();
     mainPaintBuffer.reset();
     if(editFont) DeleteObject(editFont); DeleteObject(fieldBrush); DeleteObject(surfaceBrush); GdiplusShutdown(gdip); CoUninitialize();

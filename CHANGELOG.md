@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0 development — optional sequence-macro hotkeys (December 12, 2026)
+
+- Added an optional shortcut to each saved keyboard sequence macro. Set or replace it in the editor or selected-macro panel; the adjacent × removes only the shortcut. Bindings save immediately and appear in the library.
+- A shortcut selects/starts its macro, stops it if already running, and replaces another automation session while preserving the one-section rule. Active-profile bindings work while minimized, compact or in the tray, and are suspended during recording/capture.
+- Added duplicate, output-key, toggle, per-key, emergency and unavailable-Windows-shortcut checks, with rollback to the previous binding. Emergency changes consider inactive profiles too. Deleted macros release/reindex registered shortcuts; stale key messages are ignored. Held-modifier variants include macro shortcuts.
+- Profile format 9 stores macro bindings and keeps them through import/export and profile copies. Formats 1–8 load with unassigned macro hotkeys and a pre-v9 backup. Product version remains 1.0 and development stays private.
+- Added portable persistence/conflict/dispatch-decision tests and native capture, removal, reservation rollback, minimized selection, recording suspension, held-modifier and deletion/reindex checks.
+
 ## 1.0 development — simple timing and random offset (December 12, 2026)
 
 - Replaced the converting unit buttons with separate whole-number Hours, Minutes, Seconds and Millisecs fields, plus a separate Custom CPS option. Switching options leaves the entered fields unchanged. Saved component values normalize into readable durations.

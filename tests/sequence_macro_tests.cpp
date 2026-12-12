@@ -63,5 +63,26 @@ int main() {
     assert(!parse(corrupt,decoded,error) && serialize(decoded)==saved);
     assert(!parse("KEYFLOW 3\nPROFILE \"Overflow\"\nSTEP 65 0 2147483647 3600000\nEND\n",decoded,error));
     manual.steps={{'A',0,100,0},{'A',0,20,10}}; assert(!validate(playable(manual)).empty());
+    // Each saved macro has its own optional shortcut. Validation considers
+    // every macro before checking output keys, not just the selected macro.
+    Profile shortcuts;shortcuts.macros={{"One",0,1,{{'A',0,20,0}}},{"Two",0,1,{{'B',0,20,0}}}};shortcuts.activeMacro=0;
+    shortcuts.macros[0].hotkey={Ctrl,0x7F};shortcuts.macros[1].hotkey={Shift,0x80};assert(validate(shortcuts).empty());
+    assert(macroShortcutAction(shortcuts,1,false)==MacroShortcutAction::Start);
+    shortcuts.mode=1;assert(macroShortcutAction(shortcuts,0,true)==MacroShortcutAction::Stop && macroShortcutAction(shortcuts,1,true)==MacroShortcutAction::Start);
+    shortcuts.mode=2;assert(macroShortcutAction(shortcuts,0,true)==MacroShortcutAction::Start);
+    auto invalid=shortcuts;invalid.macros[1].hotkey=invalid.macros[0].hotkey;assert(!validate(invalid).empty());
+    invalid=shortcuts;invalid.macros[0].hotkey=invalid.toggle;assert(!validate(invalid).empty());
+    invalid=shortcuts;invalid.macros[0].hotkey=DefaultEmergency;assert(!validate(invalid).empty());
+    invalid=shortcuts;invalid.macros[0].hotkey={0,0x7B};assert(!validate(invalid).empty());
+    invalid=shortcuts;invalid.macros[1].hotkey={Ctrl,'A'};assert(!validate(invalid).empty());
+    invalid=shortcuts;invalid.repeats={{'C',0,100,20,true,shortcuts.macros[0].hotkey}};assert(!validate(invalid).empty());
+    invalid=shortcuts;invalid.macros[0].hotkey={Ctrl,0};assert(!validate(invalid).empty());
+    doc=Document{};doc.profiles[0]=shortcuts;doc.profiles.push_back(Profile{});
+    assert(!validateEmergency(doc,shortcuts.macros[0].hotkey).empty());
+    saved=serialize(doc);assert(parse(saved,decoded,error) && serialize(decoded)==saved && decoded.profiles[0].macros[1].hotkey==shortcuts.macros[1].hotkey);
+    shortcuts.macros[0].hotkey={};assert(validate(shortcuts).empty() && macroShortcutAction(shortcuts,0,false)==MacroShortcutAction::Ignore);
+    shortcuts.macros[1].steps.clear();assert(macroShortcutAction(shortcuts,1,false)==MacroShortcutAction::Ignore && macroShortcutAction(shortcuts,-1,false)==MacroShortcutAction::Ignore);
+    doc.profiles[0]=shortcuts;saved=serialize(doc);assert(parse(saved,decoded,error) && !decoded.profiles[0].macros[0].hotkey.vk);
+    assert(parse("KEYFLOW 8\nPROFILE \"Before hotkeys\"\nMODE 1\nACTIVE_MACRO 0\nMACRO \"Old\" 500 1\nPRESS 65 0 20 0\nEND_MACRO\nEND\n",decoded,error) && !decoded.profiles[0].macros[0].hotkey.vk && decoded.profiles[0].macros[0].steps[0].vk=='A');
     std::cout<<"PASS sequence macros: exact recording timing, overlapping holds, manual parity, independent macros, loops, pause/stop, legacy migration and transactional persistence\n";
 }

@@ -26,7 +26,7 @@ def main():
         "docs/MOUSE-AND-MOTION.md", "src/ui_profiles.hpp", "src/ui_profile_popup.hpp", "src/profile_menu_model.hpp",
         "tests/profile_menu_tests.cpp", "tests/windows_ui_tests.cpp", "branding/README.md", "branding/keyflow-banner.png",
         "src/input_feedback.hpp", "src/input_events.hpp", "src/paint_buffer.hpp", "tests/input_feedback_tests.cpp",
-        "src/sequence_recorder.hpp", "src/ui_macros.hpp", "src/macro_actions.hpp", "tests/sequence_macro_tests.cpp",
+        "src/sequence_recorder.hpp", "src/ui_macros.hpp", "src/macro_actions.hpp", "tests/sequence_macro_tests.cpp", "tests/macro_hotkey_tests.hpp",
         "src/window_geometry.hpp", "src/ui_window.hpp", "src/playback_policy.hpp", "tests/compact_resize_tests.hpp", "tests/caption_rate_tests.hpp", "docs/assets/keyflow-compact-preview.png",
         "src/profile_accessibility.hpp",
         "src/mouse_macro.hpp", "src/ui_mouse_macros.hpp", "src/mouse_macro_actions.hpp", "src/ui_settings.hpp",

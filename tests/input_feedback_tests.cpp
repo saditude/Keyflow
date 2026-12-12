@@ -34,7 +34,7 @@ int main() {
     assert(!validateEmergency(doc,{0,'A'}).empty());
     assert(!validateEmergency(doc,{0,0x7B}).empty());
     std::string saved=serialize(doc),error; Document decoded;
-    assert(saved.rfind("KEYFLOW 8\n",0)==0 && parse(saved,decoded,error));
+    assert(saved.rfind("KEYFLOW 9\n",0)==0 && parse(saved,decoded,error));
     assert(decoded.emergency==doc.emergency && !decoded.reactive && serialize(decoded)==saved);
     std::string bad=saved; auto at=bad.find("EMERGENCY 3 135"); assert(at!=std::string::npos);
     bad.replace(at,15,"EMERGENCY 4 134");

@@ -1,5 +1,12 @@
 #pragma once
 
+void drawMacroHotkeyControls(Graphics& g,float y) {
+    if(!hasSequence())return;
+    auto key=sequence().hotkey;
+    button(g,RectF(953,y,236,36),key.vk ? L"Macro hotkey: "+hotkeyName(key) : L"Macro hotkey · optional",CaptureMacroHotkey,false,0,!recordingActive());
+    button(g,RectF(1195,y,34,36),L"×",ClearMacroHotkey,false,0,key.vk && !recordingActive());
+}
+
 void drawMacroLibrary(Graphics& g) {
     box(g,RectF(28,552,874,274),Surface,Border,14);
     text(g,L"Saved macros",48,568,480,32,20,Text,true);
@@ -16,7 +23,8 @@ void drawMacroLibrary(Graphics& g) {
             RectF r(44,y,840,37); if(i==profile().activeMacro) box(g,r,Color(255,37,37,61),Color(0,0,0,0),7);
             if(!recorder.active()) hit(r,8000+i,i);
             text(g,wide(macro.name),58,y,355,37,13,Text,true);
-            text(g,std::to_wstring(macro.steps.size())+L" presses  ·  "+std::to_wstring(macroDuration(macro))+L" ms",420,y,261,37,12,Muted);
+            text(g,std::to_wstring(macro.steps.size())+L" presses  ·  "+std::to_wstring(macroDuration(macro))+L" ms",420,y,261,18,10,Muted);
+            text(g,macro.hotkey.vk ? hotkeyName(macro.hotkey) : L"No hotkey",420,y+18,261,18,10,macro.hotkey.vk ? Violet : Muted);
             button(g,RectF(691,y+3,65,31),L"Edit",8000+i,false,i,!recorder.active());
             button(g,RectF(765,y+3,62,31),L"Play",8200+i,false,i,!recorder.active() && !macro.steps.empty());
             button(g,RectF(837,y+3,31,31),L"×",8400+i,false,i,!recorder.active());
@@ -46,6 +54,7 @@ void drawMacroLibrary(Graphics& g) {
             text(g,wide(sequence().name),954,618,275,30,17,Text,true);
             button(g,RectF(953,663,276,36),L"Open macro editor",8000+profile().activeMacro,false,profile().activeMacro);
             button(g,RectF(953,713,276,36),L"Rename selected macro",RenameMacro);
+            drawMacroHotkeyControls(g,766);
         }
     }
 }

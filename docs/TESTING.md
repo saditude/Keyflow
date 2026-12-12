@@ -64,7 +64,7 @@ Update [VALIDATION.md](../VALIDATION.md) with exactly what ran. Include failures
 - [ ] Inspect hover/press/focus transitions, key selection, sliding tabs, page/capture/notice fades, and click feedback.
 - [ ] Check Windows reduced motion and the app toggle; playback timing should remain unchanged.
 - [ ] Measure frame time and CPU use while hovering, playing visibly, idle, paused, and minimized. A configured ~60 Hz frame request rate is not a measured presentation rate.
-- [ ] Open formats 1–7, verify the pre-v8 backup, save format 8, and import/export each example.
+- [ ] Open formats 1–8, verify the pre-v9 backup, save format 9, and import/export each example.
 
 The portable `mouse_and_motion` test checks mouse timing and balanced holds over 50,000 randomized operations, plus bounded/continuous easing and v1/v2 parsing. It does not test native frame presentation or pointer injection.
 
@@ -80,7 +80,7 @@ The portable `mouse_and_motion` test checks mouse timing and balanced holds over
 - [ ] Use a screen reader to verify accessible menu item names and the selector's current-profile label.
 - [ ] Check the menus and name dialog at the Windows scaling levels used for the release.
 - [ ] Record the exact build/hash, Windows version and results before calling this newest build human-verified.
-- [ ] Open an updated executable while an older Keyflow build is still running; verify the close-the-old-build notice. Close the old window, launch the new file, and check **Help / About Keyflow → Simple timing build 9**.
+- [ ] Open an updated executable while an older Keyflow build is still running; verify the close-the-old-build notice. Close the old window, launch the new file, and check **Help / About Keyflow → Macro hotkeys build 10**.
 
 ## Repainting, shortcuts and reactive input (build 3)
 
@@ -159,3 +159,14 @@ The Windows integration suite checks actual outer/client geometry to detect an e
 - [ ] Load format 7, check the pre-v8 backup and existing speed/points/macros/holds/tray settings, then save format 8. Check invalid offset values are rejected without replacing good settings.
 
 Build 9 replaces build 8's unit-button workflow. Native integration checks actual input rectangles, field visibility and stable mode-switch values; deterministic scheduler tests cover offset variation and balanced events. Live input delivery and visual presentation still need manual Windows review.
+
+## Optional sequence-macro shortcuts (build 10)
+
+- [ ] Assign different shortcuts to two recorded/manual keyboard macros. Check the library labels and editor controls. Start each from another tab, with its section disabled, minimized, compact, and in the tray; verify the intended macro is selected and only one section runs.
+- [ ] Press the same shortcut during its macro to stop and release held output. Press another macro's shortcut to replace the session. Check activation-key release, keyboard pause while Keyflow is focused, loop completion, emergency stop, and use during continuous modifier holds.
+- [ ] Replace a binding, clear it with ×, and confirm the old key is released for other apps while the macro's steps remain. Play and the global toggle should work without a macro binding.
+- [ ] Try duplicates, per-key/global/emergency conflicts, output keys, F12 and a shortcut owned by another app. Confirm readable errors and preservation of the previous binding. Try changing emergency stop to a binding in an inactive profile.
+- [ ] Cancel shortcut capture, record a new macro while others have shortcuts, cancel/finish recording, and verify registrations return and control keys are excluded. Empty macros should not play from their shortcut.
+- [ ] Switch/copy/delete profiles and delete a macro before another bound macro. Check the remaining shortcuts target the correct macro. Restart and import/export format 9, including both assigned and cleared bindings. Load format 8 and verify no shortcut is assigned and a pre-v9 backup exists.
+
+Portable tests verify the control decisions and persistence. Native integration uses test-owned windows and synthetic messages without input injection. The physical global shortcut and target-app behavior still need this manual pass.

@@ -31,6 +31,7 @@ struct SequenceMacro {
     std::string name = "Macro 1";
     int gap = 500, loops = 1;
     std::vector<Step> steps;
+    Hotkey hotkey{};
 };
 inline Time macroDuration(const SequenceMacro& macro) {
     Time onset = 0, end = 0;
@@ -61,6 +62,11 @@ inline SequenceMacro* selectedMacro(Profile& p) {
 }
 inline const SequenceMacro* selectedMacro(const Profile& p) {
     return p.activeMacro>=0 && p.activeMacro<static_cast<int>(p.macros.size()) ? &p.macros[p.activeMacro] : nullptr;
+}
+enum class MacroShortcutAction { Ignore, Start, Stop };
+inline MacroShortcutAction macroShortcutAction(const Profile& p,int index,bool running) {
+    if(index<0 || index>=static_cast<int>(p.macros.size()) || !p.macros[index].hotkey.vk || p.macros[index].steps.empty()) return MacroShortcutAction::Ignore;
+    return running && p.mode==1 && p.activeMacro==index ? MacroShortcutAction::Stop : MacroShortcutAction::Start;
 }
 struct Document {
     int active = 0;
@@ -106,6 +112,13 @@ inline std::string validate(const Profile& p, Hotkey emergency = DefaultEmergenc
         if (r.hotkey.vk) {
             if (std::find(hotkeys.begin(), hotkeys.end(), r.hotkey) != hotkeys.end()) return "Two actions cannot share the same hotkey.";
             hotkeys.push_back(r.hotkey);
+        }
+    }
+    for(const auto& macro:p.macros) {
+        if(!validHotkey(macro.hotkey,true)) return "Choose a valid optional macro hotkey. F12 is reserved by Windows.";
+        if(macro.hotkey.vk) {
+            if(std::find(hotkeys.begin(),hotkeys.end(),macro.hotkey)!=hotkeys.end()) return "Two actions cannot share the same hotkey.";
+            hotkeys.push_back(macro.hotkey);
         }
     }
     auto conflicts = [&](int vk, unsigned mods) {
@@ -247,7 +260,7 @@ public:
 };
 
 inline std::string serialize(const Document& doc) {
-    std::ostringstream s; s<<"KEYFLOW 8\nACTIVE "<<doc.active<<"\nCOMPACT "<<doc.compact<<"\nANIMATIONS "<<doc.animations
+    std::ostringstream s; s<<"KEYFLOW 9\nACTIVE "<<doc.active<<"\nCOMPACT "<<doc.compact<<"\nANIMATIONS "<<doc.animations
         <<"\nTRAY "<<doc.tray<<"\nFEEDBACK "<<doc.reactive<<"\nEMERGENCY "<<doc.emergency.mods<<' '<<doc.emergency.vk<<'\n';
     for(const auto& p:doc.profiles) {
         s<<"PROFILE "<<std::quoted(p.name)<<"\nGLOBAL "<<p.toggle.mods<<' '<<p.toggle.vk<<"\nMODE "<<p.mode<<"\nMODE_ENABLED "<<p.modeEnabled<<"\nACTIVE_MACRO "<<p.activeMacro<<'\n';
@@ -264,7 +277,7 @@ inline std::string serialize(const Document& doc) {
         }
         for(const auto& r:p.repeats) s<<"REPEAT "<<r.vk<<' '<<r.mods<<' '<<r.interval<<' '<<r.hold<<' '<<r.enabled<<' '<<r.hotkey.mods<<' '<<r.hotkey.vk<<' '<<r.holdForever<<'\n';
         for(const auto& macro:p.macros) {
-            s<<"MACRO "<<std::quoted(macro.name)<<' '<<macro.gap<<' '<<macro.loops<<'\n';
+            s<<"MACRO "<<std::quoted(macro.name)<<' '<<macro.gap<<' '<<macro.loops<<' '<<macro.hotkey.mods<<' '<<macro.hotkey.vk<<'\n';
             for(const auto& step:macro.steps) s<<"PRESS "<<step.vk<<' '<<step.mods<<' '<<step.hold<<' '<<step.delay<<'\n';
             s<<"END_MACRO\n";
         }
@@ -282,7 +295,7 @@ inline bool parse(const std::string& text,Document& destination,std::string& err
     auto fail=[&](const std::string& reason) { error="Line "+std::to_string(lineNumber)+": "+reason; return false; };
     while(std::getline(input,line)) {
         ++lineNumber; std::istringstream s(line); std::string tag; if(!(s>>tag)) continue;
-        if(!header) { if(tag!="KEYFLOW" || !(s>>version) || version<1 || version>8) return fail("Unsupported Keyflow profile format."); header=true; }
+        if(!header) { if(tag!="KEYFLOW" || !(s>>version) || version<1 || version>9) return fail("Unsupported Keyflow profile format."); header=true; }
         else if(tag=="ACTIVE" && !inside && !sawActive) { if(!(s>>doc.active)) return fail("Invalid active profile."); sawActive=true; }
         else if(version>=6 && tag=="COMPACT" && !inside && !sawCompact) { int n; if(!(s>>n) || n<0 || n>1) return fail("Invalid compact view setting."); doc.compact=n!=0; sawCompact=true; }
         else if(version>=5 && tag=="TRAY" && !inside && !sawTray) { int n; if(!(s>>n) || n<0 || n>1) return fail("Invalid tray setting."); doc.tray=n!=0; sawTray=true; }
@@ -309,6 +322,7 @@ inline bool parse(const std::string& text,Document& destination,std::string& err
         else if(inside && !inMacro && !inMouseMacro && version>=4 && tag=="ACTIVE_MACRO") { if(!(s>>current.activeMacro)) return fail("Invalid active macro."); sawMacroActive=true; }
         else if(inside && !inMacro && !inMouseMacro && version>=4 && tag=="MACRO") {
             currentMacro=SequenceMacro{}; if(!(s>>std::quoted(currentMacro.name)>>currentMacro.gap>>currentMacro.loops)) return fail("Invalid macro."); inMacro=true;
+            if(version>=9 && !(s>>currentMacro.hotkey.mods>>currentMacro.hotkey.vk)) return fail("Invalid macro hotkey.");
         }
         else if(inside && inMacro && !inMouseMacro && tag=="END_MACRO") {
             current.macros.push_back(currentMacro); if(!sawMacroActive && current.activeMacro==-1) current.activeMacro=0; inMacro=false;

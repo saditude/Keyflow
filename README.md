@@ -28,7 +28,7 @@ Click a key, choose its timing, and toggle playback with a shortcut. Run several
 - **Live input feedback:** physical keys, mouse buttons and the wheel respond visually, with eased releases and an off switch.
 - **Independent timing:** give each repeat key its own interval and hold duration.
 - **Sequence macros:** record separate macros with press timing/holds, or build them manually; edit each in the same submenu.
-- **Custom shortcuts:** remap the toggle and emergency stop; optionally assign a separate toggle to each repeat rule.
+- **Custom shortcuts:** remap the toggle and emergency stop; optionally assign removable shortcuts to individual repeat rules and saved sequence macros.
 - **Mouse macros:** record clicks or build point sequences manually; edit locations, waits, holds, buttons, smooth movement, loops, and start delay.
 - **Saved points:** name reusable locations; fixed mode remembers the previous target when switching back from Cursor.
 - **Optional system tray:** off by default; enable minimize/close to tray, with Show, Stop all and Exit on right-click.
@@ -41,7 +41,7 @@ Click a key, choose its timing, and toggle playback with a shortcut. Run several
 
 ## Project status
 
-The current development version is **1.0**, with an internal **Simple timing build 9** marker in **⚙ → Help / About Keyflow**. This revision simplifies the Autoclicker, adds random timing offset, removes scientific-number displays and fixes overlapping native inputs. The single title bar, proportional sizing, compact switches and target-aware pausing are retained. Current automated results are listed in [validation](VALIDATION.md). The newest changes still need the maintainer's hands-on Windows review. The repository remains private and no public release has been published.
+The current development version is **1.0**, with an internal **Macro hotkeys build 10** marker in **⚙ → Help / About Keyflow**. Each saved sequence macro can now have an optional, removable shortcut. The simple Autoclicker, random offset, single title bar, proportional sizing and compact controller are retained. Current automated results are listed in [validation](VALIDATION.md). The newest changes still need the maintainer's hands-on Windows review. The repository remains private and no public release has been published.
 
 ## Getting started
 
@@ -169,6 +169,15 @@ Held keys stay lit; release fades settle and then stop requesting frames. Very b
 
 Each recording is a **separate saved macro**. Open **Sequence macro** to see the macros in the current profile. Click a row or **Edit** to open its editor; **‹ Macros** returns to the list. **Play** or the global toggle runs the selected macro.
 
+### Optional macro hotkeys
+
+1. Open a saved macro and click **Macro hotkey · optional**, or use that control in the library's selected-macro panel.
+2. Press and release the desired key or modifier combination. Accepted shortcuts save immediately; Esc cancels capture.
+3. Press that shortcut to select and start its macro. Press it again while that macro is running to stop it. Starting another macro stops the previous automation session, so only one section runs at a time.
+4. Click the adjacent **×** to remove the shortcut. The macro and its recorded steps stay saved, and Play / the normal global toggle remain available.
+
+Bindings belong to the **active profile** and work while minimized, in compact view or in the system tray. They are suspended during recording and shortcut capture. Macros start without a binding by default, including macros loaded from older files. Duplicate, output-key and unavailable Windows shortcuts are rejected while keeping the previous binding. Changing profiles or deleting a macro updates the registered shortcuts. An empty macro needs a press before its shortcut can play it. Keyboard output still pauses whenever Keyflow has focus.
+
 ![Saved macro library](docs/assets/keyflow-macro-library-preview.png)
 
 *Source-based layout preview with example macros; not a Windows runtime screenshot.*
@@ -229,6 +238,7 @@ Keys that already have assignments and are not selected show a muted gray/lavend
 | **Esc**, while Keyflow has focus | Stop playback; cancel a capture |
 | **Start / Stop all** button | Start the current mode or stop everything |
 | Optional per-key hotkey | Toggle that enabled rule in Repeat keys mode |
+| Optional sequence-macro hotkey | Start its saved macro; stop it if already running |
 | Close the app | Exit normally; hide to tray if tray mode is enabled |
 | Alt+S | Open gear options |
 
@@ -253,7 +263,7 @@ Use **+ New** for a fresh profile and the profile selector to switch profiles. B
 
 Press **Alt+P** to open the profile selector or **Alt+M** for profile actions. Tab can focus the selector; Enter, Space, Down, or F4 opens it. Arrow keys navigate, a name's first letter jumps through matches, Enter selects, and Esc or an outside click dismisses it. Use the mouse wheel, Home/End or Page Up/Down for long profile lists. The current profile has a checkmark; deleting a profile keeps its separate confirmation.
 
-If a download appears unchanged, close Keyflow fully before opening it again. The updated build warns when another build is still open; **⚙ → Help / About Keyflow** identifies this revision as **Simple timing build 9**. The product version remains **1.0**.
+If a download appears unchanged, close Keyflow fully before opening it again. The updated build warns when another build is still open; **⚙ → Help / About Keyflow** identifies this revision as **Macro hotkeys build 10**. The product version remains **1.0**.
 
 Settings are saved in:
 
@@ -270,7 +280,7 @@ Settings are saved in:
 
 Switching profiles or playback modes stops active playback. Minimizing keeps playback available. Keyboard playback and full-size mouse editing pause in Keyflow and release generated holds; compact mouse playback pauses when its actual target is inside Keyflow. Repeat intervals restart on resume; a macro pause releases generated holds and preserves the remaining wait before its next unplayed press. If all presses in the loop have started, releasing its remaining holds completes that loop. No additional loops run while paused.
 
-The current development build reads profile formats **1–8** and writes **format 8**, which adds the random-offset option and amount. Older custom mouse timing, compact preferences, holds, macros, points and tray preferences are retained. Earlier sequences migrate with their playback timing preserved. A one-time pre-v8 backup protects older settings before migration. Close an older Keyflow process before launching the new executable. See [upgrade details](docs/MOUSE-AND-MOTION.md#upgrading-profiles) before downgrading.
+The current development build reads profile formats **1–9** and writes **format 9**, which adds optional sequence-macro hotkeys. Older mouse timing, random offsets, compact preferences, holds, macros, points and tray settings are retained. Earlier sequences migrate with their timing preserved and no assigned macro shortcut. A one-time pre-v9 backup protects older settings before migration. Close an older Keyflow process before launching the new executable. See [upgrade details](docs/MOUSE-AND-MOTION.md#upgrading-profiles) before downgrading.
 
 ## Troubleshooting
 

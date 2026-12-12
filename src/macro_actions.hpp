@@ -1,5 +1,27 @@
 #pragma once
 
+bool setMacroHotkey(int index,Hotkey key) {
+    if(recordingActive() || index<0 || index>=static_cast<int>(profile().macros.size()) || !stashEditor() || !saveSequenceOptions())return false;
+    stop();Profile next=profile();next.macros[index].hotkey=key;
+    if(!commitProfile(next))return false;redraw();return true;
+}
+void toggleMacroShortcut(int index) {
+    if(recordingActive() || capture.target)return;
+    if(pickingPoint) {cancelPointPick();toast(L"Point selection cancelled.");return;}
+    if(engine)state=engine->snapshot();
+    auto decision=macroShortcutAction(profile(),index,state.active);
+    if(decision==MacroShortcutAction::Ignore) {
+        if(index>=0 && index<static_cast<int>(profile().macros.size()) && profile().macros[index].hotkey.vk)toast(L"Add a press to this macro before using its hotkey.",true);
+        return;
+    }
+    if(decision==MacroShortcutAction::Stop) {stop();return;}
+    if(!stashEditor() || !saveSequenceOptions())return;
+    stop();profile().mode=1;profile().modeEnabled=true;profile().activeMacro=index;macroEditorOpen=true;selectedStep=-1;listScroll=0;
+    selectedKey=sequence().steps[0].vk;auto trigger=sequence().hotkey;
+    contentFade.restart(0,1,motionNow(),.16);loadEditor();layout();save();
+    if(engine)start(trigger);
+}
+
 std::string nextMacroName(const wchar_t* prefix) {
     for(int n=1;n<=1000;++n) {
         auto candidate=utf8(std::wstring(prefix)+L" "+std::to_wstring(n));
@@ -66,7 +88,8 @@ void deleteMacro(int index) {
     if(index<0 || index>=static_cast<int>(profile().macros.size()) || recorder.active()) return;
     if(!stashEditor() || !saveSequenceOptions()) return; stop();
     if(MessageBoxW(window,(L"Delete "+wide(profile().macros[index].name)+L" and its saved presses?").c_str(),L"Delete macro",MB_YESNO|MB_ICONQUESTION)!=IDYES) return;
-    profile().macros.erase(profile().macros.begin()+index);
-    profile().activeMacro=profile().macros.empty() ? -1 : std::min(index,static_cast<int>(profile().macros.size())-1);
+    Profile next=profile();next.macros.erase(next.macros.begin()+index);
+    next.activeMacro=next.macros.empty() ? -1 : std::min(index,static_cast<int>(next.macros.size())-1);
+    if(!commitProfile(next))return;
     macroEditorOpen=false; selectedStep=-1; loadEditor(); layout(); save();
 }

@@ -67,15 +67,15 @@ Open **⚙ → Change toggle** to remap playback for the current profile, or **C
 
 ## Upgrading profiles
 
-Version 1.0 reads profile formats **1–8** and writes **format 8**. Format 2 added mouse settings and animation preferences; format 3 added the shared emergency binding and live-feedback preference; format 4 adds separate named macros and press-start timing. Format 5 adds mouse macros, named points, fixed-point recall and the tray preference. Format 6 adds compact-view and section preferences and continuous holds. Format 7 adds the mouse timing unit and exact decimal quantity. Format 8 adds random-offset enablement and milliseconds. Older mouse settings retain their period and default to offset disabled. The `KEYFLOW 8` header is a data-format version, independent of the app's `1.0.0` release number.
+Version 1.0 reads profile formats **1–9** and writes **format 9**. Format 2 added mouse settings and animation preferences; format 3 added the shared emergency binding and live-feedback preference; format 4 adds separate named macros and press-start timing. Format 5 adds mouse macros, named points, fixed-point recall and the tray preference. Format 6 adds compact-view and section preferences and continuous holds. Format 7 adds the mouse timing unit and exact decimal quantity. Format 8 adds random-offset enablement and milliseconds. Format 9 adds optional sequence-macro hotkeys; older macros receive no binding. Older mouse settings retain their period and default to offset disabled. The `KEYFLOW 9` header is a data-format version, independent of the app's `1.0.0` release number.
 
-Loading a format-1/2/3/4/5/6/7 settings file preserves a one-time copy at:
+Loading a format-1/2/3/4/5/6/7/8 settings file preserves a one-time copy at:
 
 ```text
-%LOCALAPPDATA%\Keyflow\profiles.kfp.pre-v8-backup.kfp
+%LOCALAPPDATA%\Keyflow\profiles.kfp.pre-v9-backup.kfp
 ```
 
-Earlier backups remain untouched. Close older Keyflow processes before launching this build. Older executables may not read format 8, even if they display version 1.0. Export a backup before downgrading; with Keyflow closed, the preserved older file can be restored.
+Earlier backups remain untouched. Close older Keyflow processes before launching this build. Older executables may not read format 9, even if they display version 1.0. Export a backup before downgrading; with Keyflow closed, the preserved older file can be restored.
 
 An older sequence becomes a named **Imported sequence** macro. Its after-release waits are converted to intervals before the next press; the last after-release wait is included in its cycle gap. For example, old A (hold 30 ms, wait 100 ms), B (hold 50 ms, wait 200 ms), gap 500 ms becomes A (wait 0, hold 30), B (wait 130, hold 50), gap 700 ms. Its normal playback timing is preserved.
 
